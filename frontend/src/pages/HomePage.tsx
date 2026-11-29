@@ -50,6 +50,9 @@ export function HomePage() {
             <li>
               <Link to="/tutor-applications">Become a tutor</Link>
             </li>
+            <li>
+              <Link to="/report">Report a problem</Link>
+            </li>
           </>
         )}
         {hasRole(user, 'tutor') && (
@@ -60,7 +63,15 @@ export function HomePage() {
             <li>
               <Link to="/tutor/availability">My availability</Link>
             </li>
+            <li>
+              <Link to="/tutor/activity">My activity</Link>
+            </li>
           </>
+        )}
+        {hasRole(user, 'coordinator') && (
+          <li>
+            <Link to="/coordinator/tutor-applications">Review tutor applications</Link>
+          </li>
         )}
         {hasRole(user, 'coordinator') && (
           <li>

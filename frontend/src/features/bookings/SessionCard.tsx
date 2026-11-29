@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { Alert, Button, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
+import { SessionFeedback } from '../feedback';
 import { sessionsApi } from './api';
 import { bookingError, byteLength, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
 import type { Session, SessionStatus } from './types';
@@ -11,11 +14,13 @@ const CANCELLABLE: SessionStatus[] = ['REQUESTED', 'ACCEPTED'];
 interface SessionCardProps {
   session: Session;
   onChanged: (session: Session) => void;
+  /** Called when the server says the session changed meanwhile (409), so the list refetches it. */
+  onStale?: () => void;
   timeZone?: string;
 }
 
 /** One session as the viewer sees it: what, when, status, their role, and what they can do. */
-export function SessionCard({ session, onChanged, timeZone = browserTimeZone() }: SessionCardProps) {
+export function SessionCard({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
   const [cancelling, setCancelling] = useState(false);
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
@@ -59,11 +64,16 @@ export function SessionCard({ session, onChanged, timeZone = browserTimeZone() }
           {session.cancellation_reason ? `. Reason: ${session.cancellation_reason}` : '.'}
         </p>
       )}
+      
+            {session.status === 'COMPLETED' && session.viewer_role && (
+        <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
+      )}
 
       {CANCELLABLE.includes(session.status) &&
         (cancelling ? (
           <CancelForm
             session={session}
+            onStale={onStale}
             onCancel={() => setCancelling(false)}
             onCancelled={(updated) => {
               setCancelling(false);
@@ -71,15 +81,30 @@ export function SessionCard({ session, onChanged, timeZone = browserTimeZone() }
             }}
           />
         ) : (
-          <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
+          <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
             Cancel session
           </Button>
         ))}
+              <p className="session__report">
+        <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
+          Report a problem
+        </Link>
+      </p>
     </li>
   );
 }
 
-function CancelForm({ session, onCancel, onCancelled }: { session: Session; onCancel: () => void; onCancelled: (session: Session) => void }) {
+function CancelForm({
+  session,
+  onCancel,
+  onCancelled,
+  onStale,
+}: {
+  session: Session;
+  onCancel: () => void;
+  onCancelled: (session: Session) => void;
+  onStale?: () => void;
+}) {
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
@@ -102,6 +127,7 @@ function CancelForm({ session, onCancel, onCancelled }: { session: Session; onCa
       onCancelled(await sessionsApi.cancel(session.id, text));
     } catch (error) {
       setFormError(bookingError(error));
+      if (error instanceof ApiError && error.status === 409) onStale?.();
       setSubmitting(false);
       signalFailure();
     }

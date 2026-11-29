@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router';
-import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { MySessionsPage } from '../pages/MySessionsPage';
@@ -12,6 +11,22 @@ import { TutorSearchPage } from '../pages/TutorSearchPage';
 import { RouteErrorPage } from '../pages/RouteErrorPage';
 import { AppLayout } from './AppLayout';
 import { PublicOnly, RequireAuth, RequireRole } from './guards';
+import { CoordinatorTutorApplicationPage } from '../pages/CoordinatorTutorApplicationPage';
+import { CoordinatorTutorApplicationsPage } from '../pages/CoordinatorTutorApplicationsPage';
+import { TutorApplicationsPage } from '../pages/TutorApplicationsPage';
+import { TutorActivityPage } from '../pages/TutorActivityPage';
+import { CoordinatorHomePage } from '../pages/CoordinatorHomePage';
+import { CoordinatorTutorPage } from '../pages/CoordinatorTutorPage';
+import { CoordinatorTutorsPage } from '../pages/CoordinatorTutorsPage';
+import { CoordinatorVerificationPage } from '../pages/CoordinatorVerificationPage';
+import { CoordinatorVerificationsPage } from '../pages/CoordinatorVerificationsPage';
+import { ReportProblemPage } from '../pages/ReportProblemPage';
+import { CoordinatorIssuePage } from '../pages/CoordinatorIssuePage';
+import { CoordinatorIssuesPage } from '../pages/CoordinatorIssuesPage';
+import { CoordinatorNoShowReportPage } from '../pages/CoordinatorNoShowReportPage';
+import { CoordinatorNoShowReportsPage } from '../pages/CoordinatorNoShowReportsPage';
+import { CoordinatorFlagsPage } from '../pages/CoordinatorFlagsPage';
+import { CoordinatorUserPage } from '../pages/CoordinatorUserPage';
 
 /**
  * All screens of the app. Replace a ComingSoonPage with the real page when
@@ -40,7 +55,8 @@ export const routes: RouteObject[] = [
               { path: 'tutors', element: <TutorSearchPage /> },
               { path: 'tutors/:id', element: <TutorProfilePage /> },
               { path: 'sessions', element: <MySessionsPage /> },
-              { path: 'tutor-applications', element: <ComingSoonPage title="Become a tutor" issue={30} /> },
+              { path: 'tutor-applications', element: <TutorApplicationsPage /> },
+              { path: 'report', element: <ReportProblemPage /> },
             ],
           },
           {
@@ -48,11 +64,26 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'tutor/availability', element: <TutorAvailabilityPage /> },
               { path: 'tutor', element: <TeachingPage /> },
+              { path: 'tutor/activity', element: <TutorActivityPage /> },
             ],
           },
           {
             element: <RequireRole role="coordinator" />,
-            children: [{ path: 'coordinator/*', element: <ComingSoonPage title="Coordinator" issue={35} /> }],
+            children: [
+              { path: 'coordinator/tutor-applications', element: <CoordinatorTutorApplicationsPage /> },
+              { path: 'coordinator/tutor-applications/:id', element: <CoordinatorTutorApplicationPage /> },
+              { path: 'coordinator', element: <CoordinatorHomePage /> },
+              { path: 'coordinator/tutors', element: <CoordinatorTutorsPage /> },
+              { path: 'coordinator/tutors/:id', element: <CoordinatorTutorPage /> },
+              { path: 'coordinator/verifications', element: <CoordinatorVerificationsPage /> },
+              { path: 'coordinator/verifications/:id', element: <CoordinatorVerificationPage /> },
+              { path: 'coordinator/issues', element: <CoordinatorIssuesPage /> },
+              { path: 'coordinator/issues/:id', element: <CoordinatorIssuePage /> },
+              { path: 'coordinator/no-show-reports', element: <CoordinatorNoShowReportsPage /> },
+              { path: 'coordinator/no-show-reports/:id', element: <CoordinatorNoShowReportPage /> },
+              { path: 'coordinator/flags', element: <CoordinatorFlagsPage /> },
+              { path: 'coordinator/users/:id', element: <CoordinatorUserPage /> },
+            ],
           },
         ],
       },

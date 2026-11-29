@@ -140,3 +140,58 @@ textarea.field__input { resize: vertical; min-height: 5rem; }
 .badge--accepted, .badge--completed { background: var(--color-success-bg); }
 .badge--declined, .badge--expired, .badge--cancelled, .badge--no_show { background: var(--color-warning-bg); }
 .cancel-form { margin-top: 0.75rem; }
+
+/* Tutor applications (#30) */
+.application__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.application__head h2 { margin: 0; font-size: 1.05rem; }
+.badge--approved { background: var(--color-success-bg); }
+.badge--rejected { background: var(--color-warning-bg); }
+.details dt { font-weight: 600; margin-top: 0.5rem; }
+.details dd { margin: 0; }
+.preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Feedback and tutor activity (#34) */
+.feedback { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+.feedback > p { margin: 0 0 0.5rem; }
+.feedback__comment { margin: 0.25rem 0 0; }
+.stars { color: #8a5a00; letter-spacing: 0.05em; }
+.rating-value { white-space: nowrap; }
+.rating { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rating legend { padding: 0; margin-bottom: 0.25rem; }
+.rating__options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rating__option { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.3rem 0.8rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); cursor: pointer; }
+.rating__option:has(input:checked) { border-color: var(--color-primary); background: var(--color-info-bg); font-weight: 600; }
+.field--invalid .rating__option { border-color: var(--color-error); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0 0 0.5rem; }
+.stats__item { padding: 0.75rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.stats__item dt { color: var(--color-muted); font-size: 0.9rem; }
+.stats__item dd { margin: 0.25rem 0 0; font-size: 1.4rem; font-weight: 700; }
+.stats__item dd.stats__empty { font-size: 1rem; }
+
+
+/* Coordinator monitoring and policy cancellation (#35) */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space); align-items: start; margin-bottom: var(--space); }
+.badge--active { background: var(--color-success-bg); }
+.badge--inactive { background: var(--color-warning-bg); }
+.schedule-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.schedule-entry { padding: 0.5rem 0.75rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.schedule-entry--free { background: transparent; border-style: dashed; color: var(--color-muted); }
+.schedule-entry .card__meta { margin: 0.25rem 0 0; }
+.schedule-nav { margin-bottom: var(--space); }
+.tutor-card__name { margin: 0; font-size: 1.1rem; }
+
+
+/* Problem reports (#52) */
+.session__report { margin: 0.5rem 0 0; font-size: 0.9rem; }
+/* Realtime connection notice */
+.realtime-notice { margin: 0; padding: 0.5rem var(--space); background: var(--color-warning-bg); text-align: center; font-size: 0.9rem; }
+
+/* Live update announcements (#91): visible but quiet; empty when nothing changed. */
+.live-announcement { margin: 0 0 var(--space); color: var(--color-muted); font-size: 0.9rem; }
+.live-announcement:empty { margin: 0; }
+
+
+/* Login with the University of Luxembourg account (#68) */
+.sso-button { width: 100%; margin-bottom: var(--space); }
+.dev-login { margin-top: calc(var(--space) * 2); padding-top: var(--space); border-top: 1px dashed var(--color-border); }
