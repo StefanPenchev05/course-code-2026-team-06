@@ -1,8 +1,9 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { approvedTutorWithFreeTime, bookWindow, loggedIn, verifiedStudent } from './backend';
 import { historicalAcceptedSession } from './history-fixture';
 import { runSql } from './database';
-import { E2E } from './env';
+import { E2E, testCatalog } from './env';
 import { logIn } from './ui';
 
 test.use({ locale: 'en-US', timezoneId: 'Europe/Luxembourg' });
@@ -174,4 +175,86 @@ test('a verified student cannot open tutor tools or read another student booking
   await page.goto('/sessions?show=all');
   await expect(page.getByRole('heading', { name: 'My sessions' })).toBeVisible();
   await expect(page.getByText(session.description)).toHaveCount(0);
+});
+
+test('feedback, no-show corrections, flags and discipline use the persisted session history', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const session = await requestedSession('attendance');
+  const note = 'E2E: feedback that becomes historical after adjudication.';
+  const reason = 'E2E coordinator reviewed each participant’s account of the meeting.';
+  const first = 'E2E completed session to correct';
+  const second = 'E2E second attendance report';
+  const completedId = historicalAcceptedSession(session.id, first);
+  const secondId = historicalAcceptedSession(session.id, second, 5);
+  const coordinator = testCatalog();
+  const learnerContext = await browser.newContext({ baseURL: E2E.baseURL });
+  const tutorContext = await browser.newContext({ baseURL: E2E.baseURL });
+  const coordinatorContext = await browser.newContext({ baseURL: E2E.baseURL });
+  try {
+    const learner = await learnerContext.newPage();
+    const tutor = await tutorContext.newPage();
+    const staff = await coordinatorContext.newPage();
+    await signIn(tutor, session.tutor, '/tutor');
+    const completed = tutor.getByRole('listitem').filter({ hasText: first });
+    await completed.getByRole('button', { name: /^Mark as completed/ }).click();
+    await completed.getByRole('button', { name: 'Yes, it took place' }).click();
+    await expect(tutor.getByText('Marked as completed. The student can now rate the session.')).toBeVisible();
+
+    await signIn(learner, session.learner, '/sessions?show=all');
+    const rated = learner.getByRole('listitem').filter({ hasText: first });
+    await rated.getByRole('button', { name: /^Rate this session/ }).click();
+    await rated.getByRole('radio', { name: '4 – Very good' }).check();
+    await rated.getByLabel('Comment (optional)').fill(note);
+    await rated.getByRole('button', { name: 'Send feedback' }).click();
+    await expect(rated.getByText(/Thank you! Your feedback was sent/)).toBeVisible();
+    await tutor.goto('/tutor/activity');
+    await expect(tutor.getByRole('region', { name: 'Feedback from students' }).getByText(note)).toBeVisible();
+
+    for (const description of [first, second]) {
+      const card = learner.getByRole('listitem').filter({ hasText: description });
+      await card.getByRole('button', { name: 'Report a no-show' }).click();
+      await expect(card.getByLabel('What happened?')).toBeFocused();
+      await card.getByLabel('What happened?').fill(reason);
+      await card.getByRole('button', { name: 'Send no-show report' }).click();
+      await expect(card.getByText('No-show report sent')).toBeVisible();
+    }
+
+    await signIn(staff, { email: coordinator.coordinatorEmail, password: coordinator.coordinatorPassword }, '/coordinator/no-show-reports');
+    for (const id of [completedId, secondId]) {
+      const reportId = runSql("SELECT id FROM attendance_reports WHERE session_id=:'id'::uuid", { id });
+      expect(reportId).toMatch(/^[0-9a-f-]{36}$/);
+      await staff.getByRole('link', { name: `No-show report ${reportId.slice(0, 8).toUpperCase()}` }).click();
+      await staff.getByLabel('Decision note').fill(reason);
+      await staff.getByRole('button', { name: 'Confirm no-show', exact: true }).click();
+      await staff.getByRole('button', { name: 'Yes, confirm no-show' }).click();
+      await expect(staff.getByText(/^No-show confirmed/)).toBeVisible();
+      expect(runSql("SELECT status FROM tutoring_sessions WHERE id=:'id'::uuid", { id })).toBe('NO_SHOW');
+      await staff.getByRole('link', { name: /all no-show reports/i }).click();
+    }
+    await expect(tutor.getByRole('region', { name: 'Feedback from students' }).getByText(note)).toHaveCount(0);
+    expect(runSql("SELECT count(*) FROM feedback WHERE session_id=:'id'::uuid", { id: completedId })).toBe('1');
+    await staff.goto(`/coordinator/tutors/${session.tutorId}`);
+    await expect(staff.getByRole('heading', { name: session.tutor.name, level: 1 })).toBeVisible();
+    await staff.goto('/coordinator/flags');
+    const account = staff.getByRole('link', { name: `Account ${session.tutorId.slice(0, 8).toUpperCase()}` });
+    await expect(account).toBeVisible();
+    await account.click();
+    await staff.setViewportSize({ width: 375, height: 812 });
+    await expect(staff.getByLabel('Reason for suspending')).toBeVisible();
+    expect(await staff.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    const accessibility = await new AxeBuilder({ page: staff })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(accessibility.violations.map((violation) => violation.id)).toEqual([]);
+    await staff.getByLabel('Reason for suspending').fill(reason);
+    await staff.getByRole('button', { name: 'Suspend account', exact: true }).click();
+    await staff.getByRole('button', { name: 'Yes, suspend' }).click();
+    await expect(staff.getByText(/^Account suspended\./)).toBeVisible();
+    await expect(tutor.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await staff.getByLabel('Reason for reinstating').fill('E2E: attendance plan agreed.');
+    await staff.getByRole('button', { name: 'Reinstate account' }).click();
+    await expect(staff.getByText(/^Account reinstated\./)).toBeVisible();
+    expect(runSql("SELECT is_suspended FROM users WHERE id=:'id'::uuid", { id: session.tutorId })).toBe('f');
+  } finally {
+    await Promise.all([learnerContext.close(), tutorContext.close(), coordinatorContext.close()]);
+  }
 });

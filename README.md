@@ -12,12 +12,75 @@ Semester project for Team 6 | Software Engineering (2026). Focused on Agile plan
 - Project timeline: Winter Semester 2026
 
 ## Tech Stack
-- Backend: Golang, C
+- Backend: Go API and Go worker
 - Frontend: React with TypeScript
 - Database: PostgreSQL
 - Cache / Session Store: Redis
 - Containerization: Docker
 - CI/CD: GitHub Actions
+
+## Quick start
+
+Use Go 1.24+, Node.js 24 and npm, Python 3, Docker with Compose v2, PostgreSQL
+client tools, and the PostgreSQL-enabled `migrate` CLI. CI uses PostgreSQL 17,
+Redis 8.2 and Playwright Chromium.
+
+From the repository root:
+
+```sh
+python3 infra/demo.py setup
+npm --prefix frontend ci
+```
+
+This creates `.env.demo`, starts PostgreSQL, Redis, Keycloak and Mailpit,
+applies the migrations, binds the four fictional accounts and starts the
+worker. Start the API and frontend in separate terminals from the repository
+root.
+
+```sh
+set -a
+. ./.env.demo
+set +a
+go -C backend run ./cmd/api
+```
+
+```sh
+set -a
+. ./.env.demo
+set +a
+npm --prefix frontend run dev
+```
+
+Open the app at [localhost:5173](http://localhost:5173) and Mailpit at
+[127.0.0.1:8025](http://127.0.0.1:8025). The API uses port 18080, Keycloak
+8180, PostgreSQL 55432 and Redis 56379. The demo guide lists account usernames,
+workflow steps and startup fixes. [Local demo guide](docs/local-demo.md)
+
+Stop the two foreground processes with Ctrl+C, then run
+`python3 infra/demo.py stop`. To start fresh, run
+`python3 infra/demo.py reset --confirm tutti-demo` before running setup again.
+Reset erases the disposable demo data. Keycloak simulates institutional SSO.
+
+## Verification
+
+```sh
+go -C backend vet ./...
+go -C backend test -race ./...
+go -C backend build ./...
+bash backend/tests/integration/test_identity.sh -race
+python3 backend/tests/integration/test_schema.py
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+The [browser runner](frontend/tests/e2e/README.md) runs real-backend Playwright
+journeys against a separate disposable PostgreSQL and Redis instance. The
+[OIDC integration guide](docs/identity.md) describes the real Keycloak test,
+and the [HTTP load report](docs/http-load-results.md) gives the 200-user command
+and measurements. See the [Deliverable 2 evidence](docs/deliverable-2-readiness.md)
+for the verification status and remaining approvals.
 
 ## Team Members
 | Name | Role | GitHub | Contributions |
@@ -60,7 +123,7 @@ See the [Tutoring guide](docs/tutoring.md) for applications, coordinator review,
 
 The [backend workflow](.github/workflows/backend.yml) runs on pull requests targeting `main`, pushes to `main`, and manual runs. It checks formatting, runs Go vet and race-enabled tests, builds the API, and runs the PostgreSQL and Redis integration suites with disposable databases.
 
-After the checks pass on `main`, download the Linux amd64 delivery archive from the workflow run's **Artifacts** section. The archive contains the `tutti-api`, `tutti-worker` and operator-only `semester-maintenance` executables and the SQL migrations. Artifacts are retained for 14 days. Delivery currently ends at packaging. Deploying requires a target environment with PostgreSQL, Redis, and the [Identity configuration](docs/identity.md).
+After the checks pass on `main`, download the Linux amd64 delivery archive from the workflow run's **Artifacts** section. The archive contains the `tutti-api`, `tutti-worker` and operator-only `semester-maintenance`, `oidc-provision` and `program-change` executables and the SQL migrations. Artifacts are retained for 14 days. Delivery currently ends at packaging. Deploying requires a target environment with PostgreSQL, Redis, and the [Identity configuration](docs/identity.md).
 
 ## Scheduling API
 
@@ -70,9 +133,9 @@ See [trusted semester maintenance](docs/semester-maintenance.md) for verified ca
 
 ## Real-time updates
 
-The [real-time WebSocket guide](docs/realtime.md) describes the authenticated `GET /ws` gateway and versioned invalidation contract implemented for #85/#86. [Backend delivery](docs/realtime-delivery.md) publishes all six event categories through transactional capture and Redis fanout (#87–#88), including worker expiry. [Realtime operations](docs/realtime-operations.md) documents required deployment namespacing, private metrics, recovery and the opt-in 200-user workload (#89). React realtime integration remains future work. The delivery plan is tracked in [#84](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/84): backend issues #85–#89 and frontend issues #90–#94.
+The [real-time WebSocket guide](docs/realtime.md) describes the authenticated `GET /ws` gateway and versioned invalidation contract implemented for #85/#86. [Backend delivery](docs/realtime-delivery.md) publishes all six event categories through transactional capture and Redis fanout (#87–#88), including worker expiry. [Realtime operations](docs/realtime-operations.md) documents required deployment namespacing, private metrics, recovery and the opt-in 200-user workload (#89). The React client handles live invalidation, reconnect and resynchronization. The delivery plan is tracked in [#84](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/84): backend issues #85–#89 and frontend issues #90–#94.
 
-Scheduling publication (#87) must use committed events and current recipient/resource authorization; see the exact integration contract in the guide. The [Codex starting brief](docs/codex-realtime-foundation.md) scopes this foundation work. The current React frontend remains unchanged by this gateway task; WebSocket client integration is tracked separately in #90–#94.
+Scheduling publication (#87) must use committed events and current recipient/resource authorization; see the exact integration contract in the guide. The [Codex starting brief](docs/codex-realtime-foundation.md) scopes this foundation work. Browser checks for both connected and reconnecting clients are listed in the frontend test guide.
 
 ## Background workers
 
@@ -84,8 +147,10 @@ See the [Coordination guide](docs/coordination.md) for issue reporting/resolutio
 
 ## Requirements baseline
 
-See the [current requirements](docs/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements-traceability.md) and [decision log](docs/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. Uni.lu-only SSO is mandatory; current local-password Identity APIs are legacy pending migration.
+See the [current requirements](docs/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements-traceability.md) and [decision log](docs/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. The production API requires HTTPS and OIDC. Local password endpoints require explicit loopback development configuration.
 
-## Local SSO provider demo
+## API contracts
 
-See the [Keycloak course-demo guide](docs/sso-demo.md) for optional local OIDC infrastructure, synthetic identities, startup and verification. This is not official Uni.lu authentication; Issue #65 now provides optional [Go OIDC login initiation](docs/identity.md#oidc-stage-1-login-initiation-issue-65); Stage 2 now verifies callbacks and ID tokens; prelinked-account resolution and opaque Redis-backed sessions are now integrated. Account migration and frontend SSO UX remain #66/#68; legacy password retirement remains #67.
+Read the v1 [Identity](docs/openapi/identity-oidc.yaml), [Catalog](docs/openapi/catalog.yaml),
+[tutoring and coordination](docs/openapi/tutoring-lifecycle.yaml) and
+[private operations](docs/openapi/operations.yaml) OpenAPI documents.

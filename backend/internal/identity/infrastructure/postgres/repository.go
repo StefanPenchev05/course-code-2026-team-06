@@ -57,22 +57,29 @@ func createVerification(ctx context.Context, tx pgx.Tx, user, faculty string) (s
 
 func (r *Repository) Register(ctx context.Context, d domain.StudentDetails, hash string) (string, error) {
 	return txValue(ctx, r.db, func(tx pgx.Tx) (string, error) {
-		faculty, err := programFaculty(ctx, tx, d.ProgramID)
-		if err != nil {
-			return "", err
-		}
-		var user string
-		err = tx.QueryRow(ctx, `INSERT INTO users (name, email, password_hash)
-			VALUES ($1, $2, $3) RETURNING id::text`, d.Name, d.Email, hash).Scan(&user)
-		if err != nil {
-			return "", err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO students (user_id, student_number, program_id)
-			VALUES ($1, $2, $3)`, user, d.StudentNumber, d.ProgramID); err != nil {
-			return "", err
-		}
-		return createVerification(ctx, tx, user, faculty)
+		_, verification, err := insertStudent(ctx, tx, d, &hash)
+		return verification, err
 	})
+}
+
+// insertStudent always starts with a pending faculty verification. A nil hash
+// creates an account that has no Tutti password.
+func insertStudent(ctx context.Context, tx pgx.Tx, d domain.StudentDetails, hash *string) (user, verification string, err error) {
+	faculty, err := programFaculty(ctx, tx, d.ProgramID)
+	if err != nil {
+		return "", "", err
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO users (name, email, password_hash)
+		VALUES ($1, $2, $3) RETURNING id::text`, d.Name, d.Email, hash).Scan(&user)
+	if err != nil {
+		return "", "", err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO students (user_id, student_number, program_id)
+		VALUES ($1, $2, $3)`, user, d.StudentNumber, d.ProgramID); err != nil {
+		return "", "", err
+	}
+	verification, err = createVerification(ctx, tx, user, faculty)
+	return user, verification, err
 }
 
 func (r *Repository) Credentials(ctx context.Context, email string) (id, hash string, err error) {

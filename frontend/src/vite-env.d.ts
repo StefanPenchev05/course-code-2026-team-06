@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-    /** Development only: "false" hides the test-account password form (see features/auth/devLogin.ts). */
-    readonly VITE_DEV_PASSWORD_LOGIN?: string;
-  }
+  readonly VITE_SSO_DEMO?: string;
+  /** Development only: "false" hides the test-account password form. */
+  readonly VITE_DEV_PASSWORD_LOGIN?: string;
+}

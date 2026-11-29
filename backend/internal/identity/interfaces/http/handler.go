@@ -17,11 +17,12 @@ import (
 )
 
 type Handler struct {
-	service *application.Service
-	origin  string
-	secure  bool
-	cookie  string
-	logger  *slog.Logger
+	service          *application.Service
+	origin           string
+	secure           bool
+	cookie           string
+	logger           *slog.Logger
+	limitDevelopment func(context.Context, string) (bool, error)
 }
 
 func New(service *application.Service, origin string, secure bool, logger *slog.Logger) *Handler {
@@ -33,16 +34,41 @@ func New(service *application.Service, origin string, secure bool, logger *slog.
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
-	mux.Handle("POST /api/v1/auth/register", h.RequireSameOrigin(http.HandlerFunc(h.register)))
-	mux.Handle("POST /api/v1/auth/login", h.RequireSameOrigin(http.HandlerFunc(h.login)))
+	if h.service.DevelopmentPasswordAuth() {
+		mux.Handle("POST /api/v1/auth/register", h.developmentRoute(h.register))
+		mux.Handle("POST /api/v1/auth/login", h.developmentRoute(h.login))
+		mux.Handle("POST /api/v1/auth/activate-coordinator", h.developmentRoute(h.activate))
+	}
 	mux.Handle("POST /api/v1/auth/logout", h.RequireSameOrigin(h.RequireAuthentication(http.HandlerFunc(h.logout))))
 	mux.Handle("GET /api/v1/auth/me", h.RequireAuthentication(http.HandlerFunc(h.me)))
 	mux.Handle("POST /api/v1/auth/resubmit-verification", h.RequireSameOrigin(h.RequireAuthentication(http.HandlerFunc(h.resubmit))))
-	mux.Handle("POST /api/v1/auth/activate-coordinator", h.RequireSameOrigin(http.HandlerFunc(h.activate)))
 	mux.Handle("GET /api/v1/coordinator/verifications", h.RequireAuthentication(h.RequireCoordinator(http.HandlerFunc(h.list))))
 	mux.Handle("GET /api/v1/coordinator/verifications/{id}", h.RequireAuthentication(h.RequireCoordinator(http.HandlerFunc(h.detail))))
 	mux.Handle("POST /api/v1/coordinator/verifications/{id}/approve", h.RequireSameOrigin(h.RequireAuthentication(h.RequireCoordinator(http.HandlerFunc(h.approve)))))
 	mux.Handle("POST /api/v1/coordinator/verifications/{id}/reject", h.RequireSameOrigin(h.RequireAuthentication(h.RequireCoordinator(http.HandlerFunc(h.reject)))))
+}
+
+// LimitDevelopmentAuth installs the shared Redis limit before registering routes.
+func (h *Handler) LimitDevelopmentAuth(limit func(context.Context, string) (bool, error)) {
+	h.limitDevelopment = limit
+}
+
+func (h *Handler) developmentRoute(next http.HandlerFunc) http.Handler {
+	return h.RequireSameOrigin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.limitDevelopment != nil {
+			allowed, err := h.limitDevelopment(r.Context(), peerAddress(r))
+			if err != nil {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "authentication unavailable"})
+				return
+			}
+			if !allowed {
+				w.Header().Set("Retry-After", "60")
+				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many authentication attempts"})
+				return
+			}
+		}
+		next(w, r)
+	}))
 }
 
 type studentInput struct {

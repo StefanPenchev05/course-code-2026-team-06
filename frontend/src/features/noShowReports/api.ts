@@ -7,8 +7,11 @@ function path(id: string): string {
   return `/coordinator/attendance-reports/${encodeURIComponent(id)}`;
 }
 
-/** No-show reports of sessions taught in the coordinator's faculty (docs/coordination.md). Others answer 404. */
+/** Participant reports and faculty-scoped coordinator review (docs/coordination.md). */
 export const noShowApi = {
+  submit: (sessionId: string, description: string) =>
+    api.post<{ data: NoShowReport }>(`/sessions/${encodeURIComponent(sessionId)}/no-show-reports`, { description }),
+
   /** Oldest first. Only status, limit and offset are accepted as query keys. */
   list: (status: NoShowStatus, offset: number, signal?: AbortSignal) =>
     api.get<Page<NoShowReport>>('/coordinator/attendance-reports', { query: { status, limit: PAGE_SIZE, offset }, signal }),

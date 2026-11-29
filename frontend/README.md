@@ -16,6 +16,9 @@ You need Node.js 20.19+ or 22.13+ (CI uses 24) and the backend running (see the 
 In the repository root `.env`:
 
 ```sh
+APP_ENV=development
+DEVELOPMENT_PASSWORD_AUTH=true
+OIDC_ENABLED=false
 PUBLIC_ORIGIN=http://localhost:5173          # must be the frontend's address, exactly
 UNIVERSITY_EMAIL_DOMAINS=uni.lu,example.test # domains allowed to register (use test ones locally)
 ```
@@ -52,7 +55,7 @@ npm run test:a11y  # only the accessibility, mobile and keyboard journeys (#59)
 ### A test account
 
 For ready-to-use student, tutor, coordinator and pending-student accounts
-without SMTP, see [local demo accounts](../docs/local-demo.md).
+with simulated Keycloak and Mailpit, see [local demo accounts](../docs/local-demo.md).
 
 In development builds you can also create a test account (release builds only offer the university
 sign-in; see section 10). Open http://localhost:5173/register and sign up with an address on a domain listed in

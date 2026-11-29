@@ -83,7 +83,7 @@ func startRealtimeProcess(t *testing.T, namespace string) *realtimeProcess {
 	addr, monitor := freeRealtimeAddress(t), freeRealtimeAddress(t)
 	p := &realtimeProcess{base: "http://" + addr, monitor: "http://" + monitor, done: make(chan error, 1)}
 	p.cmd = exec.Command(os.Args[0], "-test.run=^TestRealtimeAPIProcess$", "-test.timeout=8m")
-	config := map[string]string{"TUTTI_REALTIME_API_CHILD": "1", "DATABASE_URL": os.Getenv("TUTTI_TEST_DATABASE_URL"), "REDIS_URL": os.Getenv("TUTTI_TEST_REDIS_URL"), "HTTP_ADDR": addr, "PUBLIC_ORIGIN": origin, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "OIDC_ENABLED": "false", "ARGON2_MEMORY_KIB": "19456", "ARGON2_ITERATIONS": "2", "ARGON2_THREADS": "1", "ARGON2_CONCURRENCY": "2", "REALTIME_NAMESPACE": namespace, "REALTIME_MONITOR_ADDR": monitor}
+	config := map[string]string{"TUTTI_REALTIME_API_CHILD": "1", "DATABASE_URL": os.Getenv("TUTTI_TEST_DATABASE_URL"), "REDIS_URL": os.Getenv("TUTTI_TEST_REDIS_URL"), "HTTP_ADDR": addr, "PUBLIC_ORIGIN": p.base, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "APP_ENV": "development", "DEVELOPMENT_PASSWORD_AUTH": "true", "OIDC_ENABLED": "false", "ARGON2_MEMORY_KIB": "19456", "ARGON2_ITERATIONS": "2", "ARGON2_THREADS": "1", "ARGON2_CONCURRENCY": "2", "REALTIME_NAMESPACE": namespace, "REALTIME_MONITOR_ADDR": monitor}
 	for _, entry := range os.Environ() {
 		key, _, _ := strings.Cut(entry, "=")
 		if _, replace := config[key]; !replace {
@@ -176,10 +176,10 @@ func (p *realtimeProcess) call(t *testing.T, status int, method, path string, bo
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Header.Set("Origin", origin)
+	req.Header.Set("Origin", p.base)
 	req.Header.Set("Content-Type", "application/json")
 	if cookie != nil {
-		req.AddCookie(cookie)
+		req.AddCookie(&http.Cookie{Name: "tutti_session", Value: cookie.Value})
 	}
 	r, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
 	if err != nil {
@@ -197,7 +197,7 @@ func (p *realtimeProcess) call(t *testing.T, status int, method, path string, bo
 }
 func (p *realtimeProcess) socket(t *testing.T, ctx context.Context, cookie *http.Cookie) *websocket.Conn {
 	t.Helper()
-	c, _, err := websocket.Dial(ctx, p.base+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {origin}, "Cookie": {cookie.Name + "=" + cookie.Value}}})
+	c, _, err := websocket.Dial(ctx, p.base+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {p.base}, "Cookie": {"tutti_session=" + cookie.Value}}})
 	if err != nil {
 		t.Fatal(err)
 	}

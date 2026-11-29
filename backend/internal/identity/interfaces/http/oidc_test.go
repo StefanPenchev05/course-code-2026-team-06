@@ -81,8 +81,10 @@ func TestOIDCLoginHTTP(t *testing.T) {
 				{"POST", "/api/v1/auth/oidc/login", "", "", 405},
 				{"GET", "/api/v1/auth/oidc/callback", "", "", 400},
 				{"GET", "/api/v1/auth/me", "", "", 401},
-				{"GET", "/api/v1/auth/login", "", "", 405},
-				{"POST", "/api/v1/auth/login", "", "", 403}, // Existing same-origin middleware.
+				{"POST", "/api/v1/auth/register", "https://wrong.example", "", 404},
+				{"POST", "/api/v1/auth/activate-coordinator", "https://wrong.example", "", 404},
+				{"GET", "/api/v1/auth/login", "", "", 404},
+				{"POST", "/api/v1/auth/login", "", "", 404}, // Password routes are absent on an SSO-only handler.
 			} {
 				req := httptest.NewRequest(tc.method, tc.path, nil)
 				if tc.origin != "" {

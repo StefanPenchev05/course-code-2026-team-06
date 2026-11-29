@@ -1,27 +1,22 @@
 openapi: 3.0.3
 info:
-  title: Tutti tutor semester catalog
+  title: Tutti v1 academic catalog
   version: 1.0.0
-  description: >-
-    Scoped contract for issue 99 (FR12, UC08, D2 C9). This document describes
-    the semester picker endpoint only, not the complete Tutti API.
+  description: Registration-safe public lookups, authenticated academic catalog and tutor semester picker.
 paths:
   /api/v1/semesters:
     get:
       operationId: listTutorSemesters
       summary: List current and upcoming semesters for an active verified tutor
-      description: >-
-        Requires the existing opaque Redis-backed Identity session and current
-        CanTutor permission (approved active student and active tutor profile).
-        Returns the global calendar with ends_at strictly after trusted server
-        time, ordered by starts_at ascending then UUID id ascending. A semester
-        ending exactly at that reference time is excluded. Timestamps are UTC.
-        All query parameters, including client time overrides, are rejected.
-        Read-only: no calendar administration, operator receipts or internal
-        reports are exposed. Scheduling revalidates semester_id on rule creation.
+      description: 'Requires the existing opaque Redis-backed Identity session and current CanTutor permission (approved
+        active student and active tutor profile). Returns the global calendar with ends_at strictly after trusted
+        server time, ordered by starts_at ascending then UUID id ascending. A semester ending exactly at that reference
+        time is excluded. Timestamps are UTC. All query parameters, including client time overrides, are rejected.
+        Read-only: no calendar administration, operator receipts or internal reports are exposed. Scheduling revalidates
+        semester_id on rule creation.'
       security:
-        - secureSession: []
-        - developmentSession: []
+      - secureSession: []
+      - developmentSession: []
       responses:
         '200':
           description: Current and upcoming semesters; data is an empty array if none qualify
@@ -29,53 +24,318 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                enum: [no-store]
+                enum:
+                - no-store
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: false
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: array
-                    items:
-                      $ref: '#/components/schemas/Semester'
+                    items: {$ref: '#/components/schemas/Semester'}
               examples:
                 empty:
-                  value: {data: []}
+                  value:
+                    data: []
                 current:
                   value:
                     data:
-                      - id: '00000000-0000-0000-0000-000000000406'
-                        name: Synthetic semester
-                        starts_at: '2027-01-01T00:00:00Z'
-                        ends_at: '2027-07-01T00:00:00Z'
+                    - id: 00000000-0000-0000-0000-000000000406
+                      name: Synthetic semester
+                      starts_at: '2027-01-01T00:00:00Z'
+                      ends_at: '2027-07-01T00:00:00Z'
         '400':
           description: Unknown, repeated or malformed query parameters
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+              schema: {$ref: '#/components/schemas/Error'}
         '401':
           description: Missing, invalid, expired or revoked session
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+              schema: {$ref: '#/components/schemas/Error'}
         '403':
-          description: Pending/rejected or non-tutor student, inactive tutor, coordinator-only, suspended or closed account
+          description: Pending/rejected or non-tutor student, inactive tutor, coordinator-only, suspended or closed
+            account
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+              schema: {$ref: '#/components/schemas/Error'}
         '500':
           description: Infrastructure failure; persistence details are never returned
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+              schema: {$ref: '#/components/schemas/Error'}
               example: {error: internal server error}
+  /api/v1/faculties:
+    get:
+      summary: List faculties
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Faculty'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/faculties/{id}/programs:
+    get:
+      summary: List programs in a faculty
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BACHELOR
+          - MASTER
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Program'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/public/faculties:
+    get:
+      summary: List faculties
+      description: Public registration lookup.
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Faculty'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/public/faculties/{id}/programs:
+    get:
+      summary: List programs in a faculty
+      description: Public registration lookup.
+      security: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BACHELOR
+          - MASTER
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Program'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/programs/{id}:
+    get:
+      summary: Read an academic program
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/Program'}
+                    - type: object
+                      properties:
+                        faculty: {$ref: '#/components/schemas/Faculty'}
+                      required:
+                      - faculty
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/subjects/{id}:
+    get:
+      summary: Read an academic subject
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Subject'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/subjects:
+    get:
+      summary: Search academic subjects
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema: {type: string, maxLength: 100}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100}
+      - name: offset
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Subject'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/programs/{id}/subjects:
+    get:
+      summary: Search a program’s subjects
+      description: A current Tutti session is required.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string, maxLength: 100}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100}
+      - name: offset
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Subject'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
 components:
   securitySchemes:
     secureSession:
@@ -88,29 +348,101 @@ components:
       in: cookie
       name: tutti_session
       description: Identity session cookie for local HTTP development only
+    httpsSession: {type: apiKey, in: cookie, name: __Host-tutti_session}
+    loopbackSession: {type: apiKey, in: cookie, name: tutti_session}
   schemas:
     Semester:
       type: object
       additionalProperties: false
-      required: [id, name, starts_at, ends_at]
+      required:
+      - id
+      - name
+      - starts_at
+      - ends_at
       properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        starts_at:
-          type: string
-          format: date-time
-          description: Absolute start instant in UTC RFC3339
-        ends_at:
-          type: string
-          format: date-time
-          description: Absolute exclusive end instant in UTC RFC3339
+        id: {type: string, format: uuid}
+        name: {type: string}
+        starts_at: {type: string, format: date-time, description: Absolute start instant in UTC RFC3339}
+        ends_at: {type: string, format: date-time, description: Absolute exclusive end instant in UTC RFC3339}
     Error:
       type: object
       additionalProperties: false
-      required: [error]
+      required:
+      - error
       properties:
-        error:
+        error: {type: string}
+    Faculty:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+      required:
+      - id
+      - name
+    Program:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        faculty_id: {type: string, format: uuid}
+        name: {type: string}
+        level:
           type: string
+          enum:
+          - BACHELOR
+          - MASTER
+      required:
+      - id
+      - faculty_id
+      - name
+      - level
+    Subject:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+      required:
+      - id
+      - code
+      - name
+    Pagination:
+      type: object
+      properties:
+        limit: {type: integer}
+        offset: {type: integer}
+        has_more: {type: boolean}
+      required:
+      - limit
+      - offset
+      - has_more
+  responses:
+    HTTP400:
+      description: Malformed request or query
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP500:
+      description: Internal failure with no private details
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP401:
+      description: Missing, expired or revoked session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP403:
+      description: Current role, verification, faculty or Origin rejected
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP404:
+      description: Missing or out-of-scope resource
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP422:
+      description: Domain validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

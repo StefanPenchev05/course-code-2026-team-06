@@ -73,3 +73,14 @@ func (r *Repository) BindOIDCIdentity(ctx context.Context, userID string, identi
 	})
 	return err
 }
+
+func (r *Repository) CreateOIDCStudent(ctx context.Context, details domain.StudentDetails, identity domain.VerifiedIdentity) (string, error) {
+	return txValue(ctx, r.db, func(tx pgx.Tx) (string, error) {
+		user, _, err := insertStudent(ctx, tx, details, nil)
+		if err != nil {
+			return "", err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO oidc_identities(user_id,issuer,subject) VALUES ($1,$2,$3)`, user, identity.Issuer, identity.Subject)
+		return user, err
+	})
+}

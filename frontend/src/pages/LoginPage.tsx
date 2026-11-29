@@ -120,6 +120,7 @@ export function LoginPage() {
     browser.goTo(UNIVERSITY_LOGIN_PATH);
   }
 
+  const demo = import.meta.env.DEV && import.meta.env.VITE_SSO_DEMO === 'true';
   const notice = ended ? ENDED_NOTICE[ended] : unfinished ? UNFINISHED_NOTICE : null;
 
   return (
@@ -134,11 +135,12 @@ export function LoginPage() {
         {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
       </div>
       <p>
-        Students, tutors and faculty coordinators sign in with their University of Luxembourg account. You type your
-        university password only on the university's own page, never in Tutti.
+        {demo
+          ? 'Use a fictional account from the local Keycloak demo.'
+          : "Students, tutors and faculty coordinators sign in with their University of Luxembourg account. You type your university password only on the university's own page, never in Tutti."}
       </p>
       <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
-        Sign in with University of Luxembourg
+        {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
       </Button>
       <h2>Good to know</h2>
       <ul className="link-list">

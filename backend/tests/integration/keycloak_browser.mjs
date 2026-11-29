@@ -8,6 +8,13 @@ const config = JSON.parse(process.env.TUTTI_KEYCLOAK_BROWSER_FIXTURE);
 const browser = await chromium.launch({ headless: true });
 let scenario = 'initialization';
 try {
+  const legacy = await request.newContext({ extraHTTPHeaders: { Cookie: `tutti_session=${config.legacySession}`, Origin: config.origin } });
+  try {
+    assert.equal((await legacy.get(`${config.origin}/api/v1/auth/me`)).status(), 401);
+    for (const path of ['login', 'register', 'activate-coordinator']) {
+      assert.equal((await legacy.post(`${config.origin}/api/v1/auth/${path}`, { data: {} })).status(), 404);
+    }
+  } finally { await legacy.dispose(); }
   for (const user of config.users) {
     scenario = user.scenario;
     const context = await browser.newContext();

@@ -23,8 +23,8 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": ["http://localhost:8080/api/v1/auth/oidc/callback"],
-      "webOrigins": ["http://localhost:8080"],
+      "redirectUris": ["http://localhost:8080/api/v1/auth/oidc/callback", "http://localhost:5173/api/v1/auth/oidc/callback"],
+      "webOrigins": ["http://localhost:8080", "http://localhost:5173"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "oauth2.device.authorization.grant.enabled": "false",

@@ -84,3 +84,21 @@ func (s *Store) FailExhausted(ctx context.Context, maxAttempts, limit int) (int,
 		FROM exhausted e WHERE n.id=e.id`, maxAttempts, limit)
 	return int(tag.RowsAffected()), err
 }
+
+type QueueHealth struct {
+	Pending              int64 `json:"pending"`
+	Failed               int64 `json:"failed"`
+	OldestPendingSeconds int64 `json:"oldest_pending_seconds"`
+}
+
+func (s *Store) QueueHealth(ctx context.Context) (QueueHealth, error) {
+	var health QueueHealth
+	err := s.db.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE email_status='PENDING'),
+		       count(*) FILTER (WHERE email_status='FAILED'),
+		       coalesce(extract(epoch FROM statement_timestamp() - min(created_at)
+		           FILTER (WHERE email_status='PENDING')), 0)::bigint
+		FROM notifications WHERE email_status IN ('PENDING','FAILED')`).
+		Scan(&health.Pending, &health.Failed, &health.OldestPendingSeconds)
+	return health, err
+}

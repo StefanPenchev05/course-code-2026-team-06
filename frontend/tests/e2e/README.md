@@ -19,7 +19,8 @@ PostgreSQL and Redis. Nothing is mocked, so a passing run is real frontend-to-ba
 
    ```sh
    set -a; . ./.env; set +a
-   PUBLIC_ORIGIN=http://localhost:5173 UNIVERSITY_EMAIL_DOMAINS=example.test \
+   APP_ENV=development DEVELOPMENT_PASSWORD_AUTH=true OIDC_ENABLED=false \
+     PUBLIC_ORIGIN=http://localhost:5173 UNIVERSITY_EMAIL_DOMAINS=example.test \
      DATABASE_URL="$DATABASE_URL" go -C backend run ./cmd/api
    ```
 
@@ -41,6 +42,24 @@ PostgreSQL and Redis. Nothing is mocked, so a passing run is real frontend-to-ba
 
 If the API isn't running, the origin is wrong, or the database can't be reached, the run stops
 before the first test and says what to fix.
+
+### Use the CI runner locally
+
+With the usual test tools and frontend dependencies installed, run a dedicated
+database and Redis, then start the test runner from the repository root.
+
+```sh
+POSTGRES_DB=tutti_e2e POSTGRES_PORT=55433 REDIS_PORT=56380 \
+  docker compose -p tutti-browser-e2e up -d --wait postgres redis
+E2E_DATABASE_URL='postgres://tutti:tutti_dev@127.0.0.1:55433/tutti_e2e?sslmode=disable' \
+  REDIS_URL=redis://127.0.0.1:56380/0 bash backend/tests/integration/test_browser.sh
+docker compose -p tutti-browser-e2e down --volumes
+```
+
+The runner applies migrations, starts the API and worker, launches Chromium
+via Playwright, and stops its processes afterward. Set `E2E_BASE_URL` to
+`http://localhost:5174` if the development frontend already uses 5173.
+The teardown command deletes the disposable browser test data.
 
 ## How the test data is made
 
@@ -238,11 +257,11 @@ availability editing (`live-availability.spec.ts`, #92), live approval and recon
 
 ## Continuous integration (#36, #94)
 
-`.github/workflows/e2e.yml` runs **all** journeys in this folder on every push to `main` and
+[Frontend CI](../../../.github/workflows/frontend.yml) runs the journeys in this folder on every push to `main` and
 `features/**` and on pull requests that touch `frontend/` or `backend/`. It starts PostgreSQL 17 and
 Redis as services, applies the migrations, builds and starts the API and the worker with the
-settings above (`E2E_WORKER=1`), installs Chromium and runs `npm run test:e2e`. A failed run keeps
-the Playwright report, traces and the API and worker logs as a downloadable artifact.
+settings above (`E2E_WORKER=1`), installs Chromium and runs `npm run test:e2e`. The runner prints recent API and worker logs when a journey fails. Local Playwright
+runs retain traces and screenshots for failed journeys.
 
 ## Journeys covered (issue #68, university sign-in)
 

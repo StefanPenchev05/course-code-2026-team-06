@@ -1,6 +1,8 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import { approveRegistration, newStudent, registerViaApi } from './backend';
 import { logIn } from './ui';
+import { testCatalog } from './env';
+import { openAs } from './live';
 
 // Issue #90: the shared realtime connection against the REAL Go API, Redis and the /ws
 // gateway. A coordinator's decision (real API, as #51's screen does it) reaches a student's
@@ -17,7 +19,7 @@ async function wasNotReloaded(page: Page) {
   return page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true);
 }
 
-test('an approval reaches the open page live, without a reload', async ({ page }) => {
+test('an approval reaches the open page live, without a reload', async ({ page, browser }) => {
   const student = newStudent('live');
   await registerViaApi(student);
   const sockets: string[] = [];
@@ -37,7 +39,18 @@ test('an approval reaches the open page live, without a reload', async ({ page }
   await expect.poll(() => sockets.length).toBe(1);
   await markPage(page);
 
-  await approveRegistration(student.email);
+  const catalog = testCatalog();
+  const coordinatorContext = await browser.newContext();
+  try {
+    const coordinatorPage = await coordinatorContext.newPage();
+    await openAs(coordinatorPage, { email: catalog.coordinatorEmail, password: catalog.coordinatorPassword }, '/coordinator/verifications');
+    await coordinatorPage.getByRole('link', { name: student.name }).click();
+    await coordinatorPage.getByRole('button', { name: 'Approve', exact: true }).click();
+    await coordinatorPage.getByRole('button', { name: 'Yes, approve' }).click();
+    await expect(coordinatorPage.getByText(/^Registration approved/)).toBeVisible();
+  } finally {
+    await coordinatorContext.close();
+  }
 
   // No reload, no click: the page updates by itself.
   await expect(page.getByText('Your registration is waiting for approval')).toHaveCount(0, { timeout: 25_000 });

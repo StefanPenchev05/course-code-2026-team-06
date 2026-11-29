@@ -220,3 +220,32 @@ Record the printed notification ID, UTC test time, provider/mode, safe failure c
 ## Scheduling realtime events (#87)
 
 After migration 17, the worker's existing expiration transaction also creates dedicated realtime outbox rows through Scheduling persistence triggers. The worker still needs no Redis connection: each API process dispatches committed rows and subscribes to shared Redis fanout, so worker changes reach every API-hosted hub. If APIs are offline, rows remain pending. This does not change SMTP delivery or its outbox. See [realtime delivery](realtime-delivery.md).
+
+## Demo delivery and worker health
+
+The disposable demo Compose setup runs the worker alongside Mailpit. The worker
+uses the existing plaintext testing transport over the Mailpit container’s
+loopback, and only Mailpit’s web UI is published to the host. The base
+`workers` profile continues to use the configured external SMTP credentials
+and TLS settings. [Demo startup and smoke test](local-demo.md)
+[Mailpit health endpoints](https://mailpit.axllent.org/docs/integration/healthcheck/)
+
+When running the worker on a host, set `WORKER_MONITOR_ADDR=127.0.0.1:9092`
+to enable private probes. `/livez` verifies that the monitor can respond.
+`/readyz` verifies PostgreSQL access and successful, recent expiration and
+email polling cycles. `/metrics` reports the latest cycle completion times and
+results plus pending and failed notification counts and the oldest pending
+age. `backend/ops/notifications.sql` gives aggregate retry, lease and due request expiration details.
+Keep health monitors on loopback. Investigate a growing pending age together
+with retry and failure counts. A failed SMTP delivery may leave the worker
+ready to retry, so alert on delivery metrics as well as readiness.
+
+Measure semester availability from a deployed external HTTPS probe of the
+same-origin application and a low-privilege authenticated read, sampled once
+per minute with a separately owned monitor. Record the semester boundaries,
+scheduled probe results, outage start/end, and missing probe coverage. Report
+successful monitored minutes divided by scheduled minutes, and list planned
+maintenance and any blind intervals separately. Pair that result with API
+readiness and worker metrics to identify the affected dependency. Local tests
+measure startup and recovery behaviors. The 99% semester target requires the
+deployed measurement.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -25,15 +26,43 @@ func realtimeSettings() (realtimeConfig, error) {
 	if err := fanout.ValidateNamespace(c.namespace); err != nil {
 		return c, err
 	}
-	if c.monitorAddress != "" {
-		host, port, err := net.SplitHostPort(c.monitorAddress)
-		n, parseErr := strconv.Atoi(port)
-		if err != nil || parseErr != nil || n < 1 || n > 65535 || !net.ParseIP(host).IsLoopback() {
-			return c, errors.New("REALTIME_MONITOR_ADDR must be a literal loopback IP and port 1-65535")
-		}
-	}
-	return c, nil
+	return c, validateMonitorAddress("REALTIME_MONITOR_ADDR", c.monitorAddress)
 }
+
+func validateMonitorAddress(key, address string) error {
+	if address == "" {
+		return nil
+	}
+	host, port, err := net.SplitHostPort(address)
+	n, parseErr := strconv.Atoi(port)
+	if err != nil || parseErr != nil || n < 1 || n > 65535 || !net.ParseIP(host).IsLoopback() {
+		return fmt.Errorf("%s must be a literal loopback IP and port 1-65535", key)
+	}
+	return nil
+}
+
+func startPrivateMonitor(address string, handler http.Handler, logger *slog.Logger) (func(), error) {
+	if address == "" {
+		return func() {}, nil
+	}
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return nil, errors.New("could not bind private loopback monitor")
+	}
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 4096}
+	serving := make(chan struct{})
+	go func() {
+		defer close(serving)
+		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("Private monitoring listener stopped")
+		}
+	}()
+	return func() {
+		_ = server.Close()
+		<-serving
+	}, nil
+}
+
 func monitorHandler(stats *observability.Metrics) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, r *http.Request) {
@@ -59,21 +88,9 @@ func monitorHandler(stats *observability.Metrics) http.Handler {
 
 // Only loopback is accepted. Never mount this handler on the public API mux.
 func startRealtimeMonitor(ctx context.Context, address string, pool *pgxpool.Pool, client *redis.Client, store *outboxpg.Outbox, stats *observability.Metrics, logger *slog.Logger) (func(), error) {
-	var server *http.Server
-	var serving chan struct{}
-	if address != "" {
-		listener, err := net.Listen("tcp", address)
-		if err != nil {
-			return nil, errors.New("could not bind realtime loopback monitor")
-		}
-		server = &http.Server{Handler: monitorHandler(stats), ReadHeaderTimeout: time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 4096}
-		serving = make(chan struct{})
-		go func() {
-			defer close(serving)
-			if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-				logger.Error("Realtime monitoring listener stopped")
-			}
-		}()
+	stop, err := startPrivateMonitor(address, monitorHandler(stats), logger)
+	if err != nil {
+		return nil, err
 	}
 	run, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
@@ -103,10 +120,7 @@ func startRealtimeMonitor(ctx context.Context, address string, pool *pgxpool.Poo
 	}()
 	return func() {
 		cancel()
-		if server != nil {
-			_ = server.Close()
-			<-serving
-		}
+		stop()
 		<-done
 	}, nil
 }

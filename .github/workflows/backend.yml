@@ -51,6 +51,12 @@ jobs:
           go test -race ./...
           go build ./...
 
+      - name: Validate versioned OpenAPI documents
+        run: |
+          python3 -m venv "$RUNNER_TEMP/openapi-venv"
+          "$RUNNER_TEMP/openapi-venv/bin/pip" install openapi-spec-validator==0.7.2
+          "$RUNNER_TEMP/openapi-venv/bin/openapi-spec-validator" docs/openapi/*.yaml
+
       - name: Install database test tools
         run: |
           if ! command -v psql >/dev/null || ! command -v pg_isready >/dev/null; then
@@ -100,8 +106,10 @@ jobs:
           go build -trimpath -o "$bundle/tutti-api" ./cmd/api
           go build -trimpath -o "$bundle/tutti-worker" ./cmd/worker
           go build -trimpath -o "$bundle/semester-maintenance" ./cmd/semester-maintenance
+          go build -trimpath -o "$bundle/oidc-provision" ./cmd/oidc-provision
+          go build -trimpath -o "$bundle/program-change" ./cmd/program-change
           tar -czf "$RUNNER_TEMP/tutti-backend-linux-amd64.tar.gz" \
-            -C "$bundle" tutti-api tutti-worker semester-maintenance -C "$GITHUB_WORKSPACE/backend" migrations
+            -C "$bundle" tutti-api tutti-worker semester-maintenance oidc-provision program-change -C "$GITHUB_WORKSPACE/backend" migrations
 
       - name: Upload delivery archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

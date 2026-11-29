@@ -5,6 +5,7 @@ import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { Alert, Button, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
+import { ParticipantNoShow } from '../noShowReports';
 import { sessionsApi } from './api';
 import { bookingError, byteLength, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
 import type { Session, SessionStatus } from './types';
@@ -64,8 +65,8 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
           {session.cancellation_reason ? `. Reason: ${session.cancellation_reason}` : '.'}
         </p>
       )}
-      
-            {session.status === 'COMPLETED' && session.viewer_role && (
+
+      {session.status === 'COMPLETED' && session.viewer_role && (
         <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
       )}
 
@@ -85,7 +86,10 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
             Cancel session
           </Button>
         ))}
-              <p className="session__report">
+      {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
+        <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
+      )}
+      <p className="session__report">
         <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
           Report a problem
         </Link>

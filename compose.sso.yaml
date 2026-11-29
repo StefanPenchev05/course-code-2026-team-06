@@ -29,3 +29,5 @@ services:
 
 volumes:
   keycloak_demo_data:
+    labels:
+      org.tutti.disposable-demo: "true"

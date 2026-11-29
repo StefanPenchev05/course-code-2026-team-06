@@ -109,3 +109,72 @@ test('problem reports reach only their own faculty’s coordinator, live', async
   await ownContext.close();
   await otherContext.close();
 });
+
+test('a student submits a problem and only their faculty resolves it through the browser', async ({ browser }) => {
+  const own = testCatalog();
+  const other = await anotherFaculty();
+  const student = await verifiedStudent('resolved-report');
+  const description = `Problem reported by ${student.name}.`;
+  const context = await browser.newContext();
+  const foreignContext = await browser.newContext();
+  try {
+    const reporter = await context.newPage();
+    await openAs(reporter, student, '/report');
+    await reporter.getByLabel('What happened?').fill(description);
+    const submitted = reporter.waitForResponse((res) => res.request().method() === 'POST' && res.url().endsWith('/api/v1/issues'));
+    await reporter.getByRole('button', { name: 'Send report' }).click();
+    await expect(reporter.getByText('Report sent')).toBeVisible();
+    const { data: { id } } = (await (await submitted).json()) as { data: { id: string } };
+    const path = `/coordinator/issues/${id}`;
+    const foreign = await foreignContext.newPage();
+    await openAs(foreign, { email: other.coordinatorEmail, password: other.coordinatorPassword }, path);
+    await expect(foreign.getByRole('alert')).toBeVisible();
+    await expect(foreign.getByText(description)).toHaveCount(0);
+    await expect(foreign.getByRole('button', { name: 'Resolve report' })).toHaveCount(0);
+
+    await reporter.getByRole('button', { name: 'Log out' }).click();
+    await expect(reporter.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await openAs(reporter, { email: own.coordinatorEmail, password: own.coordinatorPassword }, path);
+    await expect(reporter.getByText(description)).toBeVisible();
+    const note = 'E2E coordinator recorded the resolution.';
+    await reporter.getByLabel('Resolution note').fill(note);
+    await reporter.getByRole('button', { name: 'Resolve report' }).click();
+    await expect(reporter.getByText('Report resolved. Your note is stored with it.')).toBeVisible();
+    const result = await reporter.request.get(`/api/v1/coordinator/issues/${id}`);
+    expect((await result.json()).data).toMatchObject({ status: 'RESOLVED', resolution_note: note });
+  } finally {
+    await Promise.all([context.close(), foreignContext.close()]);
+  }
+});
+
+test('an applicant submits private qualification evidence and sees a coordinator rejection', async ({ browser }) => {
+  const catalog = testCatalog();
+  const student = await verifiedStudent('application-rejected');
+  const applicantContext = await browser.newContext();
+  const reviewerContext = await browser.newContext();
+  try {
+    const applicant = await applicantContext.newPage();
+    await openAs(applicant, student, '/tutor-applications');
+    await applicant.getByRole('button', { name: new RegExp(catalog.subjectName) }).click();
+    await applicant.getByLabel('Your grade in this subject (out of 20)').fill('17.5');
+    await applicant.getByLabel('Why do you want to tutor this subject?').fill('I can explain the main topics.');
+    const sent = applicant.waitForResponse((res) => res.request().method() === 'POST' && res.url().endsWith('/api/v1/tutor-applications'));
+    await applicant.getByRole('button', { name: 'Send application' }).click();
+    await expect(applicant.getByText('Application sent')).toBeVisible();
+    const { application_id: id } = (await (await sent).json()) as { application_id: string };
+    const reviewer = await reviewerContext.newPage();
+    const path = `/coordinator/tutor-applications/${id}`;
+    await openAs(reviewer, { email: catalog.coordinatorEmail, password: catalog.coordinatorPassword }, path);
+    await expect(reviewer.getByText('17.50')).toBeVisible();
+    const applicantView = await applicant.request.get(`/api/v1/tutor-applications/${id}`);
+    expect((await applicantView.json()).data.grade).toBeUndefined();
+    const reason = 'E2E: the grade did not refer to this subject.';
+    await reviewer.getByRole('button', { name: 'Reject', exact: true }).click();
+    await reviewer.getByLabel('Reason for rejecting').fill(reason);
+    await reviewer.getByRole('button', { name: 'Reject application' }).click();
+    await expect(reviewer.getByText(/^Application rejected/)).toBeVisible();
+    await expect(applicant.getByText(reason)).toBeVisible({ timeout: 20_000 });
+  } finally {
+    await Promise.all([applicantContext.close(), reviewerContext.close()]);
+  }
+});

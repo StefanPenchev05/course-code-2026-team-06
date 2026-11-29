@@ -61,11 +61,27 @@ type Service struct {
 }
 
 func New(ctx context.Context, repo Repository, sessions Sessions, passwords Passwords, config Config) (*Service, error) {
-	if config.SessionTTL < time.Second || config.ActivationTTL < time.Second {
+	if config.SessionTTL < time.Second || (passwords != nil && config.ActivationTTL < time.Second) {
 		return nil, fmt.Errorf("%w: positive identity expiration required", domain.ErrInvalid)
 	}
+	domains, err := universityDomains(config.Domains)
+	if err != nil {
+		return nil, err
+	}
+	var dummyHash string
+	if passwords != nil {
+		var err error
+		dummyHash, err = passwords.Hash(ctx, randomToken())
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &Service{repo: repo, sessions: sessions, passwords: passwords, config: config, domains: domains, dummyHash: dummyHash}, nil
+}
+
+func universityDomains(values []string) (map[string]bool, error) {
 	domains := make(map[string]bool)
-	for _, value := range config.Domains {
+	for _, value := range values {
 		value = strings.ToLower(strings.TrimSpace(value))
 		if !validEmail("check@" + value) {
 			return nil, fmt.Errorf("%w: invalid configured university domain", domain.ErrInvalid)
@@ -75,11 +91,11 @@ func New(ctx context.Context, repo Repository, sessions Sessions, passwords Pass
 	if len(domains) == 0 {
 		return nil, fmt.Errorf("%w: configure university email domains", domain.ErrInvalid)
 	}
-	dummyHash, err := passwords.Hash(ctx, randomToken())
-	if err != nil {
-		return nil, err
-	}
-	return &Service{repo: repo, sessions: sessions, passwords: passwords, config: config, domains: domains, dummyHash: dummyHash}, nil
+	return domains, nil
+}
+
+func (s *Service) DevelopmentPasswordAuth() bool {
+	return s != nil && s.passwords != nil
 }
 
 var uuid = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -101,12 +117,12 @@ func validatePassword(password string) error {
 	return nil
 }
 
-func (s *Service) validateStudent(details domain.StudentDetails) (domain.StudentDetails, error) {
+func validateStudent(details domain.StudentDetails, domains map[string]bool) (domain.StudentDetails, error) {
 	details.Name = strings.TrimSpace(details.Name)
 	details.Email = normalizedEmail(details.Email)
 	details.StudentNumber = strings.TrimSpace(details.StudentNumber)
 	_, host, _ := strings.Cut(details.Email, "@")
-	if !validEmail(details.Email) || !s.domains[host] {
+	if !validEmail(details.Email) || !domains[host] {
 		return details, fmt.Errorf("%w: use an allowed university email address", domain.ErrInvalid)
 	}
 	if details.Name == "" || len(details.Name) > 200 || details.StudentNumber == "" ||
@@ -118,7 +134,10 @@ func (s *Service) validateStudent(details domain.StudentDetails) (domain.Student
 }
 
 func (s *Service) Register(ctx context.Context, details domain.StudentDetails, password string) (string, error) {
-	clean, err := s.validateStudent(details)
+	if !s.DevelopmentPasswordAuth() {
+		return "", domain.ErrForbidden
+	}
+	clean, err := validateStudent(details, s.domains)
 	if err != nil {
 		return "", err
 	}
@@ -133,6 +152,9 @@ func (s *Service) Register(ctx context.Context, details domain.StudentDetails, p
 }
 
 func (s *Service) Login(ctx context.Context, email, password string) (domain.Principal, string, error) {
+	if !s.DevelopmentPasswordAuth() {
+		return domain.Principal{}, "", domain.ErrForbidden
+	}
 	email = normalizedEmail(email)
 	if !validEmail(email) || len(password) > 256 {
 		return domain.Principal{}, "", domain.ErrUnauthenticated
@@ -235,7 +257,7 @@ func (s *Service) Resubmit(ctx context.Context, actor domain.Principal, details 
 	if actor.Verification != domain.Rejected {
 		return "", domain.ErrConflict
 	}
-	clean, err := s.validateStudent(details)
+	clean, err := validateStudent(details, s.domains)
 	if err != nil {
 		return "", err
 	}
@@ -244,6 +266,9 @@ func (s *Service) Resubmit(ctx context.Context, actor domain.Principal, details 
 
 // IssueActivation is for trusted provisioning code, never a public route.
 func (s *Service) IssueActivation(ctx context.Context, id string, mailer ActivationMailer) error {
+	if !s.DevelopmentPasswordAuth() {
+		return domain.ErrForbidden
+	}
 	if !uuid.MatchString(id) || mailer == nil {
 		return domain.ErrInvalid
 	}
@@ -257,6 +282,9 @@ func (s *Service) IssueActivation(ctx context.Context, id string, mailer Activat
 }
 
 func (s *Service) Activate(ctx context.Context, token, password string) error {
+	if !s.DevelopmentPasswordAuth() {
+		return domain.ErrForbidden
+	}
 	if !validToken(token) {
 		return domain.ErrUnauthenticated
 	}

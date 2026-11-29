@@ -18,6 +18,7 @@ import (
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/application"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/domain"
 	identitypg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/postgres"
+	sessionredis "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/redis"
 	"golang.org/x/oauth2"
 )
 
@@ -125,8 +126,18 @@ func TestOIDCKeycloakBrowser(t *testing.T) {
 	}
 	f.exec(t, "INSERT INTO student_verifications(student_id,faculty_id) VALUES($1,$2)", fixture(bookingPending), fixture(401))
 	f.exec(t, "UPDATE users SET is_suspended=true,suspended_at=now(),suspended_by_coordinator_id=$2,suspension_reason='OIDC fixture' WHERE id=$1", fixture(bookingOtherTutor), fixture(bookingCoordinator))
-	for key, value := range map[string]string{"DATABASE_URL": os.Getenv("TUTTI_TEST_DATABASE_URL"), "REDIS_URL": os.Getenv("TUTTI_TEST_REDIS_URL"), "HTTP_ADDR": address, "PUBLIC_ORIGIN": origin, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "OIDC_ENABLED": "true", "OIDC_ISSUER_URL": issuer, "OIDC_CLIENT_ID": "tutti-backend", "OIDC_CLIENT_SECRET": os.Getenv("TUTTI_OIDC_CLIENT_SECRET"), "OIDC_REDIRECT_URL": origin + "/api/v1/auth/oidc/callback", "OIDC_POST_LOGIN_PATH": "/api/v1/auth/me", "OIDC_HTTP_TIMEOUT": "3s", "OIDC_TRANSACTION_TTL": "5m", "SESSION_TTL": "1h", "ARGON2_MEMORY_KIB": "19456", "ARGON2_ITERATIONS": "2", "ARGON2_THREADS": "1", "REALTIME_NAMESPACE": "oidc-browser-" + strings.ToLower(oauth2.GenerateVerifier()[:12])} {
+	for key, value := range map[string]string{"DATABASE_URL": os.Getenv("TUTTI_TEST_DATABASE_URL"), "REDIS_URL": os.Getenv("TUTTI_TEST_REDIS_URL"), "HTTP_ADDR": address, "PUBLIC_ORIGIN": origin, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "APP_ENV": "development", "DEVELOPMENT_PASSWORD_AUTH": "false", "OIDC_ENABLED": "true", "OIDC_ISSUER_URL": issuer, "OIDC_CLIENT_ID": "tutti-backend", "OIDC_CLIENT_SECRET": os.Getenv("TUTTI_OIDC_CLIENT_SECRET"), "OIDC_REDIRECT_URL": origin + "/api/v1/auth/oidc/callback", "OIDC_POST_LOGIN_PATH": "/api/v1/auth/me", "OIDC_HTTP_TIMEOUT": "3s", "OIDC_TRANSACTION_TTL": "5m", "SESSION_TTL": "1h", "ARGON2_MEMORY_KIB": "19456", "ARGON2_ITERATIONS": "2", "ARGON2_THREADS": "1", "REALTIME_NAMESPACE": "oidc-browser-" + strings.ToLower(oauth2.GenerateVerifier()[:12])} {
 		t.Setenv(key, value)
+	}
+	// Seed previous SSO sessions explicitly for the rotation and suspension scenarios.
+	// An ordinary development-password session stays in the legacy Redis key space.
+	sso := sessionredis.NewSSO(f.redis, issuer, origin)
+	coordinatorSession := oauth2.GenerateVerifier()
+	for id, token := range map[string]string{fixture(bookingTutor): users[0].OldSession, fixture(bookingCoordinator): coordinatorSession} {
+		if err := sso.Create(ctx, domain.OIDCHash(token), id, time.Hour); err != nil {
+			t.Fatal("could not prepare previous SSO session")
+		}
+		t.Cleanup(func() { _ = sso.Revoke(context.Background(), domain.OIDCHash(token)) })
 	}
 	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
@@ -158,7 +169,7 @@ func TestOIDCKeycloakBrowser(t *testing.T) {
 	if !ready {
 		t.Fatal("OIDC-enabled production bootstrap did not become ready")
 	}
-	fixtureJSON, err := json.Marshal(map[string]any{"origin": origin, "password": password, "users": users, "coordinatorSession": f.cookie[bookingCoordinator].Value})
+	fixtureJSON, err := json.Marshal(map[string]any{"origin": origin, "password": password, "users": users, "coordinatorSession": coordinatorSession, "legacySession": f.cookie[bookingCoordinator].Value})
 	if err != nil {
 		t.Fatal(err)
 	}

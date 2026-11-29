@@ -129,3 +129,14 @@ DTO. Recipients follow ownership and the application's stored faculty. Internal
 eligibility reconciliation is covered; the general program-change workflow remains
 #74. See [producer and recipient rules](realtime-delivery.md). React consumption
 remains #90/#93.
+
+## Verified academic program changes
+
+The offline enrollment operator applies independently verified within-faculty
+changes using the existing transaction-bound revalidation. The old program ID
+acts as a stale-record check. Use a private opaque evidence reference and the
+operator command documented in the Identity guide. The transaction preserves
+shared-subject offerings, withdraws only disqualified active offerings, and
+records both the program change and any withdrawals before committing.
+Pending qualifications retain their evidence and use the current program at
+approval. [Operator workflow](identity.md#verified-academic-program-changes)

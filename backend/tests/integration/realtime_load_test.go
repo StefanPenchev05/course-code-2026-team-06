@@ -86,7 +86,7 @@ func TestRealtime200Users(t *testing.T) {
 			defer func() { <-semaphore }()
 			p, cookie := processes[i%2], cookies[i%200]
 			start := time.Now()
-			c, _, err := websocket.Dial(f.ctx, p.base+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {origin}, "Cookie": {cookie.Name + "=" + cookie.Value}}})
+			c, _, err := websocket.Dial(f.ctx, p.base+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {p.base}, "Cookie": {"tutti_session=" + cookie.Value}}})
 			if err != nil {
 				failures <- err
 				return

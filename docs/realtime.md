@@ -1,6 +1,6 @@
 # Real-time updates and WebSockets
 
-> **Status:** Version-1 contract, authenticated gateway and all six backend event categories implemented for #85–#88 on `feat/realtime-websocket-foundation`, 2026-11-24. Producer coverage and current recipient policies are described in [realtime delivery](realtime-delivery.md). React integration remains future work. Backend/frontend owner review of the contract remains required; automated tests do not constitute that agreement.
+> **Status:** Version-1 contract, authenticated gateway and all six backend event categories implemented for #85–#88 on `feat/realtime-websocket-foundation`, 2026-11-24. Producer coverage and current recipient policies are described in [realtime delivery](realtime-delivery.md). React handles live updates and resynchronization. Browser coverage exercises worker expiry, multiple sessions, reconnect and faculty isolation. Backend/frontend owner review of the contract remains required; automated tests do not constitute that agreement.
 >
 > **Tracking:** #84; backend #85–#89; frontend #90–#94. Relevant application modules: Identity, Scheduling, Tutoring, Coordination and Feedback.
 
@@ -10,7 +10,7 @@ Tutti's existing REST/HTTP API and PostgreSQL database remain authoritative. An 
 
 **Recommended implementation order:** #85 protocol and tests → #86 authenticated Go gateway → #87 booking/availability publication → #90 shared React client → #91/#92 live booking and discovery → #88 coordinator/tutor/feedback publication → #93 UI → #89/#94 delivery and browser integration hardening. Add meaningful tests within *each* issue, not only at the end.
 
-The initial planning review described `frontend/.gitkeep`; the current checked-out branch now includes the React client under `frontend/src`. This gateway task does not modify that client. Frontend owners must reuse its existing authentication and HTTP infrastructure when implementing #90–#94. The Go backend and worker are separate executables; data changed by the worker must become visible to API-hosted WebSocket clients.
+The React client under `frontend/src` uses the existing authentication and HTTP infrastructure. Browser tests run through the same API and WebSocket routes. The Go backend and worker are separate executables; data changed by the worker must become visible to API-hosted WebSocket clients.
 
 ## Protocol contract (version 1)
 
@@ -57,7 +57,7 @@ All recipients must be resolved **server-side** from authoritative records/permi
 1. A domain application service validates permissions and runs a PostgreSQL transaction (existing constraints remain authoritative).
 2. Domain persistence triggers capture all six implemented event categories in the dedicated PostgreSQL `realtime_events` outbox. These rows commit atomically with business changes, history and email notifications as required by the existing workflow.
 3. API dispatchers claim committed rows and publish their stable event IDs through Redis pub/sub. Each API subscriber reloads the event, resolves current recipients and queues it through its local hub with current resource authorization. The separate expiration worker's existing PostgreSQL writes use the same capture triggers.
-4. The frontend must receive an invalidation and refetch the authoritative HTTP endpoint, preserving forms, filters and focus. This React integration remains unimplemented (#90–#94).
+4. The React client receives invalidations and refetches authoritative HTTP data. Its browser tests cover preserving active forms and recovering state after a disconnect.
 
 **Failure behavior:** A failed realtime outbox insert rolls back its business transaction; a rolled-back mutation leaves no deliverable event. After commit, an unavailable Redis subscriber or browser cannot undo the business change or its email notification. Dispatch failures retry with the same event ID. PostgreSQL capture is durable, while Redis pub/sub and browser delivery are best-effort: `dispatched_at` records accepted transient fanout, not receipt by every API or browser. There is no per-browser acknowledgement or offline replay. Duplicates are possible and global ordering is not promised. The realtime outbox is separate from the durable email queue. Cross-instance Redis fanout is implemented under #87; deployment monitoring and recovery verification are documented under [#89 operations](realtime-operations.md). See [delivery](realtime-delivery.md) for leases, retries and recovery.
 

@@ -116,6 +116,16 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 	if err := store.Check(startup); err != nil {
 		return errors.New("notification delivery schema unavailable; apply PostgreSQL migrations and check the worker database role")
 	}
+	address := os.Getenv("WORKER_MONITOR_ADDR")
+	if err := validateMonitorAddress("WORKER_MONITOR_ADDR", address); err != nil {
+		return err
+	}
+	health := &workerHealth{}
+	stopMonitoring, err := startPrivateMonitor(address, workerMonitor(health, store, pool.Ping, c), logger)
+	if err != nil {
+		return err
+	}
+	defer stopMonitoring()
 	delivery, err := email.New(store, transport, c.email)
 	if err != nil {
 		return err
@@ -139,6 +149,7 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 		defer wg.Done()
 		worker.Poll(ctx, c.expirationInterval, func(ctx context.Context) {
 			n, err := expiration.RunBatch(ctx)
+			health.completed(&health.expiration, err)
 			if err != nil {
 				reportWorkerError(ctx, logger, "expiration", err)
 				return
@@ -152,6 +163,7 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 		defer wg.Done()
 		worker.Poll(ctx, c.emailInterval, func(ctx context.Context) {
 			stats, err := delivery.RunBatch(ctx)
+			health.completed(&health.email, err)
 			if stats != (email.Stats{}) {
 				logger.Info("email batch processed", "sent", stats.Sent, "retried", stats.Retried, "failed", stats.Failed, "lost_claims", stats.Lost)
 			}

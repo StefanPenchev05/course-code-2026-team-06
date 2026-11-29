@@ -1,23 +1,18 @@
 openapi: 3.0.3
 info:
-  title: Tutti OIDC authentication and local logout
+  title: Tutti v1 Identity API
   version: 1.0.0
-  description: >-
-    Scoped contract for issue 65, not the complete Identity API. Local Keycloak
-    is a simulated provider. No email/claim-based enrollment or role grants.
-    OIDC routes exist only when OIDC_ENABLED=true. Legacy authentication stays
-    available until issue 67; failed OIDC never invokes it as a fallback.
+  description: OIDC and Redis-backed sessions, enrollment verification and loopback development authentication.
+    A trusted operator provisions issuer/subject bindings offline. Keycloak simulates the provider locally.
 paths:
   /api/v1/auth/oidc/login:
     get:
       operationId: initiateOIDCLogin
       summary: Start browser-bound Authorization Code authentication with PKCE S256
-      description: >-
-        No query parameters or caller return URLs accepted. A foreign explicit
-        Origin or cross-site initiation is rejected. Uses shared Redis fixed-window
-        limits of 10 attempts per TCP peer and 120 globally per minute; proxy
-        headers are not trusted. State, nonce and PKCE verifier are kept server-side
-        with a bounded TTL. The verifier and client secret are never returned.
+      description: No query parameters or caller return URLs accepted. A foreign explicit Origin or cross-site initiation
+        is rejected. Uses shared Redis fixed-window limits of 10 attempts per TCP peer and 120 globally per minute;
+        proxy headers are not trusted. State, nonce and PKCE verifier are kept server-side with a bounded TTL. The
+        verifier and client secret are never returned.
       security: []
       responses:
         '302':
@@ -30,16 +25,25 @@ paths:
               schema: {type: string}
               description: Host-only HttpOnly SameSite=Lax binding cookie, Secure for HTTPS; TTL 1–10 minutes
             Cache-Control:
-              schema: {type: string, enum: [no-store]}
+              schema:
+                type: string
+                enum:
+                - no-store
             Referrer-Policy:
-              schema: {type: string, enum: [no-referrer]}
+              schema:
+                type: string
+                enum:
+                - no-referrer
         '400': {$ref: '#/components/responses/Malformed'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '429':
           description: Initiation budget exceeded; no new transaction/cookie
           headers:
             Retry-After:
-              schema: {type: string, enum: ['60']}
+              schema:
+                type: string
+                enum:
+                - '60'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
@@ -48,47 +52,43 @@ paths:
     get:
       operationId: completeOIDCAuthentication
       summary: Verify the provider response and establish a rotated Tutti session
-      description: >-
-        Requires one browser-binding cookie and one state plus exactly one code
-        or provider error. Duplicate, unknown, oversized or malformed parameters
-        are rejected. Optional iss must exactly match the configured issuer.
-        Consumes a matching Redis transaction atomically before code exchange.
-        Resolves only prelinked issuer/subject identities, checks current Tutti
-        eligibility and atomically rotates the existing opaque Redis session.
-        No automatic linking, registration, email matching or role escalation.
-        Consumed temporary cookies are cleared even after later failure; unmatched
-        callbacks cannot consume or clear a different valid attempt. All responses
+      description: Requires one browser-binding cookie and one state plus exactly one code or provider error. Duplicate,
+        unknown, oversized or malformed parameters are rejected. Optional iss must exactly match the configured
+        issuer. Consumes a matching Redis transaction atomically before code exchange. Resolves only prelinked issuer/subject
+        identities, checks current Tutti eligibility and atomically rotates the existing opaque Redis session. No
+        automatic linking, registration, email matching or role escalation. Consumed temporary cookies are cleared
+        even after later failure; unmatched callbacks cannot consume or clear a different valid attempt. All responses
         use no-store and no-referrer; provider bodies, codes and tokens are not echoed.
       security:
-        - httpsBinding: []
-        - loopbackBinding: []
+      - httpsBinding: []
+      - loopbackBinding: []
       parameters:
-        - name: state
-          in: query
-          required: true
-          schema: {type: string, minLength: 43, maxLength: 43}
-        - name: code
-          in: query
-          description: Required instead of error for successful provider authentication
-          schema: {type: string, minLength: 1, maxLength: 4096}
-        - name: error
-          in: query
-          description: Provider denial instead of code; no application session created
-          schema: {type: string, minLength: 1, maxLength: 128}
-        - name: iss
-          in: query
-          schema: {type: string, format: uri, maxLength: 4096}
-        - name: session_state
-          in: query
-          schema: {type: string, maxLength: 4096}
-        - name: error_description
-          in: query
-          description: Accepted but never echoed or logged
-          schema: {type: string, maxLength: 4096}
-        - name: error_uri
-          in: query
-          description: Accepted but never followed, echoed or logged
-          schema: {type: string, maxLength: 4096}
+      - name: state
+        in: query
+        required: true
+        schema: {type: string, minLength: 43, maxLength: 43}
+      - name: code
+        in: query
+        description: Required instead of error for successful provider authentication
+        schema: {type: string, minLength: 1, maxLength: 4096}
+      - name: error
+        in: query
+        description: Provider denial instead of code; no application session created
+        schema: {type: string, minLength: 1, maxLength: 128}
+      - name: iss
+        in: query
+        schema: {type: string, format: uri, maxLength: 4096}
+      - name: session_state
+        in: query
+        schema: {type: string, maxLength: 4096}
+      - name: error_description
+        in: query
+        description: Accepted but never echoed or logged
+        schema: {type: string, maxLength: 4096}
+      - name: error_uri
+        in: query
+        description: Accepted but never followed, echoed or logged
+        schema: {type: string, maxLength: 4096}
       responses:
         '303':
           description: Authenticated; fixed same-origin OIDC_POST_LOGIN_PATH (default /)
@@ -98,15 +98,19 @@ paths:
               description: Configured path only; never derived from caller/provider input
             Set-Cookie:
               schema: {type: string}
-              description: >-
-                Separate headers set tutti_session (loopback HTTP) or
-                __Host-tutti_session (HTTPS) and delete the temporary binding cookie.
-                HttpOnly, SameSite=Lax, path /, no Domain, Secure on HTTPS.
+              description: Separate headers set tutti_session (loopback HTTP) or __Host-tutti_session (HTTPS) and
+                delete the temporary binding cookie. HttpOnly, SameSite=Lax, path /, no Domain, Secure on HTTPS.
                 Max-Age is fixed SESSION_TTL; no provider tokens in browser storage.
             Cache-Control:
-              schema: {type: string, enum: [no-store]}
+              schema:
+                type: string
+                enum:
+                - no-store
             Referrer-Policy:
-              schema: {type: string, enum: [no-referrer]}
+              schema:
+                type: string
+                enum:
+                - no-referrer
         '400': {$ref: '#/components/responses/Malformed'}
         '401':
           description: Provider/token rejection, unknown or conflicting identity; generic authentication failure
@@ -119,26 +123,311 @@ paths:
     post:
       operationId: logoutLocalTuttiSession
       summary: Revoke the existing Tutti session and clear its cookie
-      description: >-
-        Existing contract, unchanged by issue 65. Requires a current eligible
-        authenticated session and exact PUBLIC_ORIGIN Origin header. 204 follows
-        Redis revocation; no provider logout, provider tokens or redirect is used.
-        The Keycloak browser session can remain active. No fallback recreates a
-        local session when logout or the provider is unavailable.
+      description: Existing contract, unchanged by issue 65. Requires a current eligible authenticated session and
+        exact PUBLIC_ORIGIN Origin header. 204 follows Redis revocation; no provider logout, provider tokens or
+        redirect is used. The Keycloak browser session can remain active. No fallback recreates a local session
+        when logout or the provider is unavailable.
       security:
-        - httpsSession: []
-        - loopbackSession: []
+      - httpsSession: []
+      - loopbackSession: []
       parameters:
-        - name: Origin
-          in: header
-          required: true
-          schema: {type: string, format: uri}
-          description: Must exactly equal configured PUBLIC_ORIGIN
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly equal configured PUBLIC_ORIGIN
       responses:
         '204': {description: Local session revoked and application cookie cleared}
         '401': {description: Missing/invalid/expired session}
         '403': {$ref: '#/components/responses/Forbidden'}
         '500': {description: Infrastructure failure; no successful logout or replacement session claimed}
+  /api/v1/auth/me:
+    get:
+      summary: Restore session
+      description: Current authenticated profile, including only this caller’s roles and enrollment status.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/auth/resubmit-verification:
+    post:
+      summary: Resubmit enrollment details
+      description: An authenticated student with a rejected verification can submit their own details, including
+        after SSO.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudentDetails'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VerificationCreated'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/auth/login:
+    post:
+      summary: Sign in a local test account
+      description: Available only with APP_ENV=development and DEVELOPMENT_PASSWORD_AUTH=true on a loopback HTTP
+        listener. Uses a separate session key space from SSO-only mode.
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: {type: string}
+                password: {type: string}
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {description: Route is unavailable in SSO-only mode}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '429': {$ref: '#/components/responses/HTTP429'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+        '503': {$ref: '#/components/responses/HTTP503'}
+  /api/v1/auth/register:
+    post:
+      summary: Register a local test student
+      description: Available only with APP_ENV=development and DEVELOPMENT_PASSWORD_AUTH=true on a loopback HTTP
+        listener. Uses a separate session key space from SSO-only mode.
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - {$ref: '#/components/schemas/StudentDetails'}
+              - type: object
+                properties:
+                  password: {type: string}
+                required:
+                - password
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VerificationCreated'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {description: Route is unavailable in SSO-only mode}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '429': {$ref: '#/components/responses/HTTP429'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+        '503': {$ref: '#/components/responses/HTTP503'}
+  /api/v1/auth/activate-coordinator:
+    post:
+      summary: Activate a local test coordinator
+      description: Available only with APP_ENV=development and DEVELOPMENT_PASSWORD_AUTH=true on a loopback HTTP
+        listener. Uses a separate session key space from SSO-only mode.
+      security: []
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: {type: string}
+                password: {type: string}
+              required:
+              - token
+              - password
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {description: Route is unavailable in SSO-only mode}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '429': {$ref: '#/components/responses/HTTP429'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+        '503': {$ref: '#/components/responses/HTTP503'}
+  /api/v1/coordinator/verifications:
+    get:
+      summary: List pending enrollment verifications
+      description: Coordinator for the verification’s faculty. Enrollment details belong to authorized verification
+        review only.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100}
+      - name: offset
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Verification'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/verifications/{id}:
+    get:
+      summary: Read enrollment verification
+      description: Coordinator for the verification’s faculty. Enrollment details belong to authorized verification
+        review only.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Verification'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/verifications/{id}/approve:
+    post:
+      summary: Approve enrollment verification
+      description: Coordinator for the verification’s faculty. Enrollment details belong to authorized verification
+        review only.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/verifications/{id}/reject:
+    post:
+      summary: Reject enrollment verification
+      description: Coordinator for the verification’s faculty. Enrollment details belong to authorized verification
+        review only.
+      security:
+      - httpsSession: []
+      - loopbackSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Origin
+        in: header
+        required: true
+        schema: {type: string, format: uri}
+        description: Must exactly match PUBLIC_ORIGIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+              required:
+              - reason
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
 components:
   securitySchemes:
     httpsBinding: {type: apiKey, in: cookie, name: __Host-tutti_oidc_tx}
@@ -149,9 +438,93 @@ components:
     Error:
       type: object
       additionalProperties: false
-      required: [error]
+      required:
+      - error
       properties:
         error: {type: string}
+    Profile:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string, format: email}
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - student
+            - tutor
+            - coordinator
+        verified_student: {type: boolean}
+        verification_status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        rejection_reason: {type: string}
+        program_id: {type: string, format: uuid}
+        coordinator_faculty_id: {type: string, format: uuid}
+      required:
+      - id
+      - name
+      - email
+      - roles
+      - verified_student
+    StudentDetails:
+      type: object
+      properties:
+        name: {type: string}
+        email: {type: string, format: email}
+        student_number: {type: string}
+        program_id: {type: string, format: uuid}
+      required:
+      - name
+      - email
+      - student_number
+      - program_id
+    VerificationCreated:
+      type: object
+      properties:
+        verification_id: {type: string, format: uuid}
+        verification_status:
+          type: string
+          enum:
+          - PENDING
+      required:
+      - verification_id
+      - verification_status
+    Verification:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        student_id: {type: string, format: uuid}
+        faculty_id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string}
+        student_number: {type: string}
+        program_id: {type: string}
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        submitted_at: {type: string, format: date-time}
+        reviewed_at: {type: string, format: date-time}
+        reviewed_by_coordinator_id: {type: string, format: uuid}
+        rejection_reason: {type: string}
+      required:
+      - id
+      - student_id
+      - faculty_id
+      - name
+      - email
+      - student_number
+      - program_id
+      - status
+      - submitted_at
   responses:
     Malformed:
       description: Malformed/unsupported input or missing, expired, replayed or mismatched correlation
@@ -165,6 +538,61 @@ components:
           schema: {$ref: '#/components/schemas/Error'}
     Unavailable:
       description: Provider, Redis or PostgreSQL failure; no successful session or redirect
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP400:
+      description: Malformed request or query
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP500:
+      description: Internal failure with no private details
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP401:
+      description: Missing, expired or revoked session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP403:
+      description: Current role, verification, faculty or Origin rejected
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP413:
+      description: Request exceeds body limit
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP415:
+      description: JSON content type required
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP409:
+      description: Conflicting or stale state
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP422:
+      description: Domain validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP404:
+      description: Missing or out-of-scope resource
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP429:
+      description: Authentication budget exceeded
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP503:
+      description: Required dependency unavailable
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}

@@ -37,6 +37,9 @@ async function checkBackend(api: APIRequestContext) {
   if (login.status() === 403) {
     throw new Error(`The API rejects the origin ${E2E.baseURL}. Start it with PUBLIC_ORIGIN=${E2E.baseURL}.`);
   }
+  if (login.status() !== 401) {
+    throw new Error(`Expected the local development password endpoint (got ${login.status()}). Set APP_ENV=development and DEVELOPMENT_PASSWORD_AUTH=true.`);
+  }
 }
 
 /** Also used by journeys that need a second, separate faculty (tests/e2e/live.ts, #94). */

@@ -8,7 +8,7 @@ import (
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/application"
 )
 
-// RegisterOIDC adds only public login initiation. Legacy routes stay unchanged.
+// RegisterOIDC adds public login initiation.
 func (h *Handler) RegisterOIDC(mux *http.ServeMux, login *application.OIDCLogin, limit func(context.Context, string) (bool, error)) {
 	mux.HandleFunc("GET /api/v1/auth/oidc/login", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -29,11 +29,7 @@ func (h *Handler) RegisterOIDC(mux *http.ServeMux, login *application.OIDCLogin,
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "OIDC login does not accept query parameters"})
 			return
 		}
-		peer, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil || net.ParseIP(peer) == nil {
-			peer = "unknown"
-		}
-		allowed, err := limit(r.Context(), peer)
+		allowed, err := limit(r.Context(), peerAddress(r))
 		if err != nil {
 			writeJSON(w, 503, map[string]string{"error": "OIDC authentication unavailable"})
 			return
@@ -52,4 +48,13 @@ func (h *Handler) RegisterOIDC(mux *http.ServeMux, login *application.OIDCLogin,
 		http.SetCookie(w, &http.Cookie{Name: h.oidcCookieName(), Value: result.BrowserBinding, Path: "/", Secure: h.secure, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: int(result.TTL.Seconds())})
 		http.Redirect(w, r, result.URL, http.StatusFound)
 	})
+}
+
+func peerAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	ip := net.ParseIP(host)
+	if err != nil || ip == nil {
+		return "unknown"
+	}
+	return ip.String()
 }

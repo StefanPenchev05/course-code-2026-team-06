@@ -410,14 +410,18 @@ def main():
         check_realtime_migration(psql, migrate)
         check_domain_realtime_migration(psql, migrate)
         check_concurrency(psql)
+        run(*migrate, "up", "1")  # 19
+        check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
+        run(*migrate, "down", "1")
+        run(*migrate, "up", "1")
         # Only this disposable runner generated these ephemeral invalidations.
         run(*psql, "-q", "-c", "DELETE FROM realtime_events")
         run(*psql, "-q", "-c", "DROP SCHEMA tutti_test CASCADE", stderr=subprocess.DEVNULL)
         run(*migrate, "down", "-all")
         check_tables(psql, set())
         run(*migrate, "up")
-        check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events"})
-        print("PASS: all 35 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
+        check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
+        print("PASS: all 36 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
     except Exception:
         run("docker", "logs", "--tail", "20", container)
         raise

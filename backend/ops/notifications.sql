@@ -21,4 +21,8 @@ FROM notifications
 WHERE email_status <> 'SENT'
 GROUP BY email_status, last_error
 ORDER BY email_status, last_error;
+SELECT count(*) AS due_expiration_requests,
+       coalesce(extract(epoch FROM statement_timestamp() - min(expires_at)), 0)::bigint AS oldest_due_seconds
+FROM tutoring_sessions
+WHERE status = 'REQUESTED' AND expires_at <= statement_timestamp();
 COMMIT;

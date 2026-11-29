@@ -2,7 +2,7 @@
 
 Issue [#46](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/46) provisions **Keycloak 26.8.2-3**, a pinned local development Identity Provider (IdP). Its synthetic accounts simulate institutional identities. We have no real Uni.lu IdP access and do not contact university IT for this demo. This setup cannot authenticate real university accounts, verify enrollment or prove course grades. An email suffix is not evidence of any of these.
 
-The updated issue and course-demo instruction supersede the official-institution integration assumption **for the prototype only**. [D01/FR1/FR23](requirements-decisions.md) still record the earlier official Uni.lu target; their broader revision belongs to #70. This guide records the local contract without claiming university approval. Production/institutional integration would be separate future work. Existing password login remains implemented; #46 does not migrate it.
+The updated issue and course-demo instruction supersede the official-institution integration assumption **for the prototype only**. [D01/FR1/FR23](requirements-decisions.md) still record the earlier official Uni.lu target; their broader revision belongs to #70. This guide records the local contract without claiming university approval. Production/institutional integration would be separate future work. The current API serves password login only in explicit loopback development mode. For the complete course walkthrough, use the [local demo guide](local-demo.md).
 
 ## Concepts and scope
 
@@ -31,8 +31,8 @@ The updated issue and course-demo instruction supersede the official-institution
 | JWKS endpoint | `http://localhost:8180/realms/tutti-demo/protocol/openid-connect/certs` |
 | Client | `tutti-backend`, confidential OIDC, client-secret authentication |
 | Allowed flow | Authorization Code with mandatory S256 PKCE; no implicit flow, direct/password grants, service accounts, device, CIBA, standard token exchange or JWT bearer grants |
-| Exact callback | `http://localhost:8080/api/v1/auth/oidc/callback` — integrated by #65 for prelinked-account sessions |
-| Browser origin | Exactly `http://localhost:8080`; no wildcard origins or redirects |
+| Exact callbacks | `http://localhost:8080/api/v1/auth/oidc/callback` for the API-only test and `http://localhost:5173/api/v1/auth/oidc/callback` through Vite |
+| Browser origins | Exact local origins `http://localhost:8080` and `http://localhost:5173` |
 | OIDC scopes | Request `openid profile email`; no application-role mapping |
 | Secrets | Local `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD`, `TUTTI_OIDC_CLIENT_SECRET`; no defaults |
 | Storage | Separate `keycloak_demo_data` named volume, Keycloak embedded H2 `dev-file`; no connection to Tutti PostgreSQL or Redis |
@@ -70,7 +70,7 @@ Compose's fully rendered `config` output includes resolved secrets: use `config 
 
 ## Create synthetic identities
 
-No users or passwords are imported. In the console, select **tutti-demo**, then **Users → Add user**. Suggested fictional examples:
+The realm import contains no users or passwords. The local demo setup provisions synthetic users and binds them to the seeded Tutti accounts. In the console, select **tutti-demo**, then **Users → Add user**. Suggested fictional examples:
 
 | Scenario label | Username | First / last name | Email |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Use the console's **Clients → tutti-backend** to inspect settings manually. Wi
 4. Go validates signature using JWKS, expected issuer/audience, nonce, expiration and other protocol checks using maintained OIDC libraries. Bind the stable `(issuer, sub)` to a Tutti account through the approved linking workflow; never merge or elevate accounts solely by email or IdP role.
 5. Go checks current Tutti permissions, enrollment approval and suspension, then issues its existing opaque HttpOnly application cookie backed by Redis. Tokens must not go into browser storage or replace PostgreSQL authorization checks. Tutti logout revokes its Redis session; IdP-session logout is a separate behavior to define/test.
 
-The [Identity guide](identity.md), [Identity service](../backend/internal/identity/application/service.go), [cookie handler](../backend/internal/identity/interfaces/http/handler.go) and [Redis store](../backend/internal/identity/infrastructure/redis/session_store.go) were unchanged by Issue #46. Issue #65 now adds optional Go login initiation and Stage 2 callback/exchange/ID-token verification; see [its configuration and transaction contract](identity.md#oidc-stage-1-login-initiation-issue-65). Stage 3A now provides internal persistent identity binding/resolution; Stage 3B now integrates callback resolution and Tutti application sessions. The frontend SSO button/UX remains #68 work. #66–#70 retain their separate account-linking, migration, UI, security and documentation work.
+The [Identity guide](identity.md), [Identity service](../backend/internal/identity/application/service.go), [cookie handler](../backend/internal/identity/interfaces/http/handler.go) and [Redis store](../backend/internal/identity/infrastructure/redis/session_store.go) were unchanged by Issue #46. Issue #65 now adds optional Go login initiation and Stage 2 callback/exchange/ID-token verification; see [its configuration and transaction contract](identity.md#oidc-stage-1-login-initiation-issue-65). Stage 3A now provides internal persistent identity binding/resolution; Stage 3B now integrates callback resolution and Tutti application sessions. The frontend initiates SSO through Tutti and restores the application session after callback. #66–#70 retain their separate account-linking, migration, UI, security and documentation work.
 
 ## Stop, restart and reset
 
@@ -154,7 +154,7 @@ These commands target the documented project/volume only. Do not use broad `down
 
 ## Limitations and troubleshooting
 
-This is HTTP-only, `start-dev`, with local H2 storage and no production availability/TLS claims. Port loopback binding and exact redirect/origin restrictions reduce accidental exposure but do not make it production-ready. Use only synthetic identities. Future production work requires a trusted issuer, HTTPS, protected secret management and the separate authorization/security migration. Existing Go password authentication is intentionally unchanged.
+This is HTTP-only, `start-dev`, with local H2 storage and no production availability/TLS claims. Port loopback binding and exact redirect/origin restrictions reduce accidental exposure but do not make it production-ready. Use only synthetic identities. Future production work requires a trusted issuer, HTTPS, protected secret management and the separate authorization/security migration. The production API requires HTTPS and OIDC. The course realm is available on local HTTP.
 
 - **8180 busy:** stop your own conflicting local service or choose a new consistent hostname/port, issuer and test contract; do not bypass issuer checks. Inspect `docker compose ... ps` first.
 - **Startup/health failure:** inspect `docker compose ... logs --tail 80 keycloak` privately. The first startup may take a minute; `--wait` checks readiness. The image has no curl; the internal Bash health check uses port 9000, not a published management listener.
@@ -194,7 +194,7 @@ This live probe used a Python cookie jar configured to model browsers' Secure-co
 
 ## Stage 3A: synthetic account provisioning and realm reset
 
-The [persistent binding contract](identity.md#oidc-stage-3a-persistent-identity-binding) adds one exact `(issuer, subject)` mapping per existing Tutti user via migration 16. Internal resolution reads current Tutti permissions; an independent trusted provisioning capability creates mappings. Integration tests provision existing synthetic users and bind explicitly verified fixture identities. There is **no public linking endpoint or production provisioning command** in this stage. Ordinary Keycloak users cannot choose arbitrary Tutti IDs; neither email/name matching nor Keycloak roles establish ownership or university approval.
+The [persistent binding contract](identity.md#oidc-stage-3a-persistent-identity-binding) adds one exact `(issuer, subject)` mapping per existing Tutti user via migration 16. Internal resolution reads current Tutti permissions; an independent trusted provisioning capability creates mappings. Integration tests provision existing synthetic users and bind explicitly verified fixture identities. The later offline [trusted provisioning command](identity.md#sso-only-startup-and-trusted-account-provisioning) handles authorized links. The browser callback only resolves existing bindings. Ordinary Keycloak users cannot choose arbitrary Tutti IDs; neither email/name matching nor Keycloak roles establish ownership or university approval.
 
 Changing a synthetic user's email or display name does not break its mapping. Resetting/reimporting Keycloak can change the subject even if the username/email is identical. Such an identity is unknown until a separately approved trusted recovery workflow proves ownership; existing bindings are never overwritten automatically. The mapping's restrictive user FK and guarded rollback protect against silently forgetting associations. It stores no tokens or passwords.
 

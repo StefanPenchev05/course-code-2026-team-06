@@ -1,19 +1,19 @@
 name: Frontend CI
 
-# Checks the React frontend. Runs only when something in frontend/ (or this
-# file) changes, so it never slows down or blocks backend-only work.
-# The backend has its own workflow in backend.yml.
+# Checks the React frontend and browser journeys against the Go API.
 on:
   pull_request:
     branches: [main]
     paths:
       - 'frontend/**'
+      - 'backend/**'
       - '.github/workflows/frontend.yml'
   push:
     # main, plus feature branches such as features/frontend_mvp.
     branches: [main, 'features/**']
     paths:
       - 'frontend/**'
+      - 'backend/**'
       - '.github/workflows/frontend.yml'
   workflow_dispatch:
 
@@ -63,3 +63,58 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  e2e:
+    name: Real-backend Chromium journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tutti
+          POSTGRES_PASSWORD: tutti_e2e
+          POSTGRES_DB: tutti_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tutti -d tutti_e2e"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8.2-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: stable
+          cache-dependency-path: backend/go.sum
+
+      - name: Install browser and database test tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends postgresql-client
+          fi
+          GOBIN="$RUNNER_TEMP/bin" go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.3
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Run the browser suites
+        working-directory: .
+        env:
+          E2E_DATABASE_URL: postgres://tutti:tutti_e2e@127.0.0.1:5432/tutti_e2e?sslmode=disable
+          REDIS_URL: redis://127.0.0.1:6379/0
+        run: bash backend/tests/integration/test_browser.sh

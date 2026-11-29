@@ -111,7 +111,8 @@ describe('Rating a completed session', () => {
 
     const algorithms = await card();
     expect(await within(algorithms).findByText(/Your rating/)).toHaveTextContent('Your rating: ★★★★★ 5 out of 5');
-    expect(within(algorithms).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(algorithms).queryByRole('button', { name: /rate this session|send feedback/i })).not.toBeInTheDocument();
+    expect(within(algorithms).queryByRole('radio')).not.toBeInTheDocument();
   });
 
   it('shows the tutor the student’s rating, but no rating form', async () => {
@@ -122,7 +123,8 @@ describe('Rating a completed session', () => {
 
     const algorithms = await card();
     expect(await within(algorithms).findByText('The student hasn’t rated this session yet.')).toBeInTheDocument();
-    expect(within(algorithms).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(algorithms).queryByRole('button', { name: /rate this session|send feedback/i })).not.toBeInTheDocument();
+    expect(within(algorithms).queryByRole('radio')).not.toBeInTheDocument();
   });
 
   it('offers rating only for completed sessions, so no-shows cannot be rated', async () => {

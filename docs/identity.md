@@ -6,10 +6,12 @@ and finalized reviews are protected from rewriting/deletion by migration 15;
 resubmission creates a new attempt. See [audit preservation](audit-history.md) for
 historical faculty access, legacy limits and the unresolved DPO retention gate.
 
-> **Authentication requirement supersession:** Uni.lu-only institutional SSO is the approved target (FR1/FR23 Must; [D01](requirements-decisions.md)). Local password registration/login, Argon2id and password-based coordinator activation described here are the current legacy implementation/design, not approved release authentication. Migration remains #46 and #65–#70; protocol and routes await university confirmation. Enrollment verification remains separate and required. This documentation task changes no endpoints or schema.
-
-
-The Go backend's Identity module handles student registration, coordinator verification, and email/password login. It uses the existing PostgreSQL migration schema and Redis sessions. Student and tutor permissions can coexist on the same account. Tutors get tutoring access only while their student verification is approved and their tutor profile is active.
+Tutti uses OIDC sign-in and opaque Redis-backed application sessions. Student
+enrollment, tutor authorization and coordinator faculty membership are
+checked against PostgreSQL. The simulated Keycloak demo and trusted enrollment
+operator workflow are documented below. Release authentication requires HTTPS
+and OIDC. Password registration/login and coordinator activation are local
+fixture paths.
 
 ## Local setup
 
@@ -19,7 +21,7 @@ From the repository root:
 
 ```sh
 cp -n .env.example .env
-# Edit .env and fill in UNIVERSITY_EMAIL_DOMAINS.
+# For password fixtures only, set APP_ENV=development, DEVELOPMENT_PASSWORD_AUTH=true and UNIVERSITY_EMAIL_DOMAINS=example.test.
 docker compose up -d --wait postgres redis
 set -a
 . ./.env
@@ -226,7 +228,11 @@ Unknown exact pairs return `domain.ErrOIDCIdentityUnlinked` (also matching `ErrN
 
 `application.NewTrustedOIDCProvisioner(writer OIDCIdentityWriter, trustedIssuer)` exposes `LinkOIDCIdentity(ctx, existingUserID, verifiedIdentity)` to trusted **internal setup only**. It is deliberately a separate capability from the resolver. No HTTP endpoint, public administrator route, CLI, account-linking screen or callback-selected user ID is added. The current Stage 3B callback uses the resolver and establishes sessions; the provisioning writer remains unavailable to callbacks and browsers.
 
-A future authorized linking workflow must establish both ownership proofs: the external identity must come from successful Stage 2 verification, and the choice of existing Tutti account must come from a trusted provisioning record or an explicitly authorized ownership-confirmation workflow. Simply knowing a user ID is not permission to link it. For this course stage, integration fixtures serve as trusted setup for existing synthetic users. Do not hand the provisioning capability to the ordinary callback or choose a user ID from an IdP claim/query string. A broader administrator/linking workflow remains separate work.
+Trusted linking requires two proofs. The operator independently verifies the
+provider’s stable subject and verifies which Tutti account that subject is
+authorized to use. The [operator command](#sso-only-startup-and-trusted-account-provisioning)
+takes the exact account UUID and subject from that verified record. The callback
+receives only the resolver and cannot provision or reassign bindings.
 
 The PostgreSQL writer locks the target `users` row with `FOR NO KEY UPDATE`, consistent with Identity suspension/program-change locking, and rechecks the existing principal **inside** the transaction. It allows an existing active student (including restricted pending/rejected students) or an active coordinator, and rejects missing, suspended, closed and roleless accounts. It writes only the new mapping; it never changes credentials, verification, academic data, profiles, offerings, roles or history.
 
@@ -380,3 +386,81 @@ passwords. Disposable services, database, volume and network are cleaned afterwa
 The standard Go runner skips this opt-in test; run the explicit command above for
 actual Keycloak/browser evidence. See the [#65 handoff](oidc-authentication-verification.md) and [OpenAPI contract](openapi/identity-oidc.yaml)
 for the final commands, results, acceptance matrix and remaining integration work.
+
+## SSO-only startup and trusted account provisioning
+
+`APP_ENV` defaults to `production`. Production requires an HTTPS
+`PUBLIC_ORIGIN`, `OIDC_ENABLED=true`, an HTTPS issuer, a client ID and secret,
+and a redirect URL exactly equal to `PUBLIC_ORIGIN` plus
+`/api/v1/auth/oidc/callback`. At startup the API validates the configuration
+and discovers the configured provider. Deploy the API behind an HTTPS ingress
+that redirects HTTP, forwards the original Origin, keeps callback query
+strings out of request logs, and uses a protected upstream route. The local
+Docker demo verifies the simulated provider path. Institutional provider
+settings and approval are tracked in #46 and #65–#70.
+
+The `/auth/login`, `/auth/register` and `/auth/activate-coordinator` paths
+return HTTP 404 in SSO-only mode. SSO sessions use a dedicated Redis key space
+bound to the configured issuer and public origin. Switching from the legacy
+session key space requires a fresh sign-in. Logout revokes the Tutti session
+and clears its cookie. The provider’s browser session has its own lifecycle.
+Keep Redis isolated between deployments.
+
+Local password fixtures require `APP_ENV=development` and
+`DEVELOPMENT_PASSWORD_AUTH=true`, a loopback HTTP origin and a literal
+loopback listener. Set those flags only in disposable development or test
+configurations. Both local password and OIDC initiation check the actual TCP
+peer and enforce shared Redis budgets. OIDC allows 10 attempts per peer and
+120 globally per minute. Loopback password routes allow 240 per peer and
+300 globally per minute to support automated fixture setup. Origin is checked
+before the password budget is charged. The app trusts the reverse proxy’s
+TCP peer as seen by the Go process, so a shared ingress can exhaust the
+per-peer budget collectively. Apply the infrastructure’s client-aware limits
+at ingress and review expected traffic during rollout.
+
+Only a trusted account operator may run `oidc-provision`. Independently verify
+the stable subject under the configured issuer and the intended Tutti account or
+enrollment record. Use protected operator database credentials and a restricted
+input file. Store supporting evidence in the authorized records system. Choose
+one command and supply the corresponding JSON fields.
+
+```sh
+go -C backend run ./cmd/oidc-provision --verified-record link < verified-link.json
+go -C backend run ./cmd/oidc-provision --verified-record student < verified-student.json
+```
+
+- `link` takes `user_id` and `subject`. Keep an existing coordinator assignment,
+  student approval or tutor qualification by linking the verified identity to
+  the exact pre-provisioned account ID.
+- `student` takes `subject`, `name`, `email`, `student_number` and
+  `program_id`. Account, issuer/subject binding and pending faculty verification
+  commit together. The new student can sign in to view their status. Faculty
+  coordinator approval is still required before they can use tutoring.
+
+Email and student-number collisions fail the transaction. Corrections to
+ownership and issuer/subject recovery require separate verified administration.
+The legacy hashes and activation rows remain stored for controlled migration.
+Retire them under an approved rollout and retention plan.
+
+## Verified academic program changes
+
+An operator with a named, authorized PostgreSQL login can record a verified
+within-faculty enrollment change. Use the university enrollment record to
+verify the student, the old and new program IDs, and the approval reference.
+Keep student evidence outside the change JSON. Supply only these fields:
+`student_id`, `expected_program_id`, `new_program_id`, `record_reference`.
+
+```sh
+go -C backend run ./cmd/program-change --verified-record < enrollment-change.json
+```
+
+Use separate restricted database roles for the operator and API in production.
+Grant the operator the permissions needed for the student/program locks,
+tutor-offering reconciliation and inserts in `student_program_history`.
+Withhold permission to insert program history from the API role. The API
+registers no program-change endpoint and coordinator credentials confer no
+operator capability. History records the database login and evidence
+reference. A rerun with the same student, programs and reference is
+idempotent. A stale program or reused reference for a different change fails.
+Cross-faculty transfers remain blocked pending an approved authority and
+evidence workflow under #74.

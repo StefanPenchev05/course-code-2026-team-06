@@ -3,3 +3,4 @@ export { NoShowList } from './NoShowList';
 export { NoShowReview } from './NoShowReview';
 export { isNoShowStatus } from './rules';
 export { NO_SHOW_STATUSES, type NoShowStatus } from './types';
+export { ParticipantNoShow } from './ParticipantNoShow';

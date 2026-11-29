@@ -1,0 +1,74 @@
+openapi: 3.0.3
+info:
+  title: Tutti private operations v1
+  version: 1.0.0
+  description: Optional host-loopback-only monitors configured separately for the API and worker. Deployment and escalation guidance is in workers.md and realtime-operations.md.
+servers:
+  - url: http://127.0.0.1:9091
+    description: Example API monitor (REALTIME_MONITOR_ADDR)
+  - url: http://127.0.0.1:9092
+    description: Example worker monitor (WORKER_MONITOR_ADDR)
+paths:
+  /livez:
+    get:
+      summary: Check HTTP process liveness
+      responses:
+        '200': {description: The monitor is reachable}
+  /readyz:
+    get:
+      summary: Check dependency and processing readiness
+      description: The API checks PostgreSQL, Redis, transactional realtime outbox and fanout subscription. The worker checks PostgreSQL and both polling cycles.
+      responses:
+        '200': {description: Ready}
+        '503': {description: A dependency or processing cycle is unavailable or stale}
+  /metrics:
+    get:
+      summary: Read private aggregate operational metrics
+      responses:
+        '200':
+          description: API realtime snapshot or worker polling and notification queue sample
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApiSnapshot'
+                  - $ref: '#/components/schemas/WorkerSnapshot'
+        '503': {description: Worker queue sample could not be collected}
+components:
+  schemas:
+    ApiSnapshot:
+      type: object
+      description: Realtime and dependency sample. See the operations guide for the counters and units.
+      required: [connections, subscribed, postgres, redis, outbox_ready, sampled_at]
+      properties:
+        connections: {type: integer}
+        peak_connections: {type: integer}
+        subscribed: {type: boolean}
+        postgres: {type: boolean}
+        redis: {type: boolean}
+        outbox_ready: {type: boolean}
+        sampled_at: {type: string, format: date-time}
+        counters: {type: object, additionalProperties: {type: integer}}
+        durations: {type: object}
+        outbox: {type: object}
+        goroutines: {type: integer}
+        heap_bytes: {type: integer}
+    WorkerSnapshot:
+      type: object
+      required: [expiration, email_delivery, notification_queue]
+      properties:
+        expiration: {$ref: '#/components/schemas/Cycle'}
+        email_delivery: {$ref: '#/components/schemas/Cycle'}
+        notification_queue:
+          type: object
+          required: [pending, failed, oldest_pending_seconds]
+          properties:
+            pending: {type: integer, minimum: 0}
+            failed: {type: integer, minimum: 0}
+            oldest_pending_seconds: {type: integer, minimum: 0}
+    Cycle:
+      type: object
+      required: [finished_at, succeeded]
+      properties:
+        finished_at: {type: string, format: date-time}
+        succeeded: {type: boolean}

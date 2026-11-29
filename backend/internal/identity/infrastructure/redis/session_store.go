@@ -11,14 +11,23 @@ import (
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/domain"
 )
 
-const keyPrefix = "tutti:identity:session:"
+type Store struct {
+	client *redis.Client
+	prefix string
+}
 
-type Store struct{ client *redis.Client }
+func New(client *redis.Client) *Store {
+	return &Store{client: client, prefix: "tutti:identity:session:"}
+}
 
-func New(client *redis.Client) *Store { return &Store{client: client} }
+// NewSSO uses a fresh key space so an existing password session cannot survive
+// the switch to SSO-only authentication.
+func NewSSO(client *redis.Client, issuer, origin string) *Store {
+	return &Store{client: client, prefix: "tutti:identity:sso-session:" + domain.OIDCHash(issuer+"\x00"+origin) + ":"}
+}
 
 func (s *Store) Create(ctx context.Context, key string, userID string, ttl time.Duration) error {
-	ok, err := s.client.SetNX(ctx, keyPrefix+key, userID, ttl).Result()
+	ok, err := s.client.SetNX(ctx, s.prefix+key, userID, ttl).Result()
 	if err == nil && !ok {
 		return fmt.Errorf("session identifier already exists")
 	}
@@ -26,7 +35,7 @@ func (s *Store) Create(ctx context.Context, key string, userID string, ttl time.
 }
 
 func (s *Store) Lookup(ctx context.Context, key string) (string, error) {
-	id, err := s.client.Get(ctx, keyPrefix+key).Result()
+	id, err := s.client.Get(ctx, s.prefix+key).Result()
 	if errors.Is(err, redis.Nil) {
 		return "", domain.ErrUnauthenticated
 	}
@@ -34,7 +43,7 @@ func (s *Store) Lookup(ctx context.Context, key string) (string, error) {
 }
 
 func (s *Store) Revoke(ctx context.Context, key string) error {
-	return s.client.Del(ctx, keyPrefix+key).Err()
+	return s.client.Del(ctx, s.prefix+key).Err()
 }
 
 // A single Redis operation prevents a successful cookie response without also
@@ -48,7 +57,7 @@ return 1
 `)
 
 func (s *Store) Rotate(ctx context.Context, key, userID, previousKey string, ttl time.Duration) error {
-	oldKey := keyPrefix + previousKey
+	oldKey := s.prefix + previousKey
 	hasPrevious := "0"
 	if previousKey != "" {
 		hasPrevious = "1"
@@ -56,7 +65,7 @@ func (s *Store) Rotate(ctx context.Context, key, userID, previousKey string, ttl
 	if ttl < time.Second {
 		return errors.New("invalid session lifetime")
 	}
-	ok, err := rotateSession.Run(ctx, s.client, []string{keyPrefix + key, oldKey}, userID, ttl.Milliseconds(), hasPrevious).Int()
+	ok, err := rotateSession.Run(ctx, s.client, []string{s.prefix + key, oldKey}, userID, ttl.Milliseconds(), hasPrevious).Int()
 	if err == nil && ok != 1 {
 		return errors.New("session identifier collision")
 	}

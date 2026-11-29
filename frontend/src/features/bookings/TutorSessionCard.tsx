@@ -3,6 +3,7 @@ import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { Alert, Button, ConfirmAction, TextArea, TextField } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
+import { ParticipantNoShow } from '../noShowReports';
 import { sessionsApi } from './api';
 import {
   bookingError,
@@ -112,6 +113,7 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
             <p className="muted">You can mark it as completed after it ends ({until.format(new Date(session.ends_at))}).</p>
           )}
           {completeError && <Alert>{completeError}</Alert>}
+          <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} now={now} />
         </>
       )}
     </li>

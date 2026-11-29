@@ -1,0 +1,32 @@
+# Local demo only. Use with compose.yaml and the workers profile.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  worker:
+    # Share Mailpit's loopback because plain SMTP is restricted to loopback.
+    network_mode: service:mailpit
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    environment:
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: 1025
+      SMTP_FROM: tutti@example.test
+      SMTP_TLS_MODE: plain
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_PASSWORD_FILE: ""
+      SMTP_CA_FILE: ""
+
+volumes:
+  postgres_data:
+    labels:
+      org.tutti.disposable-demo: "true"

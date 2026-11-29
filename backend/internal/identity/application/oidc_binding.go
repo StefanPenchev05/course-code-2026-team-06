@@ -89,3 +89,29 @@ func validateBindingIdentity(identity domain.VerifiedIdentity, issuer string) er
 	}
 	return nil
 }
+
+// OIDCStudentWriter creates a passwordless student and pending verification
+// together with the exact trusted provider binding.
+type OIDCStudentWriter interface {
+	CreateOIDCStudent(context.Context, domain.StudentDetails, domain.VerifiedIdentity) (string, error)
+}
+
+// ProvisionOIDCStudent is an offline operator capability. The operator supplies
+// details and the subject from an independently verified university record.
+func ProvisionOIDCStudent(ctx context.Context, writer OIDCStudentWriter, issuer string, allowedDomains []string, details domain.StudentDetails, identity domain.VerifiedIdentity) (string, error) {
+	if err := validateBindingIssuer(issuer); err != nil {
+		return "", err
+	}
+	if err := validateBindingIdentity(identity, issuer); err != nil {
+		return "", err
+	}
+	domains, err := universityDomains(allowedDomains)
+	if err != nil {
+		return "", err
+	}
+	clean, err := validateStudent(details, domains)
+	if err != nil {
+		return "", err
+	}
+	return writer.CreateOIDCStudent(ctx, clean, identity)
+}

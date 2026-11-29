@@ -1,0 +1,2216 @@
+openapi: 3.0.3
+info:
+  title: Tutti v1 tutoring and coordination
+  version: 1.0.0
+  description: Versioned contracts for core tutoring, availability, booking, feedback and faculty coordination journeys.
+paths:
+  /api/v1/sessions:
+    post:
+      summary: Request a session
+      description: The currently verified session participant. Participant details are scoped to this session. At
+        least three hours’ notice, matching active approved offering and free time are required. Introduction is
+        30 minutes and other purposes are 60, 90 or 120 minutes.
+      parameters:
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Booking'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/sessions/{id}:
+    get:
+      summary: Read a participant session
+      description: The currently verified session participant. Participant details are scoped to this session.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/sessions/me:
+    get:
+      summary: List participant sessions
+      description: The currently verified session participant. Participant details are scoped to this session.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - REQUESTED
+          - ACCEPTED
+          - DECLINED
+          - EXPIRED
+          - CANCELLED
+          - COMPLETED
+          - NO_SHOW
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Session'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/sessions/{id}/cancel:
+    post:
+      summary: Cancel a requested or accepted session
+      description: The currently verified session participant. Participant details are scoped to this session.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/session-requests:
+    get:
+      summary: List tutor session requests
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [REQUESTED, ACCEPTED, DECLINED, EXPIRED, CANCELLED, COMPLETED, NO_SHOW]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Session'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/session-requests/{id}/accept:
+    post:
+      summary: Accept a request before its deadline
+      description: An active verified tutor accessing their own records. Online sessions require meeting_link, onsite
+        sessions require meeting_room.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meeting_link: {type: string, format: uri}
+                meeting_room: {type: string}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/session-requests/{id}/decline:
+    post:
+      summary: Decline a request
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/sessions/{id}/complete:
+    post:
+      summary: Complete an ended accepted session
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors:
+    get:
+      summary: Find eligible tutor offerings
+      description: Verified student. Discovery exposes approved offerings, names and aggregate ratings.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: subject_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: faculty_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: program_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BACHELOR
+          - MASTER
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                      - {$ref: '#/components/schemas/Tutor'}
+                      - type: object
+                        properties:
+                          offering: {$ref: '#/components/schemas/Offering'}
+                        required:
+                        - offering
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/{id}:
+    get:
+      summary: Read tutor profile
+      description: Verified student. Discovery exposes approved offerings, names and aggregate ratings.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/Tutor'}
+                    - type: object
+                      properties:
+                        offerings:
+                          type: array
+                          items: {$ref: '#/components/schemas/Offering'}
+                      required:
+                      - offerings
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me:
+    get:
+      summary: Read tutor profile
+      description: An active verified tutor accessing their own records.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/Tutor'}
+                    - type: object
+                      properties:
+                        offerings:
+                          type: array
+                          items: {$ref: '#/components/schemas/Offering'}
+                      required:
+                      - offerings
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/{id}/availability:
+    get:
+      summary: List free intervals
+      description: Verified student. Discovery exposes approved offerings, names and aggregate ratings.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: from
+        in: query
+        required: false
+        schema: {type: string}
+        description: RFC3339 instant or YYYY-MM-DD.
+      - name: to
+        in: query
+        required: false
+        schema: {type: string}
+        description: RFC3339 instant or YYYY-MM-DD.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Slot'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability:
+    get:
+      summary: List own availability
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: from
+        in: query
+        required: false
+        schema: {type: string}
+        description: RFC3339 instant or YYYY-MM-DD.
+      - name: to
+        in: query
+        required: false
+        schema: {type: string}
+        description: RFC3339 instant or YYYY-MM-DD.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Slot'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/slots:
+    post:
+      summary: Create a one-off availability window
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Window'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Slot'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/slots/{id}:
+    delete:
+      summary: Remove an unused availability window
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/rules:
+    get:
+      summary: List own weekly availability rules
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Rule'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+    post:
+      summary: Create a semester-bounded weekly rule
+      description: An active verified tutor accessing their own records. The local time zone is an IANA name; ambiguous
+        and nonexistent occurrences are rejected.
+      parameters:
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RuleInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Rule'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/rules/{id}:
+    patch:
+      summary: Replace selected rule fields
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                iso_weekday: {type: integer, minimum: 1, maximum: 7}
+                local_start_time: {type: string}
+                local_end_time: {type: string}
+                time_zone: {type: string}
+                allowed_mode:
+                  type: string
+                  enum:
+                  - ONLINE
+                  - ONSITE
+                  - BOTH
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Rule'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+    delete:
+      summary: Remove a weekly rule
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/rules/{id}/exceptions:
+    get:
+      summary: List a rule’s date exceptions
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Exception'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/rules/{id}/exceptions/{date}:
+    delete:
+      summary: Restore an excepted occurrence
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - name: date
+        in: path
+        required: true
+        schema: {type: string, format: date}
+      - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/sessions/{id}/feedback:
+    post:
+      summary: Rate a completed session
+      description: Only the verified learner may submit one rating for a currently completed session.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating: {type: integer, minimum: 1, maximum: 5}
+                comment: {type: string, maxLength: 2000}
+              required:
+              - rating
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Feedback'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+    get:
+      summary: Read participant feedback
+      description: The currently verified session participant. Participant details are scoped to this session. Feedback
+        is private.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Feedback'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/feedback:
+    get:
+      summary: List feedback received by the tutor
+      description: An active verified tutor accessing their own records.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Feedback'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/activity:
+    get:
+      summary: Read teaching activity
+      description: An active verified tutor accessing their own records. Aggregates use sessions currently completed.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Activity'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutors/{id}/feedback:
+    get:
+      summary: Read authorized tutor feedback
+      description: Coordinator of the faculty responsible for the particular resource. Comments are private.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Feedback'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/sessions/{id}/no-show-reports:
+    post:
+      summary: Submit a no-show report
+      description: The currently verified session participant. Participant details are scoped to this session. The
+        scheduled end through 168 elapsed hours afterward is eligible.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: {type: string}
+              required:
+              - description
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Attendance'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/attendance-reports:
+    get:
+      summary: List attendance reports
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - REJECTED
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Attendance'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/attendance-reports/{id}:
+    get:
+      summary: Read an attendance report
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Attendance'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/attendance-reports/{id}/confirm:
+    post:
+      summary: Confirm a pending no-show allegation
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution_note: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - resolution_note
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Attendance'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/attendance-reports/{id}/reject:
+    post:
+      summary: Reject a pending no-show allegation
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution_note: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - resolution_note
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Attendance'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/issues:
+    post:
+      summary: Report a problem
+      description: Verified students and tutors. Session issues route to the tutor’s faculty; other issues route
+        to the reporter’s home faculty.
+      parameters:
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: {type: string}
+                session_id: {type: string, format: uuid}
+              required:
+              - description
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Issue'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/issues:
+    get:
+      summary: List problem reports
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Issue'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/issues/{id}:
+    get:
+      summary: Read a problem report
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Issue'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/issues/{id}/resolve:
+    post:
+      summary: Resolve a problem report
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution_note: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - resolution_note
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Issue'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/users/{id}/suspend:
+    post:
+      summary: Suspend an account
+      description: Current home-faculty coordinator. The reason remains in authorized history.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Suspension'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/users/{id}/reinstate:
+    post:
+      summary: Reinstate an account
+      description: Current home-faculty coordinator. The reason remains in authorized history.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Suspension'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/sessions/{id}/cancel:
+    post:
+      summary: Apply a faculty policy cancellation
+      description: Coordinator of the faculty responsible for the particular resource. Only cancellation metadata
+        is returned.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PolicyCancellation'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutor-applications:
+    post:
+      summary: Apply to tutor one subject
+      description: Verified student. Grade is private qualification evidence, from 15.00 to 20.00.
+      parameters:
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject_id: {type: string, format: uuid}
+                grade: {type: number, minimum: 15, maximum: 20, multipleOf: 0.01}
+                description: {type: string}
+              required:
+              - subject_id
+              - grade
+              - description
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  application_id: {type: string, format: uuid}
+                  status:
+                    type: string
+                    enum:
+                    - PENDING
+                required:
+                - application_id
+                - status
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutor-applications/me:
+    get:
+      summary: List own tutor applications
+      description: Signed-in student’s application records.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Application'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutor-applications/{id}:
+    get:
+      summary: Read own application
+      description: Only the applicant can open this view.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Application'}
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutor-applications:
+    get:
+      summary: List faculty tutor applications
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Application'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutor-applications/{id}:
+    get:
+      summary: Review tutor qualification evidence
+      description: Coordinator of the faculty responsible for the particular resource. This view includes a private
+        grade string and application description.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/Application'}
+                    - type: object
+                      properties:
+                        grade: {type: string}
+                        description: {type: string}
+                      required:
+                      - grade
+                      - description
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutor-applications/{id}/approve:
+    post:
+      summary: Approve one tutor offering
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutor-applications/{id}/reject:
+    post:
+      summary: Reject a pending tutor application
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 2000}
+              required:
+              - reason
+      responses:
+        '204': {description: No content}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutors:
+    get:
+      summary: List tutors of the coordinator’s faculty
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: program_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: subject_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MonitoredTutor'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutors/{id}:
+    get:
+      summary: Read faculty-scoped tutor overview
+      description: Coordinator of the faculty responsible for the particular resource.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/MonitoredTutor'}
+                    - type: object
+                      properties:
+                        offerings:
+                          type: array
+                          items: {$ref: '#/components/schemas/Offering'}
+                      required:
+                      - offerings
+                  offerings_pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - offerings_pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutors/{id}/schedule:
+    get:
+      summary: Read the faculty tutor’s schedule
+      description: Coordinator of the faculty responsible for the particular resource. Schedule entries omit student
+        identities and meeting details.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      - name: from
+        in: query
+        required: true
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        required: true
+        schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ScheduleEntry'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/statistics:
+    get:
+      summary: Read faculty statistics
+      description: Coordinator of the faculty responsible for the particular resource.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - {$ref: '#/components/schemas/Activity'}
+                    - type: object
+                      properties:
+                        faculty_id: {type: string, format: uuid}
+                        approved_tutors: {type: integer}
+                        active_tutors: {type: integer}
+                      required:
+                      - faculty_id
+                      - approved_tutors
+                      - active_tutors
+                required:
+                - data
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/flagged-users:
+    get:
+      summary: List home-faculty flags
+      description: Current home-faculty coordinator. Flags are summaries.
+      parameters:
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/FlaggedUser'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/users/{id}/audit-history:
+    get:
+      summary: Read authorized audit evidence
+      description: Entries are scoped by the event’s stored faculty. Reasons and evidence identifiers are private.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditEntry'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+                required:
+                - data
+                - pagination
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/realtime/availability-watches:
+    post:
+      summary: Watch an eligible tutor's availability
+      description: Registers an expiring invalidation watch for a currently authorized student. See realtime.md for the native WebSocket protocol.
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutor_id]
+              properties:
+                tutor_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Watch created or refreshed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expires_at]
+                properties:
+                  expires_at: {type: string, format: date-time}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '503':
+          description: Watch storage unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /ws:
+    get:
+      summary: Upgrade to the authenticated invalidation channel
+      description: Native WebSocket handshake. A valid Tutti session and exact Origin are required. Query parameters and application subprotocols are rejected. Frame schemas, recipient scope and reconnect rules are in realtime.md.
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '101': {description: Switching Protocols}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '429': {description: Connection limit reached}
+        '503': {description: Authentication or fanout dependency unavailable}
+
+components:
+  securitySchemes:
+    httpsSession: {type: apiKey, in: cookie, name: __Host-tutti_session}
+    loopbackSession: {type: apiKey, in: cookie, name: tutti_session}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error: {type: string}
+    Pagination:
+      type: object
+      properties:
+        limit: {type: integer}
+        offset: {type: integer}
+        has_more: {type: boolean}
+      required:
+      - limit
+      - offset
+      - has_more
+    Booking:
+      type: object
+      properties:
+        offering_id: {type: string, format: uuid}
+        availability_slot_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        duration_minutes:
+          type: integer
+          enum:
+          - 30
+          - 60
+          - 90
+          - 120
+        mode:
+          type: string
+          enum:
+          - ONLINE
+          - ONSITE
+        purpose:
+          type: string
+          enum:
+          - INTRODUCTION
+          - HOMEWORK
+          - EXAM_PREPARATION
+          - COURSE_REVIEW
+          - OTHER
+        description: {type: string}
+      required:
+      - offering_id
+      - availability_slot_id
+      - starts_at
+      - duration_minutes
+      - mode
+      - purpose
+      - description
+    Session:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        student_id: {type: string, format: uuid}
+        tutor_id: {type: string, format: uuid}
+        subject_id: {type: string, format: uuid}
+        subject_name: {type: string}
+        offering_id: {type: string, format: uuid}
+        availability_slot_id: {type: string, format: uuid}
+        semester_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        duration_minutes: {type: integer}
+        mode:
+          type: string
+          enum:
+          - ONLINE
+          - ONSITE
+        purpose:
+          type: string
+          enum:
+          - INTRODUCTION
+          - HOMEWORK
+          - EXAM_PREPARATION
+          - COURSE_REVIEW
+          - OTHER
+        description: {type: string}
+        status:
+          type: string
+          enum:
+          - REQUESTED
+          - ACCEPTED
+          - DECLINED
+          - EXPIRED
+          - CANCELLED
+          - COMPLETED
+          - NO_SHOW
+        requested_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        responded_at: {type: string, format: date-time}
+        decline_reason: {type: string}
+        meeting_link: {type: string}
+        meeting_room: {type: string}
+        cancelled_at: {type: string, format: date-time}
+        cancelled_by_user_id: {type: string, format: uuid}
+        cancellation_reason: {type: string}
+        is_late_cancellation: {type: boolean}
+        completed_at: {type: string, format: date-time}
+        completed_by_tutor_id: {type: string, format: uuid}
+        viewer_role:
+          type: string
+          enum:
+          - STUDENT
+          - TUTOR
+      required:
+      - id
+      - student_id
+      - tutor_id
+      - subject_id
+      - subject_name
+      - offering_id
+      - semester_id
+      - starts_at
+      - ends_at
+      - duration_minutes
+      - mode
+      - purpose
+      - description
+      - status
+      - requested_at
+      - expires_at
+      - is_late_cancellation
+    Offering:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        subject_id: {type: string, format: uuid}
+        subject_name: {type: string}
+        description: {type: string}
+        active: {type: boolean}
+      required:
+      - id
+      - subject_id
+      - subject_name
+      - description
+      - active
+    Tutor:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        active: {type: boolean}
+        average_rating: {type: number, nullable: true}
+        rating_count: {type: integer}
+      required:
+      - id
+      - name
+      - description
+      - active
+      - average_rating
+      - rating_count
+    Window:
+      type: object
+      properties:
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        allowed_mode:
+          type: string
+          enum:
+          - ONLINE
+          - ONSITE
+          - BOTH
+      required:
+      - starts_at
+      - ends_at
+      - allowed_mode
+    Slot:
+      allOf:
+      - {$ref: '#/components/schemas/Window'}
+      - type: object
+        properties:
+          id: {type: string, format: uuid}
+          tutor_id: {type: string, format: uuid}
+          is_recurring: {type: boolean}
+        required:
+        - id
+        - tutor_id
+        - is_recurring
+    RuleInput:
+      type: object
+      properties:
+        semester_id: {type: string, format: uuid}
+        iso_weekday: {type: integer, minimum: 1, maximum: 7}
+        local_start_time: {type: string}
+        local_end_time: {type: string}
+        time_zone: {type: string}
+        allowed_mode:
+          type: string
+          enum:
+          - ONLINE
+          - ONSITE
+          - BOTH
+      required:
+      - semester_id
+      - iso_weekday
+      - local_start_time
+      - local_end_time
+      - time_zone
+      - allowed_mode
+    Exception:
+      type: object
+      properties:
+        local_date: {type: string, format: date}
+        reason: {type: string}
+      required:
+      - local_date
+    Feedback:
+      type: object
+      properties:
+        session_id: {type: string, format: uuid}
+        session_status:
+          type: string
+          enum:
+          - REQUESTED
+          - ACCEPTED
+          - DECLINED
+          - EXPIRED
+          - CANCELLED
+          - COMPLETED
+          - NO_SHOW
+        subject_id: {type: string, format: uuid}
+        subject_name: {type: string}
+        starts_at: {type: string, format: date-time}
+        rating: {type: integer, minimum: 1, maximum: 5}
+        comment: {type: string}
+        created_at: {type: string, format: date-time}
+      required:
+      - session_id
+      - session_status
+      - subject_id
+      - subject_name
+      - starts_at
+      - rating
+      - created_at
+    Activity:
+      type: object
+      properties:
+        average_rating: {type: number, nullable: true}
+        rating_count: {type: integer}
+        completed_sessions: {type: integer}
+        hours_taught: {type: number}
+      required:
+      - average_rating
+      - rating_count
+      - completed_sessions
+      - hours_taught
+    Attendance:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        session_id: {type: string, format: uuid}
+        reporter_user_id: {type: string, format: uuid}
+        absent_user_id: {type: string, format: uuid}
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - REJECTED
+        description: {type: string}
+        reported_at: {type: string, format: date-time}
+        reviewed_at: {type: string, format: date-time}
+        reviewed_by_coordinator_id: {type: string, format: uuid}
+        resolution_note: {type: string}
+      required:
+      - id
+      - session_id
+      - reporter_user_id
+      - absent_user_id
+      - status
+      - description
+      - reported_at
+    Issue:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        reporter_user_id: {type: string, format: uuid}
+        faculty_id: {type: string, format: uuid}
+        session_id: {type: string, format: uuid}
+        description: {type: string}
+        status:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+        created_at: {type: string, format: date-time}
+        resolved_at: {type: string, format: date-time}
+        handled_by_coordinator_id: {type: string, format: uuid}
+        resolution_note: {type: string}
+      required:
+      - id
+      - reporter_user_id
+      - faculty_id
+      - description
+      - status
+      - created_at
+    Suspension:
+      type: object
+      properties:
+        user_id: {type: string, format: uuid}
+        decision_id: {type: string, format: uuid}
+        is_suspended: {type: boolean}
+        changed_at: {type: string, format: date-time}
+        cancelled_sessions: {type: integer}
+      required:
+      - user_id
+      - decision_id
+      - is_suspended
+      - changed_at
+      - cancelled_sessions
+    Rule:
+      allOf:
+      - {$ref: '#/components/schemas/RuleInput'}
+      - type: object
+        properties:
+          id: {type: string, format: uuid}
+        required:
+        - id
+    Application:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        student_id: {type: string, format: uuid}
+        subject_id: {type: string, format: uuid}
+        subject_name: {type: string}
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        submitted_at: {type: string, format: date-time}
+        reviewed_at: {type: string, format: date-time}
+        rejection_reason: {type: string}
+      required:
+      - id
+      - student_id
+      - subject_id
+      - subject_name
+      - status
+      - submitted_at
+    MonitoredTutor:
+      allOf:
+      - {$ref: '#/components/schemas/Activity'}
+      - type: object
+        properties:
+          id: {type: string, format: uuid}
+          name: {type: string}
+          program_id: {type: string, format: uuid}
+          program_name: {type: string}
+          faculty_id: {type: string, format: uuid}
+          approved_at: {type: string, format: date-time}
+          active: {type: boolean}
+        required:
+        - id
+        - name
+        - program_id
+        - program_name
+        - faculty_id
+        - approved_at
+        - active
+    ScheduleEntry:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        mode:
+          type: string
+          enum:
+          - ONLINE
+          - ONSITE
+          - BOTH
+        status:
+          type: string
+          enum:
+          - REQUESTED
+          - ACCEPTED
+          - DECLINED
+          - EXPIRED
+          - CANCELLED
+          - COMPLETED
+          - NO_SHOW
+        subject_id: {type: string, format: uuid}
+        subject_name: {type: string}
+        rule_id: {type: string, format: uuid}
+        time_zone: {type: string}
+        semester_id: {type: string, format: uuid}
+      required:
+      - id
+      - kind
+      - starts_at
+      - ends_at
+      - mode
+    PolicyCancellation:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          type: string
+          enum:
+          - CANCELLED
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        cancelled_at: {type: string, format: date-time}
+        cancelled_by_user_id: {type: string, format: uuid}
+        cancellation_reason: {type: string}
+        cancellation_origin:
+          type: string
+          enum:
+          - COORDINATOR_POLICY
+        is_late_cancellation: {type: boolean}
+      required:
+      - id
+      - status
+      - starts_at
+      - ends_at
+      - cancelled_at
+      - cancelled_by_user_id
+      - cancellation_reason
+      - cancellation_origin
+      - is_late_cancellation
+    FlaggedUser:
+      type: object
+      properties:
+        flag_id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        semester_id: {type: string, format: uuid}
+        strike_count: {type: integer}
+        flagged_at: {type: string, format: date-time}
+        is_suspended: {type: boolean}
+      required:
+      - flag_id
+      - user_id
+      - semester_id
+      - strike_count
+      - flagged_at
+      - is_suspended
+    AuditEntry:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        faculty_id: {type: string, format: uuid}
+        category: {type: string}
+        recorded_at: {type: string, format: date-time}
+        actor_kind: {type: string, nullable: true}
+        actor_user_id: {type: string, format: uuid, nullable: true}
+        was_suspended: {type: boolean}
+        is_suspended: {type: boolean}
+        reason: {type: string}
+        violation_kind: {type: string}
+        semester_id: {type: string, format: uuid}
+        session_id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
+        attendance_report_id: {type: string, format: uuid}
+        cancellation_history_id: {type: string, format: uuid}
+        first_violation_id: {type: string, format: uuid}
+        second_violation_id: {type: string, format: uuid}
+      required:
+      - id
+      - user_id
+      - faculty_id
+      - category
+      - recorded_at
+      - actor_kind
+      - actor_user_id
+  responses:
+    HTTP400:
+      description: Malformed request or query
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP500:
+      description: Internal failure with no private details
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP401:
+      description: Missing, expired or revoked session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP403:
+      description: Current role, verification, faculty or Origin rejected
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP413:
+      description: Request exceeds body limit
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP415:
+      description: JSON content type required
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP409:
+      description: Conflicting or stale state
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP422:
+      description: Domain validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP404:
+      description: Missing or out-of-scope resource
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  parameters:
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema: {type: string, format: uri}
+      description: Must exactly match PUBLIC_ORIGIN.
+    Identifier:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100}
+    Offset:
+      name: offset
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0}
+security:
+- httpsSession: []
+- loopbackSession: []

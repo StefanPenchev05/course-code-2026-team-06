@@ -31,11 +31,12 @@ func TestRealtimeProductionBootstrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := listener.Addr().String()
+	origin := "http://" + addr
 	listener.Close()
 	for key, value := range map[string]string{
 		"REALTIME_NAMESPACE": "bootstrap-test", "REALTIME_MONITOR_ADDR": "",
 		"DATABASE_URL": os.Getenv("TUTTI_TEST_DATABASE_URL"), "REDIS_URL": os.Getenv("TUTTI_TEST_REDIS_URL"),
-		"HTTP_ADDR": addr, "PUBLIC_ORIGIN": origin, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "OIDC_ENABLED": "false",
+		"HTTP_ADDR": addr, "PUBLIC_ORIGIN": origin, "UNIVERSITY_EMAIL_DOMAINS": "uni.example", "APP_ENV": "development", "DEVELOPMENT_PASSWORD_AUTH": "true", "OIDC_ENABLED": "false",
 		"ARGON2_MEMORY_KIB": "19456", "ARGON2_ITERATIONS": "2", "ARGON2_THREADS": "1", "ARGON2_CONCURRENCY": "2",
 	} {
 		t.Setenv(key, value)
@@ -70,7 +71,9 @@ func TestRealtimeProductionBootstrap(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	cookie := f.cookie[bookingStudent]
+	localCookie := *f.cookie[bookingStudent]
+	localCookie.Name = "tutti_session"
+	cookie := &localCookie
 	socket, _, err := websocket.Dial(f.ctx, base+"/ws", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {origin}, "Cookie": {cookie.Name + "=" + cookie.Value}}})
 	if err != nil {
 		t.Fatal(err)

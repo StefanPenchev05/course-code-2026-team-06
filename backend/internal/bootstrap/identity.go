@@ -30,7 +30,6 @@ import (
 	oidcprovider "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/oidc"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/postgres"
 	sessionredis "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/redis"
-	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/security"
 	identityhttp "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/interfaces/http"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/observability"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/realtime"
@@ -92,7 +91,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	oidcConfig, err := oidcSettings(origin)
+	oidcConfig, developmentPasswords, err := authenticationSettings(origin, secure)
 	if err != nil {
 		return err
 	}
@@ -100,35 +99,20 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	activationTTL, err := duration("ACTIVATION_TTL", "24h")
-	if err != nil {
-		return err
-	}
-	memory, err := number("ARGON2_MEMORY_KIB", "65536", 32)
-	if err != nil {
-		return err
-	}
-	iterations, err := number("ARGON2_ITERATIONS", "3", 32)
-	if err != nil {
-		return err
-	}
-	threads, err := number("ARGON2_THREADS", "2", 8)
-	if err != nil {
-		return err
-	}
-	concurrency, err := number("ARGON2_CONCURRENCY", "2", 8)
-	if err != nil {
-		return err
-	}
-	passwords, err := security.NewPasswords(security.Cost{
-		Memory: uint32(memory), Time: uint32(iterations), Threads: uint8(threads),
-	}, int(concurrency))
-	if err != nil {
-		return err
-	}
+	var passwords application.Passwords
 	config := application.Config{
 		Domains:    strings.Split(os.Getenv("UNIVERSITY_EMAIL_DOMAINS"), ","),
-		SessionTTL: sessionTTL, ActivationTTL: activationTTL,
+		SessionTTL: sessionTTL,
+	}
+	if developmentPasswords {
+		config.ActivationTTL, err = duration("ACTIVATION_TTL", "24h")
+		if err != nil {
+			return err
+		}
+		passwords, err = developmentPasswordHasher()
+		if err != nil {
+			return err
+		}
 	}
 	startup, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -147,12 +131,21 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err := client.Ping(startup).Err(); err != nil {
 		return errors.New("could not connect to Redis")
 	}
-	service, err := application.New(startup, postgres.New(pool), sessionredis.New(client), passwords, config)
+	var sessions *sessionredis.Store
+	if developmentPasswords {
+		sessions = sessionredis.New(client)
+	} else {
+		sessions = sessionredis.NewSSO(client, oidcConfig.Issuer, origin)
+	}
+	service, err := application.New(startup, postgres.New(pool), sessions, passwords, config)
 	if err != nil {
 		return err
 	}
 	mux := http.NewServeMux()
 	identity := identityhttp.New(service, origin, secure, logger)
+	if developmentPasswords {
+		identity.LimitDevelopmentAuth(sessionredis.NewDevelopmentAuthLimiter(client).Allow)
+	}
 	identity.RegisterRoutes(mux)
 	if oidcConfig != nil {
 		provider, err := oidcprovider.New(startup, *oidcConfig)
