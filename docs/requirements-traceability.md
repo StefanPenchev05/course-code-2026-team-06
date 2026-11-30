@@ -66,7 +66,7 @@ preservation/rollback/reapply and rebuilt worker/local SMTP), package
 skipped. The [handoff and complete file inventory](audit-history.md#implementation-handoff--2026-11-20)
 records exact commands, resolved test failures and remaining operational limits.
 
-Reviewed 2026-11-19 on `main` at `c7ca561` for [Issue #14](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/14). The [requirements document](1.3-1.4_user-story_mapping--requirement_analysis.md) owns normative descriptions; this is the single acceptance/status matrix. [Decisions and outstanding approvals](requirements-decisions.md) distinguish the original PDF from revised rules. Existing diagrams are historical, unchanged.
+Reviewed 2026-11-19 on `main` at `c7ca561` for [Issue #14](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/14). The [requirements document](Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md) owns normative descriptions; this is the single acceptance/status matrix. [Decisions and outstanding approvals](requirements-decisions.md) distinguish the original PDF from revised rules. Existing diagrams are historical, unchanged.
 
 **Subsequent Issue #22 evidence (local branch `feature/feedback_coordinator_operations`, 2026-11-19):** General issue creation is present, and faculty-scoped coordinator inbox/detail/resolution are implemented. Both `.\backend\tests\integration\test_docker.ps1 -IssuesOnly` and the full `.\backend\tests\integration\test_docker.ps1` passed locally, including authorization races, history rollback, and legacy migration compatibility. This updates the general-issue backend gap recorded below; it does not claim publication on `main`, frontend completion, SSO delivery, or hosted CI results. See the [current Coordination contract](coordination.md#coordinator-issue-inbox-and-resolution-fr17--uc13-issue-22), [issue service](../backend/internal/coordination/application/issues.go), [inbox/resolution integration tests](../backend/tests/integration/issue_inbox_test.go), and [migration 12](../backend/migrations/000012_issue_resolution.up.sql).
 
@@ -90,7 +90,7 @@ Evidence links below identify concrete services, persistence and tests. A test f
 
 ## Stakeholders and stories
 
-The [stakeholder profiles and original story IDs](1.1-1.2_stakeholders--user-stories.md) retain all seven groups and their categories/roles. A tutor is the same student identity with approved offerings. One coordinator serves a faculty under D03's split operational authority. Supporting IdP/email systems in use cases are external interfaces, not new stakeholder groups.
+The [stakeholder profiles and original story IDs](Deliverable_1/1.1-1.2_stakeholders--user-stories.md) retain all seven groups and their categories/roles. A tutor is the same student identity with approved offerings. One coordinator serves a faculty under D03's split operational authority. Supporting IdP/email systems in use cases are external interfaces, not new stakeholder groups.
 
 | Stakeholder / category and RE role | Validated goals / constraints | Original stories and requirement relationships | Use cases |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ No original standalone stories exist for SSO, enrollment verification, completio
 
 ## Use-case review
 
-The [updated UC descriptions](2_use-case-models.md) retain actors, goals, preconditions, main flows, alternatives and postconditions for UC01–UC16. This table checks their relationship to the baseline and implementation. “Backend present” below always carries the matrix's partial/end-to-end limitation, not a production claim. Email and SYSTEM flows remain included/extension behavior, not added user roles.
+The [updated UC descriptions](Deliverable_1/2_use-case-models.md) retain actors, goals, preconditions, main flows, alternatives and postconditions for UC01–UC16. This table checks their relationship to the baseline and implementation. “Backend present” below always carries the matrix's partial/end-to-end limitation, not a production claim. Email and SYSTEM flows remain included/extension behavior, not added user roles.
 
 | Use case | Actors / goal and precondition review | Success, alternatives and postconditions reviewed | Requirements | Concrete evidence / remaining work |
 | --- | --- | --- | --- | --- |

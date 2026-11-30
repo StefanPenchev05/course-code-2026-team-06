@@ -64,11 +64,11 @@ Then follow this checklist:
 Use sources in this order when making an implementation decision:
 
 1. **Actual checked-out code, current PostgreSQL migrations, constraints, tests, and implemented API contracts.**
-2. **Approved business rules** documented in `docs/database/tutti-schema-v0.3.md`, `docs/1.3-1.4_user-story_mapping--requirement_analysis.md`, and the relevant module docs.
+2. **Approved business rules** documented in `docs/database/tutti-schema-v0.3.md`, `docs/Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md`, and the relevant module docs.
 3. **Current issue / acceptance criteria** and explicit instructions from the human requester.
 4. `docs/database/tutti-schema-v0.2.dbml`, design diagrams, original requirements and older examples **for context**, not as overriding runtime truth.
 
-The original Deliverable 1 is available in `docs/Deliverable_1.pdf`, with corresponding requirements and UML documents in `docs/`. Some rules were refined after Deliverable 1; use the later approved docs and working migrations to resolve known differences. If two authoritative sources still conflict, flag the discrepancy **before** changing business behavior.
+The original Deliverable 1 is available in `docs/Deliverable_1/Deliverable_1.pdf`, with corresponding requirements and UML documents in `docs/`. Some rules were refined after Deliverable 1; use the later approved docs and working migrations to resolve known differences. If two authoritative sources still conflict, flag the discrepancy **before** changing business behavior.
 
 ## 4. Actual repository map
 

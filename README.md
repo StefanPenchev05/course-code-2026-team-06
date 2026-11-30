@@ -147,7 +147,7 @@ See the [Coordination guide](docs/coordination.md) for issue reporting/resolutio
 
 ## Requirements baseline
 
-See the [current requirements](docs/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements-traceability.md) and [decision log](docs/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. The production API requires HTTPS and OIDC. Local password endpoints require explicit loopback development configuration.
+See the [current requirements](docs/Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements-traceability.md) and [decision log](docs/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. The production API requires HTTPS and OIDC. Local password endpoints require explicit loopback development configuration.
 
 ## API contracts
 

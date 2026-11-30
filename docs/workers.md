@@ -2,7 +2,7 @@
 
 The API writes notification records to PostgreSQL as part of business transactions. The separate `tutti-worker` process runs one expiration loop and one email loop. Both start immediately, process bounded batches, and wait between iterations. Worker instances coordinate through PostgreSQL. Redis is only needed by the API, and the API can queue notifications while SMTP or the worker is unavailable.
 
-This is the delivery side of [FR7 and NFR9](1.3-1.4_user-story_mapping--requirement_analysis.md): university-email notifications with durable pending/sent/failed state and sent timestamps. Session/application producers keep the transactional status history required by NFR12. The delivery worker does not rewrite that business history.
+This is the delivery side of [FR7 and NFR9](Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md): university-email notifications with durable pending/sent/failed state and sent timestamps. Session/application producers keep the transactional status history required by NFR12. The delivery worker does not rewrite that business history.
 
 ## Start and stop
 
