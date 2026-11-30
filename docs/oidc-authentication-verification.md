@@ -119,8 +119,8 @@ helper entries skip as standalone tests while their owning process tests run.
 Those broader optional suites were not rerun for OIDC. No live university or
 external email was sent; notification regression tests use local fixtures.
 Frontend unit/fake-API suites were not changed or rerun; no React SSO integration
-or multi-engine/mobile browser coverage is claimed. Hosted CI and human security
-review remain pending.
+or multi-engine/mobile browser coverage is claimed. Hosted CI later passed on
+`main` at `efdf5e8`; a human security review remains pending.
 
 Initial development checks exposed stale protocol-only 200/no-session assertions,
 a malformed-callback assertion temporarily left in an initiation-only fixture,

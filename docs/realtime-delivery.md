@@ -97,7 +97,7 @@ interval and **3-second** authentication-check budget: nominally up to about
 18 seconds after a just-missed check. Per-event checks also apply; already
 authorized/in-flight bytes cannot be recalled. This is not instantaneous revocation.
 
-### Refetch contract and deferred work (#90/#93)
+### Refetch contract (#90/#93)
 
 | Event | Existing HTTP views to refetch when visible and authorized |
 | --- | --- |
@@ -111,7 +111,8 @@ private kind is absent on wire: refresh visible authorized queues rather than
 guessing a detail endpoint from the UUID. Public rating viewers reuse the existing
 availability-watch lease; no new subscription message is introduced. Every
 successful connection still requires HTTP refetch, even when no event arrives.
-Shared React handling is #90, coordinator integration #93, browser E2E #94.
+Shared React handling (#90), the coordinator integration (#93) and the browser
+journeys (#94) are implemented; see `frontend/README.md`, sections 11 and 12.
 Backend/frontend human contract approval remains pending.
 
 Verification resubmission can change a restricted student's program. The existing
@@ -226,8 +227,10 @@ again after every reconnect/auth change. One user-wide lease covers multiple tab
 there is no global unsubscribe that lets one tab remove another tab's interest.
 Closing a view stops renewal; the lease expires. Re-register then refetch to cover
 a mutation racing initial registration. Use bounded backoff for transient failures
-and stop unauthenticated reconnect attempts. The current React code is unchanged,
-so automatic live refresh is **not yet a browser-visible feature**.
+and stop unauthenticated reconnect attempts. The React client implements the
+watch part in `frontend/src/shared/realtime/useAvailabilityWatch.ts` (it registers on
+mount and after every reconnection, renews every five minutes and stops renewing on
+unmount), so live refresh is visible in the browser.
 
 ## Deployment, rollback and operations
 
@@ -311,7 +314,7 @@ bash backend/tests/integration/test_identity.sh -race
 python3 backend/tests/integration/test_schema.py
 ```
 
-The remaining frontend handoff is explicit:
+The frontend handoff for #90–#92 was:
 
 - **#90:** Implement the shared authenticated `/ws` client using the existing auth
   context and HTTP client. Validate the v1 envelope, deduplicate by event ID,
@@ -329,9 +332,8 @@ The remaining frontend handoff is explicit:
   and the owner's `availabilityApi` windows/rules/skipped-date views. Scope by
   tutor and existing view filters; the event contains no course or slot ID.
 
-These are requirements for the existing React features, not implemented browser
-updates. Browser journeys and duplicate-free UI effects still need #90–#94
-integration/E2E evidence before the full user-facing #87 criteria can be closed.
+These were the requirements for the React features. #90–#94 implemented them, and
+the `live-*.spec.ts` browser journeys check them against the real backend.
 [Issue #89](realtime-operations.md) adds independent-process outage tests, an
 opt-in 200-user workload, metrics and deployment/proxy guidance. Actual production
 proxy/ACL validation, alert thresholds and retention-policy approval remain

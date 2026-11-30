@@ -3,7 +3,7 @@
 Semester project for Team 6 | Software Engineering (2026). Focused on Agile planning, requirements engineering, and software development.
 
 ## Project Overview
-- Project name: Peer Tutoring Platform
+- Project name: Tutti (peer tutoring platform)
 - Course: Software Engineering (2026)
 - Team: Team 6
 - Project board: https://github.com/users/StefanPenchev05/projects/11

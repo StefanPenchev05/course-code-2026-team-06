@@ -91,8 +91,8 @@ exposed. Scheduling's semester/DST/overlap/reservation validations are unchanged
 | Repository failure and safe error | Existing application error propagation; new real query failure and log/body assertions | Sanitized 500 |
 | CLI full-calendar behavior retained | Existing application regression plus new actual CLI list when HTTP returns no semesters | Full list and receipt retained |
 | API documentation / traceability | Catalog guide, scoped OpenAPI, FR12 / UC08 / E4 links | Updated |
-| Supports weekly selector | UUID `id` matches `semester_id`; name and UTC bounds available | Backend ready; frontend wiring separate #31 |
-| Hosted CI and human review | Changes remain local and uncommitted | Not claimed; required before repository-level completion |
+| Supports weekly selector | UUID `id` matches `semester_id`; name and UTC bounds available | Backend ready; the weekly-time form (#31) now uses it |
+| Hosted CI | Changes later merged into `main` | Passed on `efdf5e8` |
 
 ## Verification
 
@@ -127,12 +127,17 @@ reference checks, not certification by a complete specification validator.
 
 Disposable runners cleaned up their own containers/databases. Existing developer
 PostgreSQL/Redis and unrelated project containers were preserved. Working tree
-changes are limited to the five files listed above and remain uncommitted on
-`main`.
+changes were limited to the five files listed above; they were committed to
+`main` later.
 
 ## Handoff / next agent
 
-The current frontend has weekly list/edit/delete and skipped-date controls, plus
+**Done since:** #31 added the semester fetch and the weekly-rule creation call to
+`frontend/src/features/availability/api.ts`, the weekly-time form (`AddRuleForm.tsx`)
+and its browser journey in `frontend/tests/e2e/availability.spec.ts`. The handoff
+below records the state at the time of this task.
+
+The frontend then had weekly list/edit/delete and skipped-date controls, plus
 a separate one-off form. `frontend/src/features/availability/api.ts` has neither
 a semester fetch nor a weekly-rule creation call, and there is no create-weekly
 form. For #31, add a typed semester collection reader, a selector using the UUID
@@ -144,5 +149,4 @@ backend validation remains authoritative. Start with the Catalog OpenAPI,
 endpoint but provisions weekly rules through the real API).
 
 This task makes no claim of new frontend browser verification, SMTP delivery or
-hosted CI. The complete recurring-availability feature remains partially
-implemented until its creation UI and its integration journey are delivered.
+hosted CI. #31 later delivered the creation UI and its browser journey.

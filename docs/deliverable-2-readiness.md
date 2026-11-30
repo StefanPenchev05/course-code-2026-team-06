@@ -1,9 +1,7 @@
 # Tutti Deliverable 2 readiness
 
-Verification date is 29 November 2026. The changes build on the published
-`main` merge of PR #102 at `9a55247`. They are in a detached review worktree.
-The original checkout was 21 commits behind published `main`. Work was kept
-in the review worktree to respect the repository’s Git restrictions.
+Verification date is 29 November 2026. The changes are on `main` as commit
+`efdf5e8`, which builds on the merge of PR #102 at `9a55247`.
 
 ## Baseline and implementation
 
@@ -69,7 +67,8 @@ The default service suite skips the explicitly opt-in loads, Keycloak and
 university SMTP tests. It also skips two subprocess entry points at top level.
 The parent tests invoke those entry points. Real university SMTP was excluded
 because no institutional credentials or live delivery authorization were
-available. Hosted CI remains unverified.
+available. Hosted CI passed on `efdf5e8` (backend checks, frontend checks,
+real-backend Chromium journeys and the Linux backend package).
 
 ## Open decisions and handoff
 

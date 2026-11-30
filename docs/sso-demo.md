@@ -277,7 +277,7 @@ never accepted. No provider restrictions were relaxed to make a probe pass.
 | #65 integration contract | Table above complete; Go consumes the same secret as `OIDC_CLIENT_SECRET` |
 | Simulated-provider and authorization boundaries | Explicit throughout; no institutional approval/enrollment/role claims |
 | Go authentication / multi-client SSO / production deployment | Outside this task; not newly implemented or verified |
-| Repository/issue operations | Changes uncommitted on `main`; no push, merge or issue closure |
+| Repository/issue operations | Left uncommitted for review at the time (no push, merge or issue closure); now on `main` |
 
 ### Limits and next agent
 

@@ -1,5 +1,8 @@
 # Codex task: start Tutti real-time foundation (#85 then #86)
 
+> **Completed.** #85 and #86 were implemented on `feat/realtime-websocket-foundation`,
+> which was merged into `main` in PR #97. This brief is kept as a record of the task.
+
 Repository: `StefanPenchev05/course-code-2026-team-06`  
 Branch: `feat/realtime-websocket-foundation`  
 Primary issue: [#86 — authenticated WebSocket gateway](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/86)  

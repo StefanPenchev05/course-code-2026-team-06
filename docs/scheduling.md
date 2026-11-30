@@ -221,6 +221,6 @@ Migration 17 captures booking status, availability and participant-reservation c
 Tutors can populate the weekly-rule picker from authenticated
 `GET /api/v1/semesters`. It returns `{"data":[...]}` containing current and upcoming
 semesters (`id`, `name`, `starts_at`, `ends_at`) in chronological order, with UTC
-bounds. Empty calendars return an empty array. See [Catalog](catalog.md#tutor-semester-picker-31)
+bounds. Empty calendars return an empty array. See [Catalog](catalog.md#tutor-semester-picker-99-supports-31)
 for permissions and boundary behavior. Submit the selected `id` as `semester_id`;
 existing recurrence, semester and conflict validation still applies on creation.

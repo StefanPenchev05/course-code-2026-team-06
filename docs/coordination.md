@@ -110,8 +110,8 @@ The new fixture's UUID/text parameter and its date overlap with another suite's
 semester were corrected; flag review now uses a separate 2040 test period.
 No production writer or constraint changed. Real university SMTP was deliberately
 skipped, and package-only tests skip service cases; the full runner executes them.
-Hosted GitHub Actions and developer review remain pending for these uncommitted
-changes. The developer's persistent database was neither inspected nor migrated.
+These changes have since been merged into `main`, where hosted CI passed on
+`efdf5e8`. The developer's persistent database was neither inspected nor migrated.
 
 ## Historical audit access (NFR12, Issue #26)
 

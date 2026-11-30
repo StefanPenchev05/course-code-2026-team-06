@@ -103,11 +103,10 @@ rows, availability, history, notifications or realtime events. There is no publi
 variant or HTTP write endpoint; trusted calendar maintenance remains operator-only.
 The frontend can use the returned ID as `semester_id` when creating weekly rules;
 Scheduling still revalidates the chosen semester and generated occurrences in the
-write transaction. No migration is required for this API. The current frontend lists/edits/deletes weekly rules
-but has no weekly-rule creation form or semester fetch adapter. Issue #31 must add
-a selector using `data[].id` (UUID string) as `semester_id`, display the name and
-bounds, and handle loading, errors and an empty calendar. The existing one-off form
-is separate. Backend readiness does not imply frontend selector integration.
+write transaction. No migration is required for this API. The frontend's weekly-time form
+(`frontend/src/features/availability/AddRuleForm.tsx`, #31) loads this list and
+submits the chosen `id` as `semester_id`; `frontend/tests/e2e/availability.spec.ts`
+creates a weekly time this way against the real API. The one-off form is separate.
 
 The HTTP application method `CalendarService.ListForTutor` delegates to the same
 `CalendarService.List` use case and `CalendarRepository.CalendarTransaction`

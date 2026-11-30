@@ -20,7 +20,7 @@ No audit record, retention rule, migration or writer changes for Issue #48.
 The implementation review read the root `AGENTS.md` (no nested guides), the
 complete repository tree, README, configuration examples, Dockerfile, Compose,
 CI, all migration pairs 1–14, relevant module layers, bootstrap and tests.
-There is no frontend or separate `api/` specification directory in this checkout.
+At the time, the checkout had no frontend (the React client was added later in `frontend/`) and no separate `api/` specification directory.
 
 All documentation was reviewed, including:
 
@@ -265,7 +265,7 @@ and do not run rollback/all or delete Compose volumes against developer data.
   append-only preservation, faculty-authorized historical reads and documented
   retention behavior.
 - Branch `feature/feedback_coordinator_operations`, starting at committed Issue
-  #25 (`6f0fba8`), initially clean. Changes remain uncommitted for developer review.
+  #25 (`6f0fba8`), initially clean. Changes were left uncommitted for developer review and later merged into `main`.
   No branch switch, commit, push, PR, issue closure or persistent DB migration.
 
 ### Existing implementation inspected
