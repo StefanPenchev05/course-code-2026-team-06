@@ -143,7 +143,7 @@ Suggested feature folders as the issues land: `features/tutoring`, `features/sch
 
 **Adding a screen**
 1. Create `src/pages/MyPage.tsx` (and feature code under `src/features/...`).
-2. In `src/app/routes.tsx`, replace the matching `ComingSoonPage` (or add a route inside the right guard).
+2. In `src/app/routes.tsx`, add the route inside the right guard.
 3. Add a test next to it using `mockApi` (see `src/app/routes.test.tsx` for examples).
 
 **Git**
@@ -243,7 +243,7 @@ doesn't change it; Stefan owns CI, so agree changes to it with him.
 | Account page: latest suspension decision by this faculty, suspend (asks a second time) or reinstate with a required private reason (1–2000 UTF-8 bytes); the page explains the effects | `features/accountDiscipline/AccountReview.tsx` on `/coordinator/users/:id` |
 | Account history by category (suspension decisions, violations, flags), only events recorded for this faculty | `features/accountDiscipline/AccountHistory.tsx` |
 | Only the current home faculty may decide (404 explained); a state that changed meanwhile (409) reloads the page | `AccountReview.tsx`, `rules.ts` |
-| Tests | `features/accountDiscipline/Discipline.test.tsx` and `rules.test.ts`. They use the mocked API, so they are component tests, not integration evidence; a real-backend journey is still to be added. |
+| Tests | `features/accountDiscipline/Discipline.test.tsx` and `rules.test.ts`. They use the mocked API, so they are component tests, not integration evidence. `tests/e2e/session-lifecycle.spec.ts` suspends and reinstates a flagged account against the real backend. |
 | Known limits | The API gives only IDs, so accounts, sessions and semesters show as short references. There is no account search: an account is reached from its flag. The current state shown is the latest decision recorded by this faculty. Since #93 the account page refreshes live without losing a reason being typed (unless the account's state flips). |
 
 ---
@@ -293,10 +293,11 @@ To check that a release bundle contains no password form, run
 - **Checking whether sign-in can start** creates one extra short-lived attempt on the API and counts
   towards its limit of 10 attempts per minute per network address (docs/identity.md, "Initiation
   resource limits").
-- **Not yet verified:** a complete sign-in through the React app against Keycloak with a connected
-  account (steps above), and the e2e journeys in `tests/e2e/sso.spec.ts` against the running API.
-  Uni.lu approval of the provider is still pending (#46/#70), so this is the synthetic demo provider
-  only.
+- **Verified locally (29 November 2026):** `tests/demo-smoke.mjs` signed in four connected demo accounts
+  through this page against Keycloak (see `docs/deliverable-2-readiness.md`). `tests/e2e/sso.spec.ts`
+  passes against the running API with university sign-in switched off; its issuer redirect check runs
+  only when `E2E_OIDC_ISSUER` is set. Uni.lu approval of the provider is still pending (#46/#70), so
+  this is the synthetic demo provider only.
 
 ---
 
@@ -336,12 +337,11 @@ tests, not integration evidence: real-backend browser journeys for these screens
 | A change made in one browser appears in another without navigation or reload | Every journey in `tests/e2e/live-*.spec.ts` marks the page and checks it was never reloaded |
 | Offline/reconnect recovers missed changes and keeps no forbidden state | `live-sessions.spec.ts` (lost connection: the missed request appears once) and `live-access.spec.ts` (suspension while offline, two tabs, expired session) |
 | Unauthorized users or faculties never receive or render restricted changes | `live-coordination.spec.ts` (second faculty: no render, no received frame) and `live-sessions.spec.ts` (unrelated student: no frame) |
-| Reproducible suite in CI, linked to #36 | `.github/workflows/e2e.yml` runs all browser journeys with PostgreSQL, Redis, the API and the worker |
+| Reproducible suite in CI, linked to #36 | The *Real-backend Chromium journeys* job in `.github/workflows/frontend.yml` runs all browser journeys with PostgreSQL, Redis, the API and the worker |
 
 The journeys and the CI job are described in `tests/e2e/README.md` ("Journeys covered (issue #94)"
 and "Continuous integration"). The only app change is the `data-live` attribute that lets the tests
 wait for an open connection instead of sleeping.
 
-**Not yet verified:** these journeys and the CI job were written without a running backend. Their
-first real run is the GitHub Actions run of the commit that adds them; until that run is green,
-#94 isn't done.
+**Verified:** the journeys pass against the real backend, locally (34 journeys on 29 November 2026,
+see `docs/deliverable-2-readiness.md`) and in hosted CI on `efdf5e8`.

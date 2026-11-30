@@ -62,4 +62,4 @@ capture `activity.changed` with only the tutor ID. The tutor, current home-facul
 monitoring coordinator and authorized viewers holding a live tutor watch can
 receive it. Statistics still derive from authoritative sessions/feedback; private
 comments and authors never enter the event. See [delivery and HTTP refetch
-rules](realtime-delivery.md); the React consumer remains #90/#93.
+rules](realtime-delivery.md); the React activity and monitoring views consume it (#90/#93).

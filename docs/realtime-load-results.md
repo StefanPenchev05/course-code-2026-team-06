@@ -1,8 +1,8 @@
 # Issue #89 verification measurements
 
 Measured 2026-11-24 on branch `feat/realtime-websocket-foundation`, base commit
-`5b43e96aee15e556c2c6a0188bf59f4e48a81972` plus the uncommitted #89 changes. No
-commit was created. These results describe one local workload, not a production
+`5b43e96aee15e556c2c6a0188bf59f4e48a81972` plus the #89 changes, which were
+uncommitted at the time and are now on `main`. These results describe one local workload, not a production
 capacity limit, availability SLA or browser benchmark.
 
 ## Environment and method

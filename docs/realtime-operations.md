@@ -133,7 +133,7 @@ Clients must refetch **after every successful connection**, including the first,
 and after invalidations; renew authorized ten-minute availability watches. Apply
 bounded reconnect backoff with jitter, deduplicate IDs, and use current HTTP data
 for delayed/out-of-order invalidations. The tests demonstrate this with controlled
-Go clients; React connection/cache behavior and browser E2E remain #90–#94 work.
+Go clients; the React connection and cache behavior (#90–#93) and the browser journeys (#94) were added later.
 
 Limits remain 1,024 connections/API, four/user/API and 32 queued events/socket.
 Session revalidation remains every 15 seconds with a three-second check budget,

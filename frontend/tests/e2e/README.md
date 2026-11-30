@@ -75,9 +75,9 @@ gets its own faculty and never touches real ones.
 
 Except for the historical completion fixture described below, business setup goes through the real
 API. `backend.ts` has helpers that do, as API calls, what
-other issues' screens will do (for example the coordinator approving a registration or a tutor
+other screens also do (for example the coordinator approving a registration or a tutor
 application, or a tutor publishing free time), so a journey can start from "an approved tutor with
-free time" without depending on screens that don't exist yet.
+free time" without going through those screens first.
 
 ## Settings
 
@@ -334,9 +334,10 @@ Failed runs keep a screenshot and trace in `test-results/` (`npx playwright show
   responses contain no 5xx and all workflows passed. Request cancellation is a possible cause,
   but these tests do not prove it. Follow up on cancellation/error logging separately; no backend
   error mapping or business rule was changed to silence it.
-- Remaining scope: weekly-rule creation still needs a frontend control despite the semester API
-  now existing; coordinator and tutor-application pages are placeholders. Consult this coverage
-  inventory and `session-lifecycle.spec.ts` first when adding those journeys. No fake API is used
+- Remaining scope at the time, since done: weekly-rule creation now has its frontend control
+  (`availability.spec.ts` covers it), and the coordinator and tutor-application pages replaced
+  their placeholders (`accessibility.spec.ts` and `live-coordination.spec.ts` cover them). Consult
+  this coverage inventory and `session-lifecycle.spec.ts` first when adding journeys. No fake API is used
   by E2E; existing fake API unit tests remain intact. Browser plugin was unavailable, so the
   repository's Playwright runner was used. No claim of mobile, cross-engine or visual regression
   testing is made. Backend Go unit/race suites were not rerun because only frontend test files

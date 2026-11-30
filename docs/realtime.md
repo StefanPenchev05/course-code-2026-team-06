@@ -1,6 +1,6 @@
 # Real-time updates and WebSockets
 
-> **Status:** Version-1 contract, authenticated gateway and all six backend event categories implemented for #85–#88 on `feat/realtime-websocket-foundation`, 2026-11-24. Producer coverage and current recipient policies are described in [realtime delivery](realtime-delivery.md). React handles live updates and resynchronization. Browser coverage exercises worker expiry, multiple sessions, reconnect and faculty isolation. Backend/frontend owner review of the contract remains required; automated tests do not constitute that agreement.
+> **Status:** Version-1 contract, authenticated gateway and all six backend event categories implemented for #85–#88 (first on `feat/realtime-websocket-foundation`, 2026-11-24; now on `main`). Producer coverage and current recipient policies are described in [realtime delivery](realtime-delivery.md). React handles live updates and resynchronization. Browser coverage exercises worker expiry, multiple sessions, reconnect and faculty isolation. Backend/frontend owner review of the contract remains required; automated tests do not constitute that agreement.
 >
 > **Tracking:** #84; backend #85–#89; frontend #90–#94. Relevant application modules: Identity, Scheduling, Tutoring, Coordination and Feedback.
 
@@ -97,7 +97,7 @@ compression, subprotocol or JSON control protocol is used.
 
 ## Frontend integration notes (for #90 onward)
 
-The current branch contains the React HTTP client, but no application WebSocket client, event-driven query invalidation, browser event-ID deduplication or reconnect/refetch integration. For #90, place a singleton-per-auth-context socket manager under its existing shared infrastructure/provider code; component hooks subscribe to typed invalidation events, never instantiate uncoordinated independent sockets. Reuse the existing HTTP client and feature refresh patterns. The client must reconnect with bounded backoff and jitter, renew authorized availability watches and refetch visible HTTP data on every successful connection, even if no event arrives. State-changing API responses still determine whether a mutation succeeded; WebSocket messages must not substitute for an authoritative write response.
+When these notes were written, the React app had its HTTP client but no WebSocket client, event-driven query invalidation, browser event-ID deduplication or reconnect/refetch integration; #90 has since added them in `frontend/src/shared/realtime`. For #90, place a singleton-per-auth-context socket manager under its existing shared infrastructure/provider code; component hooks subscribe to typed invalidation events, never instantiate uncoordinated independent sockets. Reuse the existing HTTP client and feature refresh patterns. The client must reconnect with bounded backoff and jitter, renew authorized availability watches and refetch visible HTTP data on every successful connection, even if no event arrives. State-changing API responses still determine whether a mutation succeeded; WebSocket messages must not substitute for an authoritative write response.
 
 ## Verification checklist
 
@@ -105,7 +105,7 @@ The current branch contains the React HTTP client, but no application WebSocket 
 - [x] Handshake rejects absent session, expired/revoked/suspended session, invalid Origin and untrusted scope (#86).
 - [x] Normal REST requests retain timeouts while a persistent WebSocket survives the request timeout (#86).
 - [x] Scoped gateway tests isolate users/coordinators/faculties and cover slow clients, heartbeat and shutdown (#86). Domain-specific policies are implemented under #87/#88; the measured 200-user workload is documented under [#89 operations](realtime-operations.md).
-- [x] Backend commit/rollback, affected-socket delivery and reconnect/refetch are covered for Scheduling (#87). Other module publishers are covered under #88; React tab behavior remains #90–#94.
+- [x] Backend commit/rollback, affected-socket delivery and reconnect/refetch are covered for Scheduling (#87). Other module publishers are covered under #88; React tab behavior is implemented under #90–#94 and checked by the `live-*.spec.ts` browser journeys.
 - [x] Worker-originated expiration, suspension/policy cancellation capture and attendance corrections generate scheduling events (#87). Additional coordination/account/activity publishers are implemented by migration 18 (#88).
 - [ ] Browser e2e uses independent student/tutor/coordinator contexts; no reload is needed; reconnect resync works (#90–#94).
 - [ ] The relevant Go race/integration and frontend tests run in CI; document any environment limitations.
@@ -294,7 +294,7 @@ bash backend/tests/integration/test_identity.sh -race
 ```
 
 Tests use synthetic, explicitly scoped events; there is no public test-publish
-endpoint. Scheduling publication, rollback/retry and worker fanout now have separate #87 tests described in [delivery](realtime-delivery.md). Production load and React/browser journeys remain separate work. The #85 human agreement criterion
+endpoint. Scheduling publication, rollback/retry and worker fanout now have separate #87 tests described in [delivery](realtime-delivery.md). Production load remains separate work; the React/browser journeys were added later under #90–#94. The #85 human agreement criterion
 still needs backend/frontend owner review. No GitHub issue is closed by these
 changes.
 

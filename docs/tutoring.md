@@ -72,11 +72,11 @@ Revalidation does not write `tutoring_sessions`, participant blocks, session his
 
 ### Shared transaction integration contract
 
-**Not implemented:** an approved end-to-end academic-program-change administration workflow that automatically invokes reconciliation. The existing Identity verification-resubmission path is not such an approved-student administration endpoint. There is no new public route or automatic trigger in this change.
+**Implemented for within-faculty changes:** the trusted operator command `backend/cmd/program-change` applies a verified academic program change and runs this reconciliation in the same transaction (see [Verified academic program changes](#verified-academic-program-changes)). The existing Identity verification-resubmission path is not such an approved-student administration endpoint. There is no public route or automatic trigger. Cross-faculty transfers wait for the university's authorization procedure (#74).
 
-A future trusted application service must receive a narrow transaction-bound Tutoring port, supplied by bootstrap/infrastructure; Identity or Catalog business logic must not import Tutoring's concrete PostgreSQL repository. The adapter factory `postgres.EligibilityInTransaction(pgx.Tx, Dependencies)` exposes the existing implementation as `application.EligibilityTransaction` without opening a pool transaction. Supply Identity's `LockStudent` and `catalog.New(catalogpostgres.InTransaction(tx))` through `Dependencies`. All operations and locks must use that exact `pgx.Tx`; never call the independent service method from inside a program-update transaction.
+A trusted application service must receive a narrow transaction-bound Tutoring port, supplied by bootstrap/infrastructure; Identity or Catalog business logic must not import Tutoring's concrete PostgreSQL repository. The adapter factory `postgres.EligibilityInTransaction(pgx.Tx, Dependencies)` exposes the existing implementation as `application.EligibilityTransaction` without opening a pool transaction. Supply Identity's `LockStudent` and `catalog.New(catalogpostgres.InTransaction(tx))` through `Dependencies`. All operations and locks must use that exact `pgx.Tx`; never call the independent service method from inside a program-update transaction.
 
-The future orchestrator must:
+The orchestrator must:
 
 1. Begin one transaction. Acquire Identity account `FOR NO KEY UPDATE` and student lock **before** updating the program. For multiple affected accounts, acquire them in UUID order, matching Scheduling's participant order.
 2. Validate and lock the proposed program using the transaction-bound Catalog interface. Authorize the academic change in its owning workflow; the internal reconciliation port does not authorize administrative requests.
@@ -126,9 +126,10 @@ Migration 18 captures application submissions/decisions and offering activation,
 deactivation or qualification replacement in the original transaction. The public
 `tutor_application.changed` entity is the application ID, never a grade or offering
 DTO. Recipients follow ownership and the application's stored faculty. Internal
-eligibility reconciliation is covered; the general program-change workflow remains
-#74. See [producer and recipient rules](realtime-delivery.md). React consumption
-remains #90/#93.
+eligibility reconciliation is covered; the operator applies verified within-faculty
+program changes, and cross-faculty transfers remain #74. See [producer and recipient
+rules](realtime-delivery.md). The React applicant and coordinator views consume
+these events (#90/#93).
 
 ## Verified academic program changes
 
