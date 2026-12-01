@@ -1,4 +1,4 @@
-/** Shapes from backend/internal/coordination (docs/coordination.md, "Coordinator issue inbox and resolution"). */
+/** Shapes from backend/internal/coordination (docs/modules/coordination.md, "Coordinator issue inbox and resolution"). */
 
 export type IssueStatus = 'OPEN' | 'RESOLVED';
 

@@ -2,7 +2,7 @@
 
 Issue [#46](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/46) provisions **Keycloak 26.8.2-3**, a pinned local development Identity Provider (IdP). Its synthetic accounts simulate institutional identities. We have no real Uni.lu IdP access and do not contact university IT for this demo. This setup cannot authenticate real university accounts, verify enrollment or prove course grades. An email suffix is not evidence of any of these.
 
-The updated issue and course-demo instruction supersede the official-institution integration assumption **for the prototype only**. [D01/FR1/FR23](requirements-decisions.md) still record the earlier official Uni.lu target; their broader revision belongs to #70. This guide records the local contract without claiming university approval. Production/institutional integration would be separate future work. The current API serves password login only in explicit loopback development mode. For the complete course walkthrough, use the [local demo guide](local-demo.md).
+The updated issue and course-demo instruction supersede the official-institution integration assumption **for the prototype only**. [D01/FR1/FR23](../requirements/requirements-decisions.md) still record the earlier official Uni.lu target; their broader revision belongs to #70. This guide records the local contract without claiming university approval. Production/institutional integration would be separate future work. The current API serves password login only in explicit loopback development mode. For the complete course walkthrough, use the [local demo guide](local-demo.md).
 
 ## Concepts and scope
 
@@ -18,10 +18,10 @@ The updated issue and course-demo instruction supersede the official-institution
 | Item | Local value / behavior |
 | --- | --- |
 | Image | `quay.io/keycloak/keycloak:26.8.2-3` (26.8.2 JVM security rebuild) |
-| Compose extension | [`compose.sso.yaml`](../compose.sso.yaml), combined with the unchanged [`compose.yaml`](../compose.yaml) |
+| Compose extension | [`compose.sso.yaml`](../../compose.sso.yaml), combined with the unchanged [`compose.yaml`](../../compose.yaml) |
 | Provider / admin console | `http://localhost:8180` / `http://localhost:8180/admin/` |
 | Listener | Published `127.0.0.1:8180` only; no published management port |
-| Realm | [`infra/keycloak/realm/tutti-demo-realm.json`](../infra/keycloak/realm/tutti-demo-realm.json) imported at first startup |
+| Realm | [`infra/keycloak/realm/tutti-demo-realm.json`](../../infra/keycloak/realm/tutti-demo-realm.json) imported at first startup |
 | Issuer | `http://localhost:8180/realms/tutti-demo` |
 | Discovery | `http://localhost:8180/realms/tutti-demo/.well-known/openid-configuration` |
 | Authorization endpoint | `http://localhost:8180/realms/tutti-demo/protocol/openid-connect/auth` |
@@ -123,7 +123,7 @@ Use the console's **Clients → tutti-backend** to inspect settings manually. Wi
 4. Go validates signature using JWKS, expected issuer/audience, nonce, expiration and other protocol checks using maintained OIDC libraries. Bind the stable `(issuer, sub)` to a Tutti account through the approved linking workflow; never merge or elevate accounts solely by email or IdP role.
 5. Go checks current Tutti permissions, enrollment approval and suspension, then issues its existing opaque HttpOnly application cookie backed by Redis. Tokens must not go into browser storage or replace PostgreSQL authorization checks. Tutti logout revokes its Redis session; IdP-session logout is a separate behavior to define/test.
 
-The [Identity guide](identity.md), [Identity service](../backend/internal/identity/application/service.go), [cookie handler](../backend/internal/identity/interfaces/http/handler.go) and [Redis store](../backend/internal/identity/infrastructure/redis/session_store.go) were unchanged by Issue #46. Issue #65 now adds optional Go login initiation and Stage 2 callback/exchange/ID-token verification; see [its configuration and transaction contract](identity.md#oidc-stage-1-login-initiation-issue-65). Stage 3A now provides internal persistent identity binding/resolution; Stage 3B now integrates callback resolution and Tutti application sessions. The frontend initiates SSO through Tutti and restores the application session after callback. #66–#70 retain their separate account-linking, migration, UI, security and documentation work.
+The [Identity guide](../modules/identity.md), [Identity service](../../backend/internal/identity/application/service.go), [cookie handler](../../backend/internal/identity/interfaces/http/handler.go) and [Redis store](../../backend/internal/identity/infrastructure/redis/session_store.go) were unchanged by Issue #46. Issue #65 now adds optional Go login initiation and Stage 2 callback/exchange/ID-token verification; see [its configuration and transaction contract](../modules/identity.md#oidc-stage-1-login-initiation-issue-65). Stage 3A now provides internal persistent identity binding/resolution; Stage 3B now integrates callback resolution and Tutti application sessions. The frontend initiates SSO through Tutti and restores the application session after callback. #66–#70 retain their separate account-linking, migration, UI, security and documentation work.
 
 ## Stop, restart and reset
 
@@ -182,7 +182,7 @@ Not executed: a synthetic user's interactive login, multi-client browser SSO dem
 
 ## Stage 2 callback configuration
 
-The Go API now supports the [Stage 2 callback and verification contract](identity.md#oidc-stage-2-callback-and-verified-provider-identity). In its private shell configuration, set `OIDC_CLIENT_SECRET` to **the same value** as this demo's `TUTTI_OIDC_CLIENT_SECRET`; do not generate a different API secret. Loading `.env.sso` into Compose does not export it into a separate Go process. On POSIX shells, after privately loading the local values, use `export OIDC_CLIENT_SECRET="$TUTTI_OIDC_CLIENT_SECRET"`; PowerShell uses `$env:OIDC_CLIENT_SECRET = $env:TUTTI_OIDC_CLIENT_SECRET`. Never print the secret or put it in client-side configuration.
+The Go API now supports the [Stage 2 callback and verification contract](../modules/identity.md#oidc-stage-2-callback-and-verified-provider-identity). In its private shell configuration, set `OIDC_CLIENT_SECRET` to **the same value** as this demo's `TUTTI_OIDC_CLIENT_SECRET`; do not generate a different API secret. Loading `.env.sso` into Compose does not export it into a separate Go process. On POSIX shells, after privately loading the local values, use `export OIDC_CLIENT_SECRET="$TUTTI_OIDC_CLIENT_SECRET"`; PowerShell uses `$env:OIDC_CLIENT_SECRET = $env:TUTTI_OIDC_CLIENT_SECRET`. Never print the secret or put it in client-side configuration.
 
 The imported client uses RS256 ID tokens by default, which is the backend's explicit signing policy. Browser login must use the exact configured localhost issuer and callback; discovery, token and JWKS validation are not disabled for this HTTP loopback demo. Synthetic sign-in now uses Stage 3B: a prelinked eligible identity receives a fresh Tutti application cookie, temporary-cookie clearing and a configured same-origin 303 redirect. Tokens/claims are not returned. Unknown identities remain unlinked. The Issue #46 verification record above describes its earlier infrastructure-only scope; Stage 2 results are recorded separately in the task handoff.
 
@@ -194,7 +194,7 @@ This live probe used a Python cookie jar configured to model browsers' Secure-co
 
 ## Stage 3A: synthetic account provisioning and realm reset
 
-The [persistent binding contract](identity.md#oidc-stage-3a-persistent-identity-binding) adds one exact `(issuer, subject)` mapping per existing Tutti user via migration 16. Internal resolution reads current Tutti permissions; an independent trusted provisioning capability creates mappings. Integration tests provision existing synthetic users and bind explicitly verified fixture identities. The later offline [trusted provisioning command](identity.md#sso-only-startup-and-trusted-account-provisioning) handles authorized links. The browser callback only resolves existing bindings. Ordinary Keycloak users cannot choose arbitrary Tutti IDs; neither email/name matching nor Keycloak roles establish ownership or university approval.
+The [persistent binding contract](../modules/identity.md#oidc-stage-3a-persistent-identity-binding) adds one exact `(issuer, subject)` mapping per existing Tutti user via migration 16. Internal resolution reads current Tutti permissions; an independent trusted provisioning capability creates mappings. Integration tests provision existing synthetic users and bind explicitly verified fixture identities. The later offline [trusted provisioning command](../modules/identity.md#sso-only-startup-and-trusted-account-provisioning) handles authorized links. The browser callback only resolves existing bindings. Ordinary Keycloak users cannot choose arbitrary Tutti IDs; neither email/name matching nor Keycloak roles establish ownership or university approval.
 
 Changing a synthetic user's email or display name does not break its mapping. Resetting/reimporting Keycloak can change the subject even if the username/email is identical. Such an identity is unknown until a separately approved trusted recovery workflow proves ownership; existing bindings are never overwritten automatically. The mapping's restrictive user FK and guarded rollback protect against silently forgetting associations. It stores no tokens or passwords.
 
@@ -298,14 +298,14 @@ browser/container hostname contract before containerizing the API. Continue
 existing Stage 3A binding into the separately scoped Stage 3B workflow without
 email-only linking or automatic roles. #66–#70 retain their linking, legacy-login,
 UI, threat-model and requirements responsibilities. Multi-client SSO remains a
-separate demonstration. Inspect this guide, `verify.py` and `docs/identity.md`
+separate demonstration. Inspect this guide, `verify.py` and `docs/modules/identity.md`
 first. The verification project, its dedicated volume/network and temporary
 credentials are removed after testing; no demo provider is left running.
 
 
 ## Issue #65 — integrated login verification (2026-11-26)
 
-[Stage 3B](identity.md#oidc-stage-3b-authenticated-tutti-sessions) now composes
+[Stage 3B](../modules/identity.md#oidc-stage-3b-authenticated-tutti-sessions) now composes
 protocol verification, trusted identity resolution and existing Redis sessions.
 The historical Stage 2 records above describe earlier protocol-only behavior.
 Run `python3 backend/tests/integration/test_oidc_keycloak.py` for the new isolated
@@ -322,5 +322,5 @@ checks rotation, protected reads, local logout and empty application browser
 storage. This is direct navigation to the backend login endpoint, not a React SSO
 button or two-client SSO demonstration. Test credentials are random/in-memory,
 roles come from Tutti and owned test resources are cleaned afterward. See the
-[#65 acceptance/evidence handoff](oidc-authentication-verification.md) for the full
+[#65 acceptance/evidence handoff](../verification/oidc-authentication-verification.md) for the full
 results and #66–#70 boundaries. No real university integration is claimed.

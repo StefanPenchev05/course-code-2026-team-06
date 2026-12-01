@@ -2,7 +2,7 @@ import type { Page } from '../../shared/api/client';
 import type { SessionMode } from '../../shared/utils/datetime';
 
 /**
- * Shapes from backend/internal/coordination (docs/coordination.md, "Tutor monitoring" and
+ * Shapes from backend/internal/coordination (docs/modules/coordination.md, "Tutor monitoring" and
  * "Policy-based session cancellation"). The server scopes everything to the coordinator's
  * faculty. Monitoring never contains grades, student identities or meeting details.
  */

@@ -1,6 +1,6 @@
 /**
- * Shapes from backend/internal/coordination (docs/coordination.md: flagged-user review #48,
- * suspension #25; docs/audit-history.md: audit history #26). Accounts are named only by ID:
+ * Shapes from backend/internal/coordination (docs/modules/coordination.md: flagged-user review #48,
+ * suspension #25; docs/modules/audit-history.md: audit history #26). Accounts are named only by ID:
  * the API exposes no names, emails, grades or evidence here.
  */
 

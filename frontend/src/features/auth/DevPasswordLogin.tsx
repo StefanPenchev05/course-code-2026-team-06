@@ -90,7 +90,7 @@ export function DevPasswordLogin({ onSubmit }: { onSubmit?: () => void }) {
         </Button>
       </form>
       <p>
-        Need a test account? <Link to="/register">Create an account</Link> or use the seeded ones in docs/local-demo.md.
+        Need a test account? <Link to="/register">Create an account</Link> or use the seeded ones in docs/guides/local-demo.md.
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ The API retains the #85–#88 contract, gateway, database capture and producers.
 adds deployment namespacing, bounded operational measurements and independent
 process recovery/load tests. No migration, frontend, SMTP or business policy changes
 are required. See [delivery](realtime-delivery.md) for the six event categories and
-their authorization policies, and [measured results](realtime-load-results.md).
+their authorization policies, and [measured results](../verification/realtime-load-results.md).
 
 ## Configuration and coordinated upgrade
 

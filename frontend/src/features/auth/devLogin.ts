@@ -1,7 +1,7 @@
 /**
  * The email/password form for LOCAL TEST ACCOUNTS (the legacy POST /auth/login
  * and /auth/register), kept only for development: the local demo without
- * Keycloak (docs/local-demo.md) and the Playwright journeys still log in this
+ * Keycloak (docs/guides/local-demo.md) and the Playwright journeys still log in this
  * way until #66/#67 move accounts to SSO and retire passwords.
  *
  * Release builds never show it. Every call site writes

@@ -1,6 +1,6 @@
 # 2. Use-Case Model (Nikita)
 
-> **Current textual baseline:** These UC identifiers are preserved. The diagram is historical Deliverable 1 evidence; revised flows below follow the [requirements decisions](../requirements-decisions.md). The [UC traceability review](../requirements-traceability.md#use-case-review) records requirement links and implementation gaps. Target scenarios do not assert that a frontend or every backend operation exists.
+> **Current textual baseline:** These UC identifiers are preserved. The diagram is historical Deliverable 1 evidence; revised flows below follow the [requirements decisions](../requirements/requirements-decisions.md). The [UC traceability review](../requirements/requirements-traceability.md#use-case-review) records requirement links and implementation gaps. Target scenarios do not assert that a frontend or every backend operation exists.
 
 The use-case model formalises the functional requirements: who interacts with Tutti (actors), which goals the system supports (use cases), and how the use cases relate through «include», «extend» and generalization. A Tutor is a specialization of Student, so tutors can also book sessions.
 

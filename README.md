@@ -54,7 +54,7 @@ npm --prefix frontend run dev
 Open the app at [localhost:5173](http://localhost:5173) and Mailpit at
 [127.0.0.1:8025](http://127.0.0.1:8025). The API uses port 18080, Keycloak
 8180, PostgreSQL 55432 and Redis 56379. The demo guide lists account usernames,
-workflow steps and startup fixes. [Local demo guide](docs/local-demo.md)
+workflow steps and startup fixes. [Local demo guide](docs/guides/local-demo.md)
 
 Stop the two foreground processes with Ctrl+C, then run
 `python3 infra/demo.py stop`. To start fresh, run
@@ -77,10 +77,14 @@ npm --prefix frontend run build
 
 The [browser runner](frontend/tests/e2e/README.md) runs real-backend Playwright
 journeys against a separate disposable PostgreSQL and Redis instance. The
-[OIDC integration guide](docs/identity.md) describes the real Keycloak test,
-and the [HTTP load report](docs/http-load-results.md) gives the 200-user command
-and measurements. See the [Deliverable 2 evidence](docs/deliverable-2-readiness.md)
+[OIDC integration guide](docs/modules/identity.md) describes the real Keycloak test,
+and the [HTTP load report](docs/verification/http-load-results.md) gives the 200-user command
+and measurements. See the [Deliverable 2 evidence](docs/Deliverable_2/deliverable-2-readiness.md)
 for the verification status and remaining approvals.
+
+## Documentation
+
+The [documentation map](docs/README.md) lists every document in `docs/`, grouped by folder.
 
 ## Team Members
 | Name | Role | GitHub | Contributions |
@@ -109,45 +113,45 @@ See the [PostgreSQL setup and integration tests](docs/database/implementation.md
 
 ## Identity API
 
-See the [Identity setup and API guide](docs/identity.md) for configuration, endpoints, coordinator activation, and tests.
+See the [Identity setup and API guide](docs/modules/identity.md) for configuration, endpoints, coordinator activation, and tests.
 
 ## Academic Catalog API
 
-See the [Catalog guide](docs/catalog.md) for registration lookups, subject search, and academic eligibility checks.
+See the [Catalog guide](docs/modules/catalog.md) for registration lookups, subject search, and academic eligibility checks.
 
 ## Tutoring API
 
-See the [Tutoring guide](docs/tutoring.md) for applications, coordinator review, approved offerings, and tutor discovery.
+See the [Tutoring guide](docs/modules/tutoring.md) for applications, coordinator review, approved offerings, and tutor discovery.
 
 ## CI/CD
 
 The [backend workflow](.github/workflows/backend.yml) runs on pull requests targeting `main`, pushes to `main`, and manual runs. It checks formatting, runs Go vet and race-enabled tests, builds the API, and runs the PostgreSQL and Redis integration suites with disposable databases.
 
-After the checks pass on `main`, download the Linux amd64 delivery archive from the workflow run's **Artifacts** section. The archive contains the `tutti-api`, `tutti-worker` and operator-only `semester-maintenance`, `oidc-provision` and `program-change` executables and the SQL migrations. Artifacts are retained for 14 days. Delivery currently ends at packaging. Deploying requires a target environment with PostgreSQL, Redis, and the [Identity configuration](docs/identity.md).
+After the checks pass on `main`, download the Linux amd64 delivery archive from the workflow run's **Artifacts** section. The archive contains the `tutti-api`, `tutti-worker` and operator-only `semester-maintenance`, `oidc-provision` and `program-change` executables and the SQL migrations. Artifacts are retained for 14 days. Delivery currently ends at packaging. Deploying requires a target environment with PostgreSQL, Redis, and the [Identity configuration](docs/modules/identity.md).
 
 ## Scheduling API
 
-See the [Scheduling guide](docs/scheduling.md) for recurring availability, exceptions, one-off windows, and student-facing free intervals.
+See the [Scheduling guide](docs/modules/scheduling.md) for recurring availability, exceptions, one-off windows, and student-facing free intervals.
 
-See [trusted semester maintenance](docs/semester-maintenance.md) for verified calendar inputs, PowerShell dry-run/apply commands, read-only impact analysis and rollover reconfirmation.
+See [trusted semester maintenance](docs/guides/semester-maintenance.md) for verified calendar inputs, PowerShell dry-run/apply commands, read-only impact analysis and rollover reconfirmation.
 
 ## Real-time updates
 
-The [real-time WebSocket guide](docs/realtime.md) describes the authenticated `GET /ws` gateway and versioned invalidation contract implemented for #85/#86. [Backend delivery](docs/realtime-delivery.md) publishes all six event categories through transactional capture and Redis fanout (#87–#88), including worker expiry. [Realtime operations](docs/realtime-operations.md) documents required deployment namespacing, private metrics, recovery and the opt-in 200-user workload (#89). The React client handles live invalidation, reconnect and resynchronization. The delivery plan is tracked in [#84](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/84): backend issues #85–#89 and frontend issues #90–#94.
+The [real-time WebSocket guide](docs/modules/realtime.md) describes the authenticated `GET /ws` gateway and versioned invalidation contract implemented for #85/#86. [Backend delivery](docs/modules/realtime-delivery.md) publishes all six event categories through transactional capture and Redis fanout (#87–#88), including worker expiry. [Realtime operations](docs/modules/realtime-operations.md) documents required deployment namespacing, private metrics, recovery and the opt-in 200-user workload (#89). The React client handles live invalidation, reconnect and resynchronization. The delivery plan is tracked in [#84](https://github.com/StefanPenchev05/course-code-2026-team-06/issues/84): backend issues #85–#89 and frontend issues #90–#94.
 
-Scheduling publication (#87) must use committed events and current recipient/resource authorization; see the exact integration contract in the guide. The [Codex starting brief](docs/codex-realtime-foundation.md) scopes this foundation work. Browser checks for both connected and reconnecting clients are listed in the frontend test guide.
+Scheduling publication (#87) must use committed events and current recipient/resource authorization; see the exact integration contract in the guide. The [Codex starting brief](docs/archive/codex-realtime-foundation.md) scopes this foundation work. Browser checks for both connected and reconnecting clients are listed in the frontend test guide.
 
 ## Background workers
 
-See the [worker guide](docs/workers.md) for expiration polling, SMTP delivery, retries, and Compose setup.
+See the [worker guide](docs/modules/workers.md) for expiration polling, SMTP delivery, retries, and Compose setup.
 
 ## Coordination API
 
-See the [Coordination guide](docs/coordination.md) for issue reporting/resolution, tutor monitoring, policy cancellation, home-faculty suspension/reinstatement (Issue #25, FR19 / UC14), flagged-user review (Issue #48, FR18 / UC12 / UC16), preserved audit history, attendance decisions, and Windows PowerShell test commands.
+See the [Coordination guide](docs/modules/coordination.md) for issue reporting/resolution, tutor monitoring, policy cancellation, home-faculty suspension/reinstatement (Issue #25, FR19 / UC14), flagged-user review (Issue #48, FR18 / UC12 / UC16), preserved audit history, attendance decisions, and Windows PowerShell test commands.
 
 ## Requirements baseline
 
-See the [current requirements](docs/Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements-traceability.md) and [decision log](docs/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. The production API requires HTTPS and OIDC. Local password endpoints require explicit loopback development configuration.
+See the [current requirements](docs/Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md), [traceability matrix](docs/requirements/requirements-traceability.md) and [decision log](docs/requirements/requirements-decisions.md) for approved scope, implementation evidence and outstanding decisions. The production API requires HTTPS and OIDC. Local password endpoints require explicit loopback development configuration.
 
 ## API contracts
 

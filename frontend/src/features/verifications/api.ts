@@ -7,7 +7,7 @@ function path(id: string): string {
   return `/coordinator/verifications/${encodeURIComponent(id)}`;
 }
 
-/** Coordinator review of student registrations (docs/identity.md). The server checks the faculty. */
+/** Coordinator review of student registrations (docs/modules/identity.md). The server checks the faculty. */
 export const verificationsApi = {
   /**
    * Pending verifications of the coordinator's faculty, oldest first. The API answers with a

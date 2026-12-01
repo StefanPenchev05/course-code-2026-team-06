@@ -49,7 +49,7 @@ find backend/migrations -maxdepth 1 -type f | sort
 Then follow this checklist:
 
 1. **Identify the task:** the relevant GitHub issue, requirement IDs, use case, user-visible behavior, authorization scope, and acceptance criteria. Check for existing or partially implemented functionality.
-2. **Read the foundations:** `README.md`, this file, and the relevant documents in `docs/`. Inspect `.env.example` for configuration-dependent work.
+2. **Read the foundations:** `README.md`, this file, and the relevant documents in `docs/` (see the map in `docs/README.md`). Inspect `.env.example` for configuration-dependent work.
 3. **Read before modifying:** the module's `domain/`, `application/`, `infrastructure/`, `interfaces/http/`, its tests, and the bootstrap wiring. Search for existing ports, helpers, and transaction patterns.
 4. **Inspect real schema:** read the relevant SQL in `backend/migrations/`, existing indexes, triggers, foreign keys, and rollback scripts. Do **not** implement from a DBML drawing alone.
 5. **Trace the request end to end:** HTTP route → authentication middleware → application service → domain decision → transaction/repository → database / outbox / worker. Identify any cross-module contracts.
@@ -68,7 +68,7 @@ Use sources in this order when making an implementation decision:
 3. **Current issue / acceptance criteria** and explicit instructions from the human requester.
 4. `docs/database/tutti-schema-v0.2.dbml`, design diagrams, original requirements and older examples **for context**, not as overriding runtime truth.
 
-The original Deliverable 1 is available in `docs/Deliverable_1/Deliverable_1.pdf`, with corresponding requirements and UML documents in `docs/`. Some rules were refined after Deliverable 1; use the later approved docs and working migrations to resolve known differences. If two authoritative sources still conflict, flag the discrepancy **before** changing business behavior.
+The original Deliverable 1 is available in `docs/Deliverable_1/Deliverable_1.pdf`, with corresponding requirements and UML documents in `docs/Deliverable_1/`. Some rules were refined after Deliverable 1; use the later approved docs and working migrations to resolve known differences. If two authoritative sources still conflict, flag the discrepancy **before** changing business behavior.
 
 ## 4. Actual repository map
 
@@ -97,16 +97,28 @@ course-code-2026-team-06/
 │   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000010)
 │   └── tests/integration/            # Go integration tests, SQL fixture, shell/Python runners
 └── docs/
-    ├── database/implementation.md   # DB setup, migration and transaction contracts
+    ├── README.md                     # Map of the documentation folders
+    ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
+    ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
+    ├── requirements/                 # Decisions D01–D13 and the traceability matrix
+    ├── modules/
+    │   ├── identity.md               # Auth, cookies, verification, activation, API
+    │   ├── catalog.md                # Catalog endpoints, shared subject membership
+    │   ├── tutoring.md               # Tutor applications, offerings, discovery
+    │   ├── scheduling.md             # Recurrence, booking, state transitions
+    │   ├── coordination.md           # Attendance, coordinator review, violations
+    │   ├── feedback.md               # Ratings and derived activity data
+    │   ├── workers.md                # Expiration worker, SMTP retries, leases
+    │   ├── realtime.md               # WebSocket gateway and version-1 event contract
+    │   ├── realtime-delivery.md      # Event publication through the outbox and Redis
+    │   ├── realtime-operations.md    # Real-time deployment, monitoring and recovery
+    │   └── audit-history.md          # History each module preserves; retention inventory
+    ├── guides/                       # Local demo, local SSO provider, semester maintenance
+    ├── verification/                 # Load measurements and issue verification reports
+    ├── database/implementation.md    # DB setup, migration and transaction contracts
     ├── database/tutti-schema-v0.3.md # Approved schema/business-rule design
-    ├── identity.md                   # Auth, cookies, verification, activation, API
-    ├── catalog.md                    # Catalog endpoints, shared subject membership
-    ├── tutoring.md                   # Tutor applications, offerings, discovery
-    ├── scheduling.md                 # Recurrence, booking, state transitions
-    ├── coordination.md               # Attendance, coordinator review, violations
-    ├── feedback.md                   # Ratings and derived activity data
-    ├── workers.md                    # Expiration worker, SMTP retries, leases
-    └── [requirements / UML documents]# Stakeholders, user stories, use cases, models
+    ├── openapi/                      # Versioned OpenAPI contracts (validated in CI)
+    └── archive/                      # Finished task briefs
 ```
 
 **Current stack:** a Go backend in `backend/` (API, worker and operator commands) and a React + TypeScript client in `frontend/src` (`app`, `pages`, `features`, `shared`). There is no C component. Read the existing code before adding anything, and do not generate a large scaffold unless the task asks for it.
@@ -210,19 +222,19 @@ These are intentionally brief. **Read the relevant detailed guide and migrations
 
 | If working on… | Read these first | Test/impact to consider |
 | --- | --- | --- |
-| **Authentication / roles / students** | `docs/identity.md`, `internal/identity`, `bootstrap/identity.go`, migrations `000002` | Redis expiry, verified/suspended access, same-origin writes, coordinator faculty, password/activation secrecy. |
-| **Academic programs / subjects** | `docs/catalog.md`, `internal/catalog`, migrations `000001`, Identity registration call sites | Shared subject IDs, cross-faculty membership, registration transaction locks. |
-| **Tutor applications / discovery** | `docs/tutoring.md`, `internal/tutoring`, `internal/catalog`, migrations `000003` | One-subject qualification, grade privacy, concurrent approvals, offering revalidation and cross-faculty discovery. |
-| **Recurrence / free intervals** | `docs/scheduling.md` Stage 1, `internal/scheduling`, migration `000004` | Local time/DST, semesters, exceptions, slot deletion vs active bookings, concurrent overlap. |
-| **Bookings / cancellation / expiry** | `docs/scheduling.md` Stage 2, `docs/database/implementation.md`, migrations `000005`–`000007`, `bootstrap/shared.go` | Two participant blocks, same-transaction eligibility, race with acceptance/expiration/deletion, audit and outbox atomicity. |
-| **Attendance / violations / coordinator cases** | `docs/coordination.md`, `internal/coordination`, `internal/scheduling`, migrations `000006`, `000010` | Seven-day reporting, faculty authority, no-show corrections, semester threshold/idempotency, history. |
-| **Feedback / activity / ratings** | `docs/feedback.md`, `internal/feedback`, `internal/tutoring`, current session status | Only completed sessions, private comments, no-show races, aggregate query performance. |
-| **Email / jobs / worker** | `docs/workers.md`, `internal/notifications`, `platform/worker`, `bootstrap/worker.go`, migration `000009` | Lease reclaim, retry safety, SMTP at-least-once, provider acceptance vs inbox delivery, graceful shutdown. |
+| **Authentication / roles / students** | `docs/modules/identity.md`, `internal/identity`, `bootstrap/identity.go`, migrations `000002` | Redis expiry, verified/suspended access, same-origin writes, coordinator faculty, password/activation secrecy. |
+| **Academic programs / subjects** | `docs/modules/catalog.md`, `internal/catalog`, migrations `000001`, Identity registration call sites | Shared subject IDs, cross-faculty membership, registration transaction locks. |
+| **Tutor applications / discovery** | `docs/modules/tutoring.md`, `internal/tutoring`, `internal/catalog`, migrations `000003` | One-subject qualification, grade privacy, concurrent approvals, offering revalidation and cross-faculty discovery. |
+| **Recurrence / free intervals** | `docs/modules/scheduling.md` Stage 1, `internal/scheduling`, migration `000004` | Local time/DST, semesters, exceptions, slot deletion vs active bookings, concurrent overlap. |
+| **Bookings / cancellation / expiry** | `docs/modules/scheduling.md` Stage 2, `docs/database/implementation.md`, migrations `000005`–`000007`, `bootstrap/shared.go` | Two participant blocks, same-transaction eligibility, race with acceptance/expiration/deletion, audit and outbox atomicity. |
+| **Attendance / violations / coordinator cases** | `docs/modules/coordination.md`, `internal/coordination`, `internal/scheduling`, migrations `000006`, `000010` | Seven-day reporting, faculty authority, no-show corrections, semester threshold/idempotency, history. |
+| **Feedback / activity / ratings** | `docs/modules/feedback.md`, `internal/feedback`, `internal/tutoring`, current session status | Only completed sessions, private comments, no-show races, aggregate query performance. |
+| **Email / jobs / worker** | `docs/modules/workers.md`, `internal/notifications`, `platform/worker`, `bootstrap/worker.go`, migration `000009` | Lease reclaim, retry safety, SMTP at-least-once, provider acceptance vs inbox delivery, graceful shutdown. |
 | **Database / migrations** | `docs/database/implementation.md`, **all** current migration pairs and their dependent adapters | Forward + rollback tests, real PostgreSQL constraints, irreversible data impacts, booking trigger behavior. |
-| **HTTP routing / integration** | `bootstrap/identity.go`, relevant module's `interfaces/http`, `docs/identity.md` | API route conflicts, CSRF/same-origin, JSON shape, pagination, error codes, middleware consistency. |
+| **HTTP routing / integration** | `bootstrap/identity.go`, relevant module's `interfaces/http`, `docs/modules/identity.md` | API route conflicts, CSRF/same-origin, JSON shape, pagination, error codes, middleware consistency. |
 | **Frontend** | `frontend/README.md`, `frontend/tests/e2e/README.md`, the existing code in `frontend/src`, API module guides | React/TypeScript, same-origin cookie auth, no secret or grade leakage, mobile usability, existing API contracts. |
-| **Real-time / WebSockets** | `docs/realtime.md`, `docs/identity.md`, `internal/identity/interfaces/http/middleware.go`, `bootstrap/identity.go`, `docs/workers.md` | Cookie auth before upgrade, exact Origin, TimeoutHandler bypass only for socket route, authorization/faculty isolation, bounded connections, no pre-commit publication, worker fanout and reconnect resync. |
-| **CI / Docker / deployment** | `.github/workflows/backend.yml`, `compose.yaml`, `.env.example`, `backend/Dockerfile`, `docs/workers.md` | No secrets, migration ordering, service health, CI parity, deploy vs package distinction. |
+| **Real-time / WebSockets** | `docs/modules/realtime.md`, `docs/modules/identity.md`, `internal/identity/interfaces/http/middleware.go`, `bootstrap/identity.go`, `docs/modules/workers.md` | Cookie auth before upgrade, exact Origin, TimeoutHandler bypass only for socket route, authorization/faculty isolation, bounded connections, no pre-commit publication, worker fanout and reconnect resync. |
+| **CI / Docker / deployment** | `.github/workflows/backend.yml`, `compose.yaml`, `.env.example`, `backend/Dockerfile`, `docs/modules/workers.md` | No secrets, migration ordering, service health, CI parity, deploy vs package distinction. |
 
 ## 8. Development and verification commands
 
@@ -318,7 +330,7 @@ At the end of a task, leave a concise handoff in the issue/PR/conversation with 
 
 ## 12. Real-time events and WebSocket work (#84–#94)
 
-**Status and references:** #85–#94 are implemented on `main`: the backend event publishers, the React client and live views, and the real-backend browser journeys. `docs/realtime.md` is the version-1 protocol baseline, and `docs/codex-realtime-foundation.md` is the original task brief for #85/#86. The rules below still apply whenever you change real-time code.
+**Status and references:** #85–#94 are implemented on `main`: the backend event publishers, the React client and live views, and the real-backend browser journeys. `docs/modules/realtime.md` is the version-1 protocol baseline, and `docs/archive/codex-realtime-foundation.md` is the original task brief for #85/#86. The rules below still apply whenever you change real-time code.
 
 - **Implementation sequence:** #85 event contract → #86 authenticated gateway → #87 scheduling event publication → #90 shared React client → #91/#92 booking/availability UX → #88 coordination/feedback publishers → #93 coordinator UX → #89/#94 load/security/browser E2E. Keep each task narrowly scoped.
 - **Session security:** `GET /ws` must reuse Identity's authenticated opaque Redis session and validate the exact trusted browser Origin **before upgrading**. Check current account, suspension, role and faculty privileges server-side; do not authorize arbitrary client-declared rooms, IDs, roles or faculties. Plan periodic/session-change revalidation for long-lived connections.
@@ -333,7 +345,7 @@ At the end of a task, leave a concise handoff in the issue/PR/conversation with 
 
 ## 13. Priorities for future agents
 
-Use the current GitHub issue/milestone as the task scope. On `main`, the eight backend modules and the React frontend are present. The docs still identify additional work in **Release 1 features, the production deployment and its monitoring, and the open decisions and university approvals listed in `docs/deliverable-2-readiness.md`**. These are planning directions, **not** permission to implement everything in one task.
+Use the current GitHub issue/milestone as the task scope. On `main`, the eight backend modules and the React frontend are present. The docs still identify additional work in **Release 1 features, the production deployment and its monitoring, and the open decisions and university approvals listed in `docs/Deliverable_2/deliverable-2-readiness.md`**. These are planning directions, **not** permission to implement everything in one task.
 
 Prefer one cohesive vertical slice at a time: define its contract, use the existing owning module, implement domain/application/infrastructure/HTTP integration as needed, test with real dependencies, and hand off clearly. Do not introduce a microservice, new database, new ORM, generic queue, or large refactor without an explicit requirement and evidence that the existing modular monolith cannot support the task.
 
@@ -940,4 +952,4 @@ A feature is considered fully integrated only when its behavior has been exercis
 
 ---
 
-**If unsure where to start:** identify the issue; read `README.md`, this `AGENTS.md`, the relevant `docs/<module>.md`, the current `backend/internal/<module>/` code, affected migrations, bootstrap wiring, and the integration test that exercises the workflow. Then propose the smallest safe change.
+**If unsure where to start:** identify the issue; read `README.md`, this `AGENTS.md`, the relevant `docs/modules/<module>.md`, the current `backend/internal/<module>/` code, affected migrations, bootstrap wiring, and the integration test that exercises the workflow. Then propose the smallest safe change.

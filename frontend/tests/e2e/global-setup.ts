@@ -72,7 +72,7 @@ export async function createTestCatalog(api: APIRequestContext): Promise<TestCat
       `INSERT INTO programs (id, faculty_id, name, level) VALUES ('${programId}', '${facultyId}', '${programName}', 'BACHELOR');`,
       `INSERT INTO subjects (id, code, name) VALUES ('${subjectId}', '${subjectCode}', '${subjectName}');`,
       `INSERT INTO program_subjects (program_id, subject_id) VALUES ('${programId}', '${subjectId}');`,
-      // Free times must lie inside a configured semester (docs/scheduling.md).
+      // Free times must lie inside a configured semester (docs/modules/scheduling.md).
       `INSERT INTO semesters (id, name, starts_at, ends_at) VALUES ('${semesterId}', 'E2E Semester ${suffix}', now() - interval '1 day', now() + interval '120 days');`,
       `INSERT INTO users (id, name, email) VALUES ('${coordinatorId}', 'E2E Coordinator', '${coordinatorEmail}');`,
       `INSERT INTO coordinators (user_id, employee_number, faculty_id) VALUES ('${coordinatorId}', 'E2E-${suffix}', '${facultyId}');`,

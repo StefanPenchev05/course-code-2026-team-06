@@ -290,7 +290,7 @@ Paths in this inventory are relative to the repository root.
 | Unit tests | `backend/internal/coordination/application/audit_test.go`; `backend/internal/coordination/interfaces/http/audit_test.go` | `backend/internal/tutoring/application/eligibility_test.go`; `backend/internal/tutoring/application/service_test.go`: verify trusted withdrawal context |
 | Integration tests | `backend/tests/integration/audit_test.go` | `backend/tests/integration/attendance_test.go`; `backend/tests/integration/issues_test.go`; `backend/tests/integration/issue_inbox_test.go`; `backend/tests/integration/suspension_fixture_test.go`; `backend/tests/integration/suspension_test.go`; `backend/tests/integration/tutoring_test.go`; `backend/tests/integration/tutoring_revalidation_test.go`; `backend/tests/integration/test_schema.py` |
 | Runner | — | `backend/tests/integration/test_docker.ps1`: additive mutually exclusive `-AuditOnly`, preserving existing modes and isolated cleanup |
-| Documentation | `docs/audit-history.md` | `docs/coordination.md`; `docs/identity.md`; `docs/tutoring.md`; `docs/database/implementation.md`; `docs/requirements-decisions.md`; `docs/requirements-traceability.md` |
+| Documentation | `docs/modules/audit-history.md` | `docs/modules/coordination.md`; `docs/modules/identity.md`; `docs/modules/tutoring.md`; `docs/database/implementation.md`; `docs/requirements/requirements-decisions.md`; `docs/requirements/requirements-traceability.md` |
 
 New interfaces: Coordinator `AuditRepository.ListAudit` / `AuditService.List`,
 Identity `SuspensionHistory.ListSuspensionHistory`, transaction-bound adapters and

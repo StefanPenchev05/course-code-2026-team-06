@@ -12,15 +12,15 @@ No branch creation, commits, pushes, merges or issue updates were performed.
 
 The endpoint was already implemented by `1a8afab` and consolidated by `f889cd9`:
 
-- [CalendarService.ListForTutor](../backend/internal/catalog/application/semesters.go)
+- [CalendarService.ListForTutor](../../backend/internal/catalog/application/semesters.go)
   checks Identity's `CanTutor`, delegates to the existing full-calendar `List`,
   filters using the receipt's trusted reference instant, normalizes UTC and
   initializes an empty result slice.
-- [PostgreSQL calendar adapter](../backend/internal/catalog/infrastructure/postgres/semesters.go)
+- [PostgreSQL calendar adapter](../../backend/internal/catalog/infrastructure/postgres/semesters.go)
   uses a repeatable-read **read-only** transaction and `ORDER BY starts_at,id`.
   Filtering preserves this order; no additional sorting or query is needed.
-- [Catalog HTTP handler](../backend/internal/catalog/interfaces/http/semesters.go)
-  exposes the collection; [bootstrap](../backend/internal/bootstrap/identity.go)
+- [Catalog HTTP handler](../../backend/internal/catalog/interfaces/http/semesters.go)
+  exposes the collection; [bootstrap](../../backend/internal/bootstrap/identity.go)
   registers it with Identity's authentication middleware and the existing pool.
   Middleware loads current PostgreSQL permissions using the Redis-backed session.
 - The semester entity contains exactly the four permitted response fields. The
@@ -37,16 +37,16 @@ and traceability to #99.
 
 ## Changes made
 
-- [semester_query_test.go](../backend/tests/integration/semester_query_test.go):
+- [semester_query_test.go](../../backend/tests/integration/semester_query_test.go):
   extend the existing real PostgreSQL/Redis HTTP test with database snapshots
   proving reads do not mutate tables, a pending student with an active synthetic
   tutor profile (403), an exact top-level `data` envelope, actual CLI `list` after
   all semesters have ended, and a real calendar-query failure with sanitized
   HTTP 500 and safe logging. Existing final verification decisions stay immutable.
-- [openapi/catalog.yaml](openapi/catalog.yaml): scoped OpenAPI 3.0.3 contract for
+- [openapi/catalog.yaml](../openapi/catalog.yaml): scoped OpenAPI 3.0.3 contract for
   this endpoint, including both deployment-specific Identity cookie names.
-- [catalog.md](catalog.md): route/access table, OpenAPI link and explicit frontend
-  integration boundary. [requirements-traceability.md](requirements-traceability.md):
+- [catalog.md](../modules/catalog.md): route/access table, OpenAPI link and explicit frontend
+  integration boundary. [requirements-traceability.md](../requirements/requirements-traceability.md):
   FR12 / UC08 / E4 evidence and #99 link, retaining partial overall feature status.
 - This report records acceptance and verification evidence.
 

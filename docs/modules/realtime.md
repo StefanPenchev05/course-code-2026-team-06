@@ -264,7 +264,7 @@ loopback metrics/readiness, coordinated upgrades from the legacy channel, proxy
 configuration, recovery limits and retention approval. Independent OS-process
 tests exercise real PostgreSQL/Redis and HTTP-to-socket delivery; the opt-in
 200-user workload reports normal and failure phases separately in
-[measured results](realtime-load-results.md). Existing gateway limits and the
+[measured results](../verification/realtime-load-results.md). Existing gateway limits and the
 version-1 wire format are preserved. Frontend contract approval remains pending.
 
 ## Verification and remaining review

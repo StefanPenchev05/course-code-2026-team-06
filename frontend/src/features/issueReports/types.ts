@@ -1,4 +1,4 @@
-/** Shapes from backend/internal/coordination (docs/coordination.md, "General issue reporting"). */
+/** Shapes from backend/internal/coordination (docs/modules/coordination.md, "General issue reporting"). */
 
 /** POST /issues. Leave session_id out for a report that is not about one session. */
 export interface IssueReportInput {

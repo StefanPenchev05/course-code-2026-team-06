@@ -16,7 +16,7 @@ export default defineConfig({
     proxy: {
       // changeOrigin stays false so the browser's Origin header reaches the API unchanged.
       '/api': { target: apiTarget, changeOrigin: false },
-      // Realtime gateway (docs/realtime.md). The API checks this Origin too.
+      // Realtime gateway (docs/modules/realtime.md). The API checks this Origin too.
       '/ws': { target: apiTarget.replace(/^http/, 'ws'), ws: true, changeOrigin: false },
     },
   },

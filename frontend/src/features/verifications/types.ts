@@ -1,4 +1,4 @@
-/** Shapes from backend/internal/identity (docs/identity.md, "API"). */
+/** Shapes from backend/internal/identity (docs/modules/identity.md, "API"). */
 
 export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 

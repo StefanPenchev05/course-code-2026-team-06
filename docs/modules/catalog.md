@@ -1,6 +1,6 @@
 # Academic Catalog
 
-The internal [semester maintenance CLI](semester-maintenance.md) adds trusted,
+The internal [semester maintenance CLI](../guides/semester-maintenance.md) adds trusted,
 explicit calendar creation and read-only impact/rollover reports. It is separate
 from the read-only HTTP catalog below. Calendar validation/identity belong to
 Catalog; transaction-bound Scheduling and Coordination adapters supply aggregate
@@ -64,7 +64,7 @@ Identity retains its existing program lookup within the registration and resubmi
 
 ## Local data and testing
 
-Follow the [API setup guide](identity.md) to start the API. To try the catalog with fictional data, apply the migrations first and load the [fixture](../backend/tests/integration/catalog_fixture.sql) into a disposable development database:
+Follow the [API setup guide](identity.md) to start the API. To try the catalog with fictional data, apply the migrations first and load the [fixture](../../backend/tests/integration/catalog_fixture.sql) into a disposable development database:
 
 ```sh
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f backend/tests/integration/catalog_fixture.sql
@@ -119,5 +119,5 @@ not the repository's ID format. Successful reads use 200; malformed query
 parameters use 400; authentication/permission failures use 401/403, and unexpected
 infrastructure errors use the existing sanitized 500 response.
 
-The scoped [OpenAPI 3 contract](openapi/catalog.yaml) and
-[issue #99 verification matrix](semester-api-verification.md) record the API and test evidence.
+The scoped [OpenAPI 3 contract](../openapi/catalog.yaml) and
+[issue #99 verification matrix](../verification/semester-api-verification.md) record the API and test evidence.

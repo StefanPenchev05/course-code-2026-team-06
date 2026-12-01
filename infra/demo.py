@@ -175,7 +175,7 @@ def main(args):
         run(["go", "-C", "backend", "run", "./cmd/seed-demo", "--local-demo", "--sso-only"], environment)
         bind_demo_accounts(environment)
         run(COMPOSE + ["up", "-d", "--build", "--wait", "worker"], environment)
-        print("Demo ready. See docs/local-demo.md to start the API and frontend.")
+        print("Demo ready. See docs/guides/local-demo.md to start the API and frontend.")
 
 
 if __name__ == "__main__":

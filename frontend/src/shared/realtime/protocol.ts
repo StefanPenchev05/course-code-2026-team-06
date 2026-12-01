@@ -1,5 +1,5 @@
 /**
- * Version-1 realtime envelope (docs/realtime.md "Exact wire format").
+ * Version-1 realtime envelope (docs/modules/realtime.md "Exact wire format").
  * Messages only say THAT something changed; the app always refetches the
  * authoritative data over HTTP and never treats a message as data.
  */

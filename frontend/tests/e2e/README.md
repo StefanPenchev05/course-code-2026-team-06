@@ -7,7 +7,7 @@ PostgreSQL and Redis. Nothing is mocked, so a passing run is real frontend-to-ba
 ## What you need
 
 - The backend's tools: Go, PostgreSQL with `psql`, Redis and the `migrate` CLI
-  (see the root `README.md` and `docs/identity.md`).
+  (see the root `README.md` and `docs/modules/identity.md`).
 - Playwright's browser, once per machine: `npx playwright install chromium`.
 - A **disposable** database. Each run adds a test faculty, program, subject, semester,
   coordinator, students, tutors, free times and a session request to it, and they stay there afterwards.

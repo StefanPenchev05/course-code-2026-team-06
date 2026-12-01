@@ -3,7 +3,7 @@ import { errorMessage } from '../../shared/api/errors';
 import type { Purpose, SessionStatus } from './types';
 
 /**
- * Booking rules mirrored from the backend (docs/scheduling.md, domain/booking.go)
+ * Booking rules mirrored from the backend (docs/modules/scheduling.md, domain/booking.go)
  * only to offer valid choices. The server checks them again when booking.
  */
 
