@@ -275,16 +275,16 @@ historical designs; university SSO and U04 retention approvals remain separate.
 
 | Guarantee | Existing implementation | Verification evidence |
 |---|---|---|
-| Current home faculty and required reason | [Coordination use case](../backend/internal/coordination/application/suspension.go), [Identity account locks/writer](../backend/internal/identity/infrastructure/postgres/suspension.go), [HTTP guards](../backend/internal/coordination/interfaces/http/suspension.go) | Strict inputs, both cross-faculty directions, safe 404s, current-authority/program races and multi-role cases in the existing suspension suite |
-| Every future active session in either role | [Scheduling paging](../backend/internal/scheduling/application/suspension.go), [locked SQL selection](../backend/internal/scheduling/infrastructure/postgres/suspension.go) | 105-session scans; PostgreSQL one-microsecond-before/exact/after boundary; overdue REQUESTED rows; retained started and terminal sessions |
-| Both reservations released | [Session status trigger](../backend/migrations/000005_sessions.up.sql) | No residual block linked to any cancellation decision; existing participant rebooking test; no manual reservation deletion |
-| Account/session history and notices atomic | [Transaction owner](../backend/internal/coordination/infrastructure/postgres/suspension.go), [session event writer](../backend/internal/scheduling/infrastructure/postgres/booking.go), [decision FK](../backend/migrations/000014_suspension_administration.up.sql) | Actual account-history/account-notice failures; first/middle/final UPDATE failures; history/outbox failures on session 105; request cancellation and `pg_cancel_backend` at UPDATE 101 |
-| No participant strike | [Administrative transition](../backend/internal/scheduling/domain/suspension.go), [shared cancellation writer](../backend/internal/scheduling/application/policy_cancellation.go) | Zero-, one- and already-flagged-user evidence; less-than-24-hour and cross-semester cancellations leave violations/flags unchanged |
+| Current home faculty and required reason | [Coordination use case](../../backend/internal/coordination/application/suspension.go), [Identity account locks/writer](../../backend/internal/identity/infrastructure/postgres/suspension.go), [HTTP guards](../../backend/internal/coordination/interfaces/http/suspension.go) | Strict inputs, both cross-faculty directions, safe 404s, current-authority/program races and multi-role cases in the existing suspension suite |
+| Every future active session in either role | [Scheduling paging](../../backend/internal/scheduling/application/suspension.go), [locked SQL selection](../../backend/internal/scheduling/infrastructure/postgres/suspension.go) | 105-session scans; PostgreSQL one-microsecond-before/exact/after boundary; overdue REQUESTED rows; retained started and terminal sessions |
+| Both reservations released | [Session status trigger](../../backend/migrations/000005_sessions.up.sql) | No residual block linked to any cancellation decision; existing participant rebooking test; no manual reservation deletion |
+| Account/session history and notices atomic | [Transaction owner](../../backend/internal/coordination/infrastructure/postgres/suspension.go), [session event writer](../../backend/internal/scheduling/infrastructure/postgres/booking.go), [decision FK](../../backend/migrations/000014_suspension_administration.up.sql) | Actual account-history/account-notice failures; first/middle/final UPDATE failures; history/outbox failures on session 105; request cancellation and `pg_cancel_backend` at UPDATE 101 |
+| No participant strike | [Administrative transition](../../backend/internal/scheduling/domain/suspension.go), [shared cancellation writer](../../backend/internal/scheduling/application/policy_cancellation.go) | Zero-, one- and already-flagged-user evidence; less-than-24-hour and cross-semester cancellations leave violations/flags unchanged |
 | Booking/expiry serialization | Identity account locks, Scheduling row locks and conditional updates | Both winning orders forced by database barriers; one terminal history, no duplicate notices, no active future booking after suspension; existing acceptance/participant/policy/completion/duplicate-administration races retained |
 
-New scenarios live in [suspension_atomicity_test.go](../backend/tests/integration/suspension_atomicity_test.go)
-and [suspension_ordered_races_test.go](../backend/tests/integration/suspension_ordered_races_test.go).
-The existing [suspension_test.go](../backend/tests/integration/suspension_test.go)
+New scenarios live in [suspension_atomicity_test.go](../../backend/tests/integration/suspension_atomicity_test.go)
+and [suspension_ordered_races_test.go](../../backend/tests/integration/suspension_ordered_races_test.go).
+The existing [suspension_test.go](../../backend/tests/integration/suspension_test.go)
 registers them and now checks each participant's notice and deduplication key,
 all reservation releases and absence of eligible active sessions per decision.
 The new fixture uses a separate 2050 calendar, leaving earlier fixture assumptions
@@ -320,7 +320,7 @@ already loaded and `migrate` installed:
 migrate -path .\backend\migrations -database $env:DATABASE_URL up
 ```
 
-Tests do not migrate the developer database. See the [database contract](database/implementation.md#suspension-administration-transaction-contract)
+Tests do not migrate the developer database. See the [database contract](../database/implementation.md#suspension-administration-transaction-contract)
 for legacy compatibility and rollback guards. Existing historical coordinator
 foreign keys can prevent reassignment/removal after decisions; this issue preserves
 those references. Large transactions remain subject to the API deadline; no
@@ -570,7 +570,7 @@ migrate -path .\backend\migrations -database $env:DATABASE_URL up
 The integration runner applies migrations only to its disposable databases; it
 does not migrate the developer's database. Migration 13 rollback refuses to erase
 any recorded cancellation origin. Do not delete history or bypass that guard to
-force rollback. See the [database contract](database/implementation.md#policy-cancellation-transaction-contract)
+force rollback. See the [database contract](../database/implementation.md#policy-cancellation-transaction-contract)
 for compatibility and retention details. Existing [worker commands](workers.md)
 remain applicable; no SMTP or Compose configuration changes are required.
 
@@ -611,7 +611,7 @@ The application uses explicit transaction-bound Identity, Catalog, and Schedulin
 
 Migration `000011` adds `issue_status_history` to the existing `issue_reports` table's workflow. Each new API report has one creation event (`NULL` → `OPEN`), its authenticated actor, and the exact persisted creation timestamp. Foreign keys retain the parent report, a partial unique index prevents duplicate creation events, and triggers reject history updates, deletes, and truncation. No report edit/delete or audit mutation endpoint is exposed. Repeating POST creates a separate report with its own history; this endpoint does not promise request deduplication.
 
-Existing reports are retained without synthetic history. Migration 11 introduced a `NOT VALID` description bound. Migration 12 moves that validation to inserts and actual description changes, allowing resolution to retain legacy evidence that exceeds today's limit. See [migration and retention details](database/implementation.md#issue-creation-transaction-contract).
+Existing reports are retained without synthetic history. Migration 11 introduced a `NOT VALID` description bound. Migration 12 moves that validation to inserts and actual description changes, allowing resolution to retain legacy evidence that exceeds today's limit. See [migration and retention details](../database/implementation.md#issue-creation-transaction-contract).
 
 ## Coordinator issue inbox and resolution (FR17 / UC13, Issue #22)
 

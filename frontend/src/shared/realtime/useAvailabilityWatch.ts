@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { api } from '../api/client';
 import { useRealtime } from './context';
 
-/** Leases last ten minutes on the server; renew halfway (docs/realtime-delivery.md). */
+/** Leases last ten minutes on the server; renew halfway (docs/modules/realtime-delivery.md). */
 const RENEW_MS = 5 * 60 * 1000;
 /** The server allows at most 32 watched tutors per user. */
 export const MAX_WATCHED_TUTORS = 32;

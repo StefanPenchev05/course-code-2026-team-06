@@ -101,7 +101,7 @@ existing history from UPDATE/DELETE/TRUNCATE and validates new reasons without
 rewriting legacy rows. The account, all future session cancellations, histories and
 generic outbox notices share one PostgreSQL transaction. Public profiles and logs
 do not expose administrative reasons. Apply migration 14 before updated binaries;
-see [database migration ordering](database/implementation.md#suspension-administration-transaction-contract).
+see [database migration ordering](../database/implementation.md#suspension-administration-transaction-contract).
 
 ## Tests
 
@@ -124,7 +124,7 @@ remain #70; legacy password retirement remains #67.
 
 ## OIDC Stage 1: login initiation (Issue #65)
 
-The optional `GET /api/v1/auth/oidc/login` endpoint now initiates authentication against the [local Keycloak demo](sso-demo.md). **Stage 1 initiates the flow; [Stage 2 below](#oidc-stage-2-callback-and-verified-provider-identity) now handles the callback, exchange and ID-token verification.** Stage 3A adds the internal persistent binding described below; Stage 3B now integrates account resolution and application-session creation for prelinked accounts. Automatic account creation remains unsupported. Existing password routes, activation, verification, faculty checks and Redis application sessions remain unchanged. Synthetic Keycloak identity is never evidence of enrollment or a source of Tutti privileges.
+The optional `GET /api/v1/auth/oidc/login` endpoint now initiates authentication against the [local Keycloak demo](../guides/sso-demo.md). **Stage 1 initiates the flow; [Stage 2 below](#oidc-stage-2-callback-and-verified-provider-identity) now handles the callback, exchange and ID-token verification.** Stage 3A adds the internal persistent binding described below; Stage 3B now integrates account resolution and application-session creation for prelinked accounts. Automatic account creation remains unsupported. Existing password routes, activation, verification, faculty checks and Redis application sessions remain unchanged. Synthetic Keycloak identity is never evidence of enrollment or a source of Tutti privileges.
 
 Start the Keycloak provider as documented, load the existing API/database/Redis environment, then export the following into the **Go API shell**:
 
@@ -208,11 +208,11 @@ Identity session service. No account is implicitly created or linked.
 
 Mock-provider tests use test RSA signing keys and cover valid exchange/callback, client authentication/PKCE/redirect matching, missing/invalid responses, claim/signature/type/algorithm rejection, issuer/audience/authorized-party/nonce/time checks, key rotation, provider denial, transport failure/cancellation, strict parameter/cookie parsing, privacy and single-use concurrency. The service-backed suite combines actual Redis with HTTP initiation/callback and a signed mock provider; exactly one concurrent callback succeeds, creates a fresh Tutti session and revokes the prior browser session. Existing authentication and cancellation regressions remain in the suite.
 
-Use the Go and integration commands above. For local Keycloak, configure the exact callback/client secret, create only a synthetic user as in the [demo guide](sso-demo.md), start the API, then navigate to `/api/v1/auth/oidc/login` in the same browser. An explicitly prelinked eligible identity now receives a Tutti session; unknown identities get generic 401. See the repeatable real-browser test in Stage 3B. This is not real Uni.lu identity or academic verification.
+Use the Go and integration commands above. For local Keycloak, configure the exact callback/client secret, create only a synthetic user as in the [demo guide](../guides/sso-demo.md), start the API, then navigate to `/api/v1/auth/oidc/login` in the same browser. An explicitly prelinked eligible identity now receives a Tutti session; unknown identities get generic 401. See the repeatable real-browser test in Stage 3B. This is not real Uni.lu identity or academic verification.
 
 ## OIDC Stage 3A: persistent identity binding
 
-Migration [000016](../backend/migrations/000016_oidc_identities.up.sql) adds `oidc_identities` with UUID `id`, `user_id`, exact `issuer`, exact `subject` and server-generated `created_at`. Unique constraints enforce `(issuer, subject)` and one binding per user for the single-provider MVP. C collation makes comparison byte-exact and case-sensitive. A restrictive foreign key preserves account referential integrity without cascade deletion. Bounded, nonempty values are checked in SQL, with trusted issuer/UTF-8/control-character validation in the application. No token, password, assertion, email, name, role or academic claim is stored in this table.
+Migration [000016](../../backend/migrations/000016_oidc_identities.up.sql) adds `oidc_identities` with UUID `id`, `user_id`, exact `issuer`, exact `subject` and server-generated `created_at`. Unique constraints enforce `(issuer, subject)` and one binding per user for the single-provider MVP. C collation makes comparison byte-exact and case-sensitive. A restrictive foreign key preserves account referential integrity without cascade deletion. Bounded, nonempty values are checked in SQL, with trusted issuer/UTF-8/control-character validation in the application. No token, password, assertion, email, name, role or academic claim is stored in this table.
 
 `issuer + subject` is the stable identity key. Subject strings are opaque and retained unchanged. Names/emails can change, be recycled or be unverified; matching either to an account does not prove ownership. Neither this resolver nor provisioner accepts email, student number or Keycloak roles as linking inputs.
 
@@ -253,7 +253,7 @@ These capabilities do not need Redis, a session store or password service. Const
 
 ### Migration, reset and recovery
 
-Apply migration 16 before code begins using persistent bindings. It is additive and leaves all existing accounts, authorization rows and historical evidence unchanged. The [down migration](../backend/migrations/000016_oidc_identities.down.sql) drops only an **empty** mapping table and refuses to silently remove populated login associations. Production rollback/retirement of populated bindings requires an explicit reviewed plan, not forced deletion; migration privileges should remain separate from ordinary runtime access. On disposable databases, tests remove only their own synthetic mappings before testing rollback/reapply.
+Apply migration 16 before code begins using persistent bindings. It is additive and leaves all existing accounts, authorization rows and historical evidence unchanged. The [down migration](../../backend/migrations/000016_oidc_identities.down.sql) drops only an **empty** mapping table and refuses to silently remove populated login associations. Production rollback/retirement of populated bindings requires an explicit reviewed plan, not forced deletion; migration privileges should remain separate from ordinary runtime access. On disposable databases, tests remove only their own synthetic mappings before testing rollback/reapply.
 
 Resetting the demo Keycloak realm can generate new subjects/signing keys. The same issuer/name/email does not make a new subject the old user: it remains unlinked. A changed issuer similarly creates a different identity key. Preserve current bindings and require an approved, trusted reconciliation/recovery workflow; neither email-based relinking nor overwrite-on-conflict is provided here. Do not reset a shared IdP assuming Tutti accounts will reconnect automatically.
 
@@ -384,7 +384,7 @@ session revocation, local logout, pending/coordinator restrictions, cross-facult
 SSO session and rejection of unknown/suspended identities. It records no screenshots, traces, raw tokens or
 passwords. Disposable services, database, volume and network are cleaned afterward.
 The standard Go runner skips this opt-in test; run the explicit command above for
-actual Keycloak/browser evidence. See the [#65 handoff](oidc-authentication-verification.md) and [OpenAPI contract](openapi/identity-oidc.yaml)
+actual Keycloak/browser evidence. See the [#65 handoff](../verification/oidc-authentication-verification.md) and [OpenAPI contract](../openapi/identity-oidc.yaml)
 for the final commands, results, acceptance matrix and remaining integration work.
 
 ## SSO-only startup and trusted account provisioning

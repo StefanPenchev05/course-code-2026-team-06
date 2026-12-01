@@ -1,4 +1,4 @@
-/** Shapes from backend/internal/coordination (docs/coordination.md, "Attendance API" and "Reporting and adjudication"). */
+/** Shapes from backend/internal/coordination (docs/modules/coordination.md, "Attendance API" and "Reporting and adjudication"). */
 
 export type NoShowStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
 

@@ -14,7 +14,7 @@ function reviewPath(id: string): string {
   return `${COORDINATOR_PATH}/${encodeURIComponent(id)}`;
 }
 
-/** Tutor-application endpoints (docs/tutoring.md). The server checks every permission and the faculty scope. */
+/** Tutor-application endpoints (docs/modules/tutoring.md). The server checks every permission and the faculty scope. */
 export const applicationsApi = {
   /** Verified students only. 409 if another application is pending or the student already tutors the subject. */
   submit: (submission: ApplicationSubmission) => api.post<ApplicationCreated>('/tutor-applications', submission),

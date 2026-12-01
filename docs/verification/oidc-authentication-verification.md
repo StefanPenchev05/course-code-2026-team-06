@@ -57,7 +57,7 @@ or later suspension/role/faculty change therefore cannot grant stale access. A
 lost Redis acknowledgement can leave an unreturned session until expiry or revoke
 an older session without issuing a new cookie. The callback never reports success
 on storage failure, and its consumed state cannot be retried. See the fuller
-[lifecycle and trade-offs](identity.md#oidc-stage-3b-authenticated-tutti-sessions).
+[lifecycle and trade-offs](../modules/identity.md#oidc-stage-3b-authenticated-tutti-sessions).
 
 ## Changed-file inventory
 
@@ -72,7 +72,7 @@ All backend paths below are relative to `backend/`:
 | Composition/config tests | `internal/bootstrap/identity.go`, `oidc.go`, `oidc_test.go` |
 | Real-service regression tests | `tests/integration/oidc_callback_test.go`, `oidc_session_test.go`, `oidc_test.go` |
 | Real provider/browser harness | `tests/integration/oidc_keycloak_test.go`, `keycloak_browser.mjs`, `test_oidc_keycloak.py` |
-| Root/docs | `.env.example`, `README.md`, `docs/identity.md`, `docs/sso-demo.md`, `docs/openapi/identity-oidc.yaml`, this report |
+| Root/docs | `.env.example`, `README.md`, `docs/modules/identity.md`, `docs/guides/sso-demo.md`, `docs/openapi/identity-oidc.yaml`, this report |
 
 ## Final HTTP and trust contract
 
@@ -93,7 +93,7 @@ The default provider contract remains issuer
 `http://localhost:8180/realms/tutti-demo`, client `tutti-backend`, callback
 `http://localhost:8080/api/v1/auth/oidc/callback`, scopes `openid profile email`.
 Use the same local secret as Keycloak's `TUTTI_OIDC_CLIENT_SECRET` in Go's private
-`OIDC_CLIENT_SECRET`. Keep issuer validation enabled. The [scoped OpenAPI](openapi/identity-oidc.yaml)
+`OIDC_CLIENT_SECRET`. Keep issuer validation enabled. The [scoped OpenAPI](../openapi/identity-oidc.yaml)
 describes parameters, cookies, redirects, status codes and local logout.
 
 ## Commands and results (2026-11-26)
@@ -213,7 +213,7 @@ issue #65 was not closed by the implementing agent.
   multi-client SSO, real institutional approval and production readiness remain
   outside this task.
 
-Start with [Identity Stage 3B](identity.md#oidc-stage-3b-authenticated-tutti-sessions),
+Start with [Identity Stage 3B](../modules/identity.md#oidc-stage-3b-authenticated-tutti-sessions),
 `oidc_authentication.go`, the HTTP callback, Redis rotation/limiter, the existing
 binding reader/writer, and `test_oidc_keycloak.py`. No new schema deployment is
 needed beyond the existing migrations. The browser harness uses the existing

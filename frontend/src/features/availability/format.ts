@@ -5,7 +5,7 @@ export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 
 /**
  * "14:00:00" or "14:00" → "14:00". The API returns local times with seconds
- * ("14:00:00"), although docs/scheduling.md shows "14:00"; requests accept "HH:MM".
+ * ("14:00:00"), although docs/modules/scheduling.md shows "14:00"; requests accept "HH:MM".
  */
 export function hhmm(time: string): string {
   return time.slice(0, 5);

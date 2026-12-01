@@ -7,7 +7,7 @@ function path(id: string): string {
   return `/coordinator/issues/${encodeURIComponent(id)}`;
 }
 
-/** Faculty-scoped issue inbox (docs/coordination.md). Other faculties' reports answer 404. */
+/** Faculty-scoped issue inbox (docs/modules/coordination.md). Other faculties' reports answer 404. */
 export const issuesApi = {
   /** Oldest first. Only status, limit and offset are accepted as query keys. */
   inbox: (status: IssueStatus, offset: number, signal?: AbortSignal) =>

@@ -35,7 +35,7 @@ capacity limit, availability SLA or browser benchmark.
 
 ## Recorded run
 
-Command: the [PowerShell disposable runner](realtime-operations.md#exact-windows-powershell-commands)
+Command: the [PowerShell disposable runner](../modules/realtime-operations.md#exact-windows-powershell-commands)
 with `TUTTI_REALTIME_LOAD=1`, `-race -timeout 300s` and
 `-run '^TestRealtime(IndependentProcessesRecovery|NamespaceIsolation|200Users)$'`.
 All three tests passed; the load test took 39.94 seconds.

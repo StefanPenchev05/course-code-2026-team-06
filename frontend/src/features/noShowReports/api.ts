@@ -7,7 +7,7 @@ function path(id: string): string {
   return `/coordinator/attendance-reports/${encodeURIComponent(id)}`;
 }
 
-/** Participant reports and faculty-scoped coordinator review (docs/coordination.md). */
+/** Participant reports and faculty-scoped coordinator review (docs/modules/coordination.md). */
 export const noShowApi = {
   submit: (sessionId: string, description: string) =>
     api.post<{ data: NoShowReport }>(`/sessions/${encodeURIComponent(sessionId)}/no-show-reports`, { description }),

@@ -1,7 +1,7 @@
 import { parseEvent, RecentIds, type EventType, type RealtimeEvent } from './protocol';
 
 /**
- * The app's single connection to the authenticated `/ws` route (docs/realtime.md).
+ * The app's single connection to the authenticated `/ws` route (docs/modules/realtime.md).
  *
  * - One socket per client; `start()` twice never opens a second one.
  * - Never sends application messages (the server closes the socket if it gets one).

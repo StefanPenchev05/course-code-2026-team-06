@@ -1,7 +1,7 @@
 # Scheduling
 
 For verified calendar entry, exact half-open bounds, read-only dependency reports
-and next-semester tutor reconfirmation, see [trusted semester maintenance](semester-maintenance.md).
+and next-semester tutor reconfirmation, see [trusted semester maintenance](../guides/semester-maintenance.md).
 The operator CLI creates calendar rows only. It cannot edit bounds, regenerate
 availability, carry over schedules, cancel sessions or change stored semester attribution.
 
@@ -9,7 +9,7 @@ availability, carry over schedules, cancel sessions or change stored semester at
 
 Tutoring availability belongs to the tutor's account and can serve any of their approved subject offerings. A **rule** defines one recurring local weekday and clock interval for a semester. A **slot** is a concrete published time window, either generated from a rule or entered as a one-off. An **exception** records a skipped local date for one rule. A **reservation** is the time held by a requested or accepted session. Published windows can include reserved time.
 
-The [Scheduling module](../backend/internal/scheduling) puts recurrence and reconciliation in its domain, authorization and transaction workflows in its application service, and persistence in its PostgreSQL adapter. Bootstrap uses the existing connection pool, router, and Identity session and origin checks. Scheduling uses Tutoring's availability access interface and a transaction-bound Identity student lock to recheck tutor permissions before each write.
+The [Scheduling module](../../backend/internal/scheduling) puts recurrence and reconciliation in its domain, authorization and transaction workflows in its application service, and persistence in its PostgreSQL adapter. Bootstrap uses the existing connection pool, router, and Identity session and origin checks. Scheduling uses Tutoring's availability access interface and a transaction-bound Identity student lock to recheck tutor permissions before each write.
 
 ## Recurrence and time zones
 

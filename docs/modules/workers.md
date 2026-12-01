@@ -2,11 +2,11 @@
 
 The API writes notification records to PostgreSQL as part of business transactions. The separate `tutti-worker` process runs one expiration loop and one email loop. Both start immediately, process bounded batches, and wait between iterations. Worker instances coordinate through PostgreSQL. Redis is only needed by the API, and the API can queue notifications while SMTP or the worker is unavailable.
 
-This is the delivery side of [FR7 and NFR9](Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md): university-email notifications with durable pending/sent/failed state and sent timestamps. Session/application producers keep the transactional status history required by NFR12. The delivery worker does not rewrite that business history.
+This is the delivery side of [FR7 and NFR9](../Deliverable_1/1.3-1.4_user-story_mapping--requirement_analysis.md): university-email notifications with durable pending/sent/failed state and sent timestamps. Session/application producers keep the transactional status history required by NFR12. The delivery worker does not rewrite that business history.
 
 ## Start and stop
 
-Use [the database setup commands](database/implementation.md) to start PostgreSQL and apply all migrations before starting a worker. Copy `.env.example` to `.env` if needed. Set `SMTP_HOST`, `SMTP_FROM`, and the provider's port, TLS mode, and credentials. Use a test recipient and a local mail sink for local trials so test records do not go to real users.
+Use [the database setup commands](../database/implementation.md) to start PostgreSQL and apply all migrations before starting a worker. Copy `.env.example` to `.env` if needed. Set `SMTP_HOST`, `SMTP_FROM`, and the provider's port, TLS mode, and credentials. Use a test recipient and a local mail sink for local trials so test records do not go to real users.
 
 An unconfigured worker exiting with an `SMTP_HOST` error is expected. PostgreSQL and Redis can remain healthy and the API can continue queueing mail. The `workers` Compose profile is the explicit enablement switch; the API does not start a second delivery loop. No university credentials are needed for the local tests below.
 
@@ -142,7 +142,7 @@ Recovery is at least once within the retry budget. If SMTP accepts the message a
 | After SMTP failure, before retry persistence | The existing lease expires; another attempt can recover it. |
 | Final abandoned attempt | The next exhaustion sweep records `FAILED` with `lease_expired`. |
 
-Failed rows remain in PostgreSQL. There is no automatic terminal requeue or cleanup. The proposed one-year content retention needs the university DPO review described in [database retention](database/implementation.md#implementation-choices-and-retention). A failure after an ambiguous last attempt does not prove the recipient received nothing.
+Failed rows remain in PostgreSQL. There is no automatic terminal requeue or cleanup. The proposed one-year content retention needs the university DPO review described in [database retention](../database/implementation.md#implementation-choices-and-retention). A failure after an ambiguous last attempt does not prove the recipient received nothing.
 
 Coordinator activation is a distinct direct send from trusted provisioning. The SMTP transport implements Identity's activation mail interface so provisioning can reuse it. Raw activation tokens never enter the notification outbox. See [Identity activation](identity.md#authorization-and-activation).
 
@@ -150,7 +150,7 @@ Coordinator activation is a distinct direct send from trusted provisioning. The 
 
 Check worker JSON logs for per-message `notification_id`, `attempt`, `state`, `failure_category`, `retry_after`, `lease_until` (UTC), and `duration_ms`, plus batch totals. Docker's container identity identifies the worker instance. `sent` is logged only after database acknowledgment; `finalize_error` and `claim_lost` indicate delivery ambiguity. Logs omit message bodies, addresses, SMTP replies, claim tokens, credentials, and activation tokens. `retry_after` is the requested delay; query PostgreSQL for the authoritative next timestamp. No public diagnostics endpoint or new monitoring service is added.
 
-Use the read-only [operator query](../backend/ops/notifications.sql) through a restricted database session. It reports pending, due, leased, delayed retries, expired leases, terminal failures, oldest pending age, latest successful acknowledgment and failure categories. For this local Compose instance:
+Use the read-only [operator query](../../backend/ops/notifications.sql) through a restricted database session. It reports pending, due, leased, delayed retries, expired leases, terminal failures, oldest pending age, latest successful acknowledgment and failure categories. For this local Compose instance:
 
 ```powershell
 Get-Content -Raw backend/ops/notifications.sql | docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -227,7 +227,7 @@ The disposable demo Compose setup runs the worker alongside Mailpit. The worker
 uses the existing plaintext testing transport over the Mailpit container’s
 loopback, and only Mailpit’s web UI is published to the host. The base
 `workers` profile continues to use the configured external SMTP credentials
-and TLS settings. [Demo startup and smoke test](local-demo.md)
+and TLS settings. [Demo startup and smoke test](../guides/local-demo.md)
 [Mailpit health endpoints](https://mailpit.axllent.org/docs/integration/healthcheck/)
 
 When running the worker on a host, set `WORKER_MONITOR_ADDR=127.0.0.1:9092`

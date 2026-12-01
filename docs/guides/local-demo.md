@@ -81,7 +81,7 @@ python3 infra/demo.py setup
 - If a port is occupied, identify its listener before starting the demo. The generated configuration uses dedicated API, PostgreSQL and Redis ports. Keep Vite’s public origin at `localhost:5173` and the provider at `localhost:8180`.
 - If credentials were changed, reuse the generated secrets that match the existing PostgreSQL and Keycloak volumes. See the reset command for a fresh realm and database.
 - If login fails, verify the API and frontend terminals both loaded `.env.demo` and Keycloak is healthy. An existing realm from before the frontend callback was added may need a disposable reset. Tutti and Keycloak hold separate browser sessions, so use a fresh profile to switch roles.
-- If Mailpit stays empty, check the worker logs and the outbox counters. The demo SMTP transport connects over the shared worker/Mailpit loopback. [Worker guide](workers.md)
+- If Mailpit stays empty, check the worker logs and the outbox counters. The demo SMTP transport connects over the shared worker/Mailpit loopback. [Worker guide](../modules/workers.md)
 
 ```sh
 docker compose -p tutti-demo --env-file .env.demo -f compose.yaml -f compose.sso.yaml -f compose.demo.yaml --profile workers ps

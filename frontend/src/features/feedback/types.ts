@@ -1,6 +1,6 @@
 import type { SessionMode } from '../../shared/utils/datetime';
 
-/** Shapes from backend/internal/feedback (docs/feedback.md). Entries never name the student who wrote them. */
+/** Shapes from backend/internal/feedback (docs/modules/feedback.md). Entries never name the student who wrote them. */
 
 /** POST /sessions/{id}/feedback. An empty comment is left out. */
 export interface FeedbackInput {

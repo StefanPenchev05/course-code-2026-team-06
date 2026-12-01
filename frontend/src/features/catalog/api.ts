@@ -2,7 +2,7 @@ import { api, type Page } from '../../shared/api/client';
 import type { DataList, Faculty, Program, Subject } from './types';
 
 // The /public/... endpoints work without logging in; they exist for the
-// registration form (docs/catalog.md). Logged-in screens use the others.
+// registration form (docs/modules/catalog.md). Logged-in screens use the others.
 export const catalogApi = {
   publicFaculties: (signal?: AbortSignal) =>
     api.get<DataList<Faculty>>('/public/faculties', { signal }).then((result) => result.data),

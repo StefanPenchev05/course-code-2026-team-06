@@ -9,7 +9,7 @@ React + TypeScript web client for the Tutti peer-tutoring platform (Team 6, Soft
 
 ## 1. Running it locally
 
-You need Node.js 20.19+ or 22.13+ (CI uses 24) and the backend running (see the root `README.md` and `docs/identity.md`).
+You need Node.js 20.19+ or 22.13+ (CI uses 24) and the backend running (see the root `README.md` and `docs/modules/identity.md`).
 
 ### Backend (once)
 
@@ -55,7 +55,7 @@ npm run test:a11y  # only the accessibility, mobile and keyboard journeys (#59)
 ### A test account
 
 For ready-to-use student, tutor, coordinator and pending-student accounts
-with simulated Keycloak and Mailpit, see [local demo accounts](../docs/local-demo.md).
+with simulated Keycloak and Mailpit, see [local demo accounts](../docs/guides/local-demo.md).
 
 In development builds you can also create a test account (release builds only offer the university
 sign-in; see section 10). Open http://localhost:5173/register and sign up with an address on a domain listed in
@@ -123,7 +123,7 @@ Suggested feature folders as the issues land: `features/tutoring`, `features/sch
   Detail pages refetch in the background and only replace the data, so forms and typed text stay; a
   403/404 (`noLongerVisible(error)`) drops the record instead of keeping private data on screen.
 - Never open your own `WebSocket`, never send messages on it, and never show event fields as data.
-  The contract is in `docs/realtime.md` and `docs/realtime-delivery.md`.
+  The contract is in `docs/modules/realtime.md` and `docs/modules/realtime-delivery.md`.
 - `<html data-live="…">` mirrors the connection state (`open`, `reconnecting`, …). Only the browser
   journeys use it (#94), to wait until a page is listening; don't style or script against it.
 - In development Vite forwards `/ws` to the API (see `vite.config.ts`); the API checks the Origin
@@ -257,18 +257,18 @@ doesn't change it; Stefan owns CI, so agree changes to it with him.
 | Safe return after login, no open redirects | The API always lands on `OIDC_POST_LOGIN_PATH` (`/`). The page the user wanted is kept for this tab only (sessionStorage, 10 minutes, an app path checked by `safePath()`, never a token). It is opened once, replacing the landing page in the history. | `features/auth/sso.ts`, `features/auth/redirect.ts`, `app/guards.tsx` |
 | Pending, rejected, suspended and SSO-unavailable states | Before leaving, the page asks the API whether sign-in can start (redirects aren't followed). 404 means "switched off here", 429 "too many attempts" and 503 or a network failure "not possible right now"; focus moves to the message. Coming back without a session shows "didn't finish" with the likely reasons (account not connected, or suspended). Pending and rejected students see their status on the home page (#28). A suspension found during use shows "This account can't be used right now". | `pages/LoginPage.tsx`, `pages/HomePage.tsx`, `features/auth/AuthProvider.tsx` |
 | Coordinator onboarding | The login page explains that coordinator tools come from Tutti's faculty records, not from the university account, and who to ask if they're missing. Accounts are only connected through the backend's trusted setup; there is no linking screen (#66). | `pages/LoginPage.tsx` |
-| Logout destroys the Tutti session; explain university single logout | `POST /auth/logout` revokes the Tutti session. The login page then says the university account is **not** signed out. The API doesn't call the provider's logout, so no single logout happens (docs/identity.md, Stage 3B), and the page advises closing the browser on shared computers. | `features/auth/AuthProvider.tsx`, `pages/LoginPage.tsx` |
+| Logout destroys the Tutti session; explain university single logout | `POST /auth/logout` revokes the Tutti session. The login page then says the university account is **not** signed out. The API doesn't call the provider's logout, so no single logout happens (docs/modules/identity.md, Stage 3B), and the page advises closing the browser on shared computers. | `features/auth/AuthProvider.tsx`, `pages/LoginPage.tsx` |
 | Mobile, keyboard, browser history, route and accessibility tests | The button is a real `<button>` (keyboard, 44px, full width). Back from the university page resets the page (back/forward cache) and re-checks the session. Back after logout doesn't reopen protected pages. `/login` is in the axe check at 1280 and 375px, and the keyboard journey tabs past the button. | `pages/LoginPage.test.tsx`, `features/auth/sso.test.ts`, `features/auth/redirect.test.ts`, `tests/e2e/sso.spec.ts`, `tests/e2e/accessibility.spec.ts`, `tests/e2e/keyboard.spec.ts` |
 
 **Development test accounts.** `npm run dev` still shows a "Development test accounts" form under the
-button. The demo without Keycloak (`docs/local-demo.md`) and every Playwright journey log in this way.
+button. The demo without Keycloak (`docs/guides/local-demo.md`) and every Playwright journey log in this way.
 To see exactly what a release build shows, start Vite with `VITE_DEV_PASSWORD_LOGIN=false npm run dev`.
 To check that a release bundle contains no password form, run
 `npm run build && grep -l "current-password" dist/assets/*.js`, which should print nothing.
 
-**Try the real sign-in locally** (synthetic Keycloak, docs/sso-demo.md):
+**Try the real sign-in locally** (synthetic Keycloak, docs/guides/sso-demo.md):
 
-1. Start Keycloak as in `docs/sso-demo.md`. In its admin console (realm `tutti-demo` → Clients →
+1. Start Keycloak as in `docs/guides/sso-demo.md`. In its admin console (realm `tutti-demo` → Clients →
    `tutti-backend`), add `http://localhost:5173/api/v1/auth/oidc/callback` to *Valid redirect URIs*
    and `http://localhost:5173` to *Web origins*. The committed realm only allows port 8080, but in
    development the browser reaches the API through Vite on 5173.
@@ -291,10 +291,10 @@ To check that a release bundle contains no password form, run
   automatically, with no frontend change. Until then, users see the API's error text and must come
   back to Tutti themselves.
 - **Checking whether sign-in can start** creates one extra short-lived attempt on the API and counts
-  towards its limit of 10 attempts per minute per network address (docs/identity.md, "Initiation
+  towards its limit of 10 attempts per minute per network address (docs/modules/identity.md, "Initiation
   resource limits").
 - **Verified locally (29 November 2026):** `tests/demo-smoke.mjs` signed in four connected demo accounts
-  through this page against Keycloak (see `docs/deliverable-2-readiness.md`). `tests/e2e/sso.spec.ts`
+  through this page against Keycloak (see `docs/Deliverable_2/deliverable-2-readiness.md`). `tests/e2e/sso.spec.ts`
   passes against the running API with university sign-in switched off; its issuer redirect check runs
   only when `E2E_OIDC_ISSUER` is set. Uni.lu approval of the provider is still pending (#46/#70), so
   this is the synthetic demo provider only.
@@ -344,4 +344,4 @@ and "Continuous integration"). The only app change is the `data-live` attribute 
 wait for an open connection instead of sleeping.
 
 **Verified:** the journeys pass against the real backend, locally (34 journeys on 29 November 2026,
-see `docs/deliverable-2-readiness.md`) and in hosted CI on `efdf5e8`.
+see `docs/Deliverable_2/deliverable-2-readiness.md`) and in hosted CI on `efdf5e8`.

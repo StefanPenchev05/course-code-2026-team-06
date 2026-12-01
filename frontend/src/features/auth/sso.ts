@@ -3,7 +3,7 @@ import { safePath } from './redirect';
 
 /**
  * Sign-in with the University of Luxembourg account (#68), through the Go API's
- * OIDC flow (docs/identity.md, "OIDC Stage 3B").
+ * OIDC flow (docs/modules/identity.md, "OIDC Stage 3B").
  *
  * - The browser only ever goes to this fixed Tutti address. The API builds the
  *   provider URL (state, nonce, PKCE); React never builds it and never passes

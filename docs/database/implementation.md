@@ -1,13 +1,13 @@
 # Tutti PostgreSQL setup
 
 For operator-only calendar creation and read-only Scheduling/Coordination dependency
-reports, see [semester maintenance](../semester-maintenance.md). Issue #50 adds no
+reports, see [semester maintenance](../guides/semester-maintenance.md). Issue #50 adds no
 migration. Creation serializes duplicate checks and INSERT with a short calendar-table
 lock; previews use repeatable-read, read-only transactions. Existing semester rows,
 foreign keys, reservation triggers and history are preserved. The guide includes
 Windows PowerShell commands and disposable Docker verification.
 
-> **Authentication requirement supersession:** Uni.lu-only institutional SSO is the approved target (FR1/FR23 Must; [D01](../requirements-decisions.md)). Local password registration/login, Argon2id and password-based coordinator activation described here are the current legacy implementation/design, not approved release authentication. Migration remains #46 and #65–#70; protocol and routes await university confirmation. Enrollment verification remains separate and required. This documentation task changes no endpoints or schema.
+> **Authentication requirement supersession:** Uni.lu-only institutional SSO is the approved target (FR1/FR23 Must; [D01](../requirements/requirements-decisions.md)). Local password registration/login, Argon2id and password-based coordinator activation described here are the current legacy implementation/design, not approved release authentication. Migration remains #46 and #65–#70; protocol and routes await university confirmation. Enrollment verification remains separate and required. This documentation task changes no endpoints or schema.
 
 
 The first eight paired [migrations](../../backend/migrations/) create all 31 tables in the [approved v0.3 design](tutti-schema-v0.3.md). Migration 11 adds issue history; migrations 12–14 support issue resolution, cancellation-origin audit and suspension administration without adding tables. Migration 15 adds offering-withdrawal evidence, bringing the total to 33, and protects account/disciplinary audit records. Migration 16 adds persistent exact issuer/subject-to-user bindings, bringing the total to 34. Where v0.3 leaves columns unspecified, the migrations use the [v0.2 DBML](tutti-schema-v0.2.dbml) as a baseline. The migration database should be dedicated to Tutti. The first migration installs `btree_gist` and its rollback removes it.
@@ -16,10 +16,10 @@ Migration 15 leaves legacy actor/faculty/cause metadata unknown, guards permanen
 evidence against UPDATE/DELETE/TRUNCATE, and freezes original submissions/final
 decisions. Apply it before the new writers and drain older writers during rollout.
 Its down script refuses to remove new evidence; it is not a retention mechanism.
-See [audit preservation](../audit-history.md) for the complete guarantees, category
+See [audit preservation](../modules/audit-history.md) for the complete guarantees, category
 retention inventory, restricted-role tests and Windows verification commands.
 
-Issue #48's [flag review reader](../coordination.md#home-faculty-flagged-user-review-fr18--uc12--uc16--nfr2-issue-48)
+Issue #48's [flag review reader](../modules/coordination.md#home-faculty-flagged-user-review-fr18--uc12--uc16--nfr2-issue-48)
 needs no new migration. It scopes `user_semester_flags` by stored `faculty_id`,
 pages by `flagged_at DESC,id DESC`, then counts `user_violations` only for selected
 user/semester pairs. Existing faculty/time and user/semester indexes support these
@@ -106,7 +106,7 @@ session update/history/two-recipient outbox write shares the account transaction
 timeouts and failures roll back all pages. No disciplinary writes occur.
 
 Issue #49 independently rechecks this existing contract without a new migration.
-Its [source/test evidence matrix](../coordination.md#independent-atomicity-verification-issue-49)
+Its [source/test evidence matrix](../modules/coordination.md#independent-atomicity-verification-issue-49)
 covers 105-session failure positions, rollback after 100 completed updates,
 database and request cancellation, exact PostgreSQL time boundaries and both
 forced booking/expiry serialization orders. The tests strengthen assertions for
@@ -146,7 +146,7 @@ new column/checks/guards and enum values, preserving account/history rows. Stop
 updated writers and restore compatible binaries before any intentional rollback;
 removing the migration also removes its new append-only protection. Older down
 migrations can be destructive and belong only in disposable tests. See
-[PowerShell commands](../coordination.md#locking-and-verification); tests never
+[PowerShell commands](../modules/coordination.md#locking-and-verification); tests never
 apply this migration to the developer's regular database.
 
 ## Policy cancellation transaction contract
@@ -185,11 +185,11 @@ has been recorded, including participant origins. With no such records, rollback
 drops only the new column/check and preserves prior history. Stop updated writers
 and restore compatible binaries before an intentional rollback. Never delete
 history to bypass the retention guard. Migration testing does not alter the
-developer's database; exact PowerShell commands are in [Coordination](../coordination.md#windows-verification-and-migration-order).
+developer's database; exact PowerShell commands are in [Coordination](../modules/coordination.md#windows-verification-and-migration-order).
 
 ## Issue creation transaction contract
 
-The [Coordination issue service](../coordination.md#general-issue-reporting-fr10--uc06) implements FR10 / UC06 creation. The same transaction locks and rechecks the reporter's current Identity state and program, obtains the current Catalog faculty for an unlinked report or the authorized Scheduling participant session for a linked report, and inserts `issue_reports` plus `issue_status_history`. Linked issues use the session's immutable tutor faculty, enforced again by the existing `(session_id, faculty_id)` foreign key. The existing `(faculty_id, status, created_at)` index supports future scoped inbox queries.
+The [Coordination issue service](../modules/coordination.md#general-issue-reporting-fr10--uc06) implements FR10 / UC06 creation. The same transaction locks and rechecks the reporter's current Identity state and program, obtains the current Catalog faculty for an unlinked report or the authorized Scheduling participant session for a linked report, and inserts `issue_reports` plus `issue_status_history`. Linked issues use the session's immutable tutor faculty, enforced again by the existing `(session_id, faculty_id)` foreign key. The existing `(faculty_id, status, created_at)` index supports future scoped inbox queries.
 
 New reports begin `OPEN` and write a `NULL` → `OPEN` history event with actor kind `USER`, the reporter ID, and the report's database-generated creation timestamp. PostgreSQL enforces history references, actor metadata, actual status changes, and at most one creation event per report. Triggers reject history UPDATE, DELETE, and TRUNCATE. The parent FK does not cascade; historical reports cannot be deleted while their history remains. The application is responsible for authenticating the actor, deriving faculty/participation, and inserting both rows atomically; raw administrative SQL is not an authenticated workflow.
 
@@ -222,13 +222,13 @@ the underlying ratings rather than averages of tutor averages. Profile queries u
 `EXISTS` for offering eligibility. Tutor lists batch statistics for at most 101 IDs
 (the requested page plus a lookahead). Schedule queries require an interval of at
 most 31 days and bounded pagination. Existing indexes suffice; no migration or
-persisted counter is introduced. See [API and population definitions](../coordination.md).
+persisted counter is introduced. See [API and population definitions](../modules/coordination.md).
 
 ## Booking transaction contract
 
 The session write creates exactly two participant blocks for `REQUESTED` and `ACCEPTED` through a database trigger. Any conflict aborts the session write and both block writes. A transition out of these states deletes both blocks in the same transaction. A separate guard prevents direct changes that would remove or alter an active reservation. The GiST exclusion alone guarantees that existing blocks never overlap for the same user. The triggers guarantee that an active session has both matching blocks. Both concrete availability and reservations use half-open intervals `[start, end)`.
 
-The [Go booking service](../scheduling.md#stage-2-session-booking) commits the session, audit history, and queued email records together. PostgreSQL manages participant blocks through triggers. Go locks each session before responding and checks its deadline using trusted server time. The database independently checks the expiry formula against the stored request and start timestamps. The API translates exclusion failures (`23P01`) to booking conflicts.
+The [Go booking service](../modules/scheduling.md#stage-2-session-booking) commits the session, audit history, and queued email records together. PostgreSQL manages participant blocks through triggers. Go locks each session before responding and checks its deadline using trusted server time. The database independently checks the expiry formula against the stored request and start timestamps. The API translates exclusion failures (`23P01`) to booking conflicts.
 
 Each new session needs a source slot and must fit its mode and interval and the chosen semester. PostgreSQL prevents deletion of that slot while a session is active. Deleting a slot later clears the reference from historical sessions and preserves their scheduled details. To change a concrete window's time or mode, replace the occurrence. When deleting only one generated occurrence, write its exception in the same transaction so generation does not recreate it.
 
@@ -251,11 +251,11 @@ The schema records the time anchors for retention. Rejected verifications and de
 
 ## Persistent OIDC identity bindings (Stage 3A)
 
-Migration [16](../../backend/migrations/000016_oidc_identities.up.sql) adds a separate identity-to-account mapping without changing existing users or roles. Its [rollback](../../backend/migrations/000016_oidc_identities.down.sql) refuses to remove populated mappings. The [Identity contract](../identity.md#oidc-stage-3a-persistent-identity-binding) defines the trusted provisioning/resolution boundary, exact matching, concurrency and reset behavior. Apply 16 before using those capabilities; Stage 2 callbacks and legacy authentication do not query this table yet. The schema runner validates all 34 tables and migration 16 constraints, preservation and guarded rollback/reapply with disposable data. No production migration was executed by the implementation task.
+Migration [16](../../backend/migrations/000016_oidc_identities.up.sql) adds a separate identity-to-account mapping without changing existing users or roles. Its [rollback](../../backend/migrations/000016_oidc_identities.down.sql) refuses to remove populated mappings. The [Identity contract](../modules/identity.md#oidc-stage-3a-persistent-identity-binding) defines the trusted provisioning/resolution boundary, exact matching, concurrency and reset behavior. Apply 16 before using those capabilities; Stage 2 callbacks and legacy authentication do not query this table yet. The schema runner validates all 34 tables and migration 16 constraints, preservation and guarded rollback/reapply with disposable data. No production migration was executed by the implementation task.
 
 ## Migration 17: transactional scheduling invalidations
 
-`000017_realtime_outbox` adds the dedicated `realtime_events` table (35 application tables total), immutable stable payloads, per-transaction coalescing and scheduling/reservation capture triggers. It adds no historical backfill and changes no business constraints, email rows or audit records. Apply before updated API startup. Dispatch uses expiring ownership-token claims with SKIP LOCKED; Redis publication occurs after commit. Down refuses pending events; stop writers and drain publication before rollback. See [delivery architecture and verification](../realtime-delivery.md).
+`000017_realtime_outbox` adds the dedicated `realtime_events` table (35 application tables total), immutable stable payloads, per-transaction coalescing and scheduling/reservation capture triggers. It adds no historical backfill and changes no business constraints, email rows or audit records. Apply before updated API startup. Dispatch uses expiring ownership-token claims with SKIP LOCKED; Redis publication occurs after commit. Down refuses pending events; stop writers and drain publication before rollback. See [delivery architecture and verification](../modules/realtime-delivery.md).
 
 ## Migration 18: domain invalidations (#88)
 
@@ -268,4 +268,4 @@ outbox, refuses pending domain events, removes only dispatched domain invalidati
 and its capture triggers, and restores migration 17 compatibility. It preserves
 business, audit, email and scheduling event rows. Stop writers/dispatchers and
 drain before downgrade; do not bypass the pending-work guard. See [delivery
-coverage and verification](../realtime-delivery.md).
+coverage and verification](../modules/realtime-delivery.md).

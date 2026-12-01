@@ -9,7 +9,7 @@ function sessionPath(sessionId: string): string {
   return `/sessions/${encodeURIComponent(sessionId)}/feedback`;
 }
 
-/** Feedback endpoints (docs/feedback.md). The server checks every permission. */
+/** Feedback endpoints (docs/modules/feedback.md). The server checks every permission. */
 export const feedbackApi = {
   /** The session's student, once, and only while the session is COMPLETED. 409 if already rated. */
   submit: (sessionId: string, input: FeedbackInput) =>

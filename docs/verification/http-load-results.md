@@ -36,4 +36,4 @@ The test covers short bursts on a small synthetic catalog and one host. A
 deployment assessment still needs representative catalog sizes, native
 production infrastructure, authentication traffic, WAN latency and a longer
 load profile to characterize the database pool and worker capacity.
-[Workload source](../backend/tests/integration/http_load_test.go)
+[Workload source](../../backend/tests/integration/http_load_test.go)

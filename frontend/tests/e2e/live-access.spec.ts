@@ -5,7 +5,7 @@ import { cuttableGateway, openAs, userIdOf, waitUntilLive } from './live';
 
 // Issue #94: what an open browser does when the session behind it ends elsewhere, against the
 // REAL Go API, Redis and /ws gateway. The gateway re-checks quiet sockets every 15 seconds
-// (docs/realtime.md), so these journeys allow up to 45 seconds, without any fixed sleep.
+// (docs/modules/realtime.md), so these journeys allow up to 45 seconds, without any fixed sleep.
 
 test.use({ locale: 'en-US', timezoneId: 'Europe/Luxembourg' });
 

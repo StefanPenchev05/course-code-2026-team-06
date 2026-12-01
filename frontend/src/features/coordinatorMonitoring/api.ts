@@ -14,7 +14,7 @@ export interface TutorFilter {
   subjectId?: string;
 }
 
-/** Coordinator monitoring and policy cancellation (docs/coordination.md). The server checks the faculty scope. */
+/** Coordinator monitoring and policy cancellation (docs/modules/coordination.md). The server checks the faculty scope. */
 export const monitoringApi = {
   /** Faculty-wide tutor counts and activity totals. */
   statistics: (signal?: AbortSignal) =>
