@@ -1,29 +1,35 @@
 import { ApiError } from '../../shared/api/client';
 import { errorMessage } from '../../shared/api/errors';
+import type { BookingPolicy } from '../../shared/policy';
 import type { Purpose, SessionStatus } from './types';
 
 /**
- * Booking rules mirrored from the backend (docs/modules/scheduling.md, domain/booking.go)
- * only to offer valid choices. The server checks them again when booking.
+ * Booking choices. The numbers (lengths, notice, late cancellation) come from
+ * the server's policy (D19, GET /public/policy) and are used only to offer
+ * valid choices. The server checks them again when booking.
  */
 
-export const PURPOSES: { value: Purpose; label: string; minutes: number[] }[] = [
-  { value: 'INTRODUCTION', label: 'Introduction (get to know the tutor)', minutes: [30] },
-  { value: 'HOMEWORK', label: 'Homework help', minutes: [60, 90, 120] },
-  { value: 'EXAM_PREPARATION', label: 'Exam preparation', minutes: [60, 90, 120] },
-  { value: 'COURSE_REVIEW', label: 'Course review', minutes: [60, 90, 120] },
-  { value: 'OTHER', label: 'Something else', minutes: [60, 90, 120] },
+export const PURPOSES: { value: Purpose; label: string }[] = [
+  { value: 'INTRODUCTION', label: 'Introduction (get to know the tutor)' },
+  { value: 'HOMEWORK', label: 'Homework help' },
+  { value: 'EXAM_PREPARATION', label: 'Exam preparation' },
+  { value: 'COURSE_REVIEW', label: 'Course review' },
+  { value: 'OTHER', label: 'Something else' },
 ];
+
+/** The allowed lengths in minutes: an introduction has its own, every other purpose shares the rest (FR4). */
+export function purposeMinutes(purpose: Purpose, booking: BookingPolicy): number[] {
+  return purpose === 'INTRODUCTION' ? booking.introduction_minutes : booking.session_minutes;
+}
 
 export const PURPOSE_LABEL: Record<Purpose, string> = Object.fromEntries(PURPOSES.map((p) => [p.value, p.label.split(' (')[0]])) as Record<
   Purpose,
   string
 >;
 
-export const MIN_NOTICE_MS = 3 * 60 * 60 * 1000;
-export const LATE_CANCELLATION_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 const STEP_MS = 30 * 60 * 1000;
-/** A little margin so a start time offered now still has 3 hours' notice when the request arrives. */
+/** A little margin so a start time offered now still has the minimum notice when the request arrives. */
 const NOTICE_MARGIN_MS = 5 * 60 * 1000;
 export const DESCRIPTION_MAX_BYTES = 4000;
 export const REASON_MAX_BYTES = 2000;
@@ -48,20 +54,27 @@ export function hasEnded(endsAt: string, now = new Date()): boolean {
 
 /**
  * Start times (every 30 minutes, on the hour and half hour) inside a free
- * interval where a session of `minutes` fits and that start at least 3 hours from now.
+ * interval where a session of `minutes` fits and that start at least the
+ * policy's minimum notice from now (FR6).
  */
-export function startOptions(window: { starts_at: string; ends_at: string }, minutes: number, now = new Date()): Date[] {
+export function startOptions(
+  window: { starts_at: string; ends_at: string },
+  minutes: number,
+  booking: Pick<BookingPolicy, 'min_notice_hours'>,
+  now = new Date(),
+): Date[] {
   const from = new Date(window.starts_at).getTime();
   const to = new Date(window.ends_at).getTime();
-  const earliest = now.getTime() + MIN_NOTICE_MS + NOTICE_MARGIN_MS;
+  const earliest = now.getTime() + booking.min_notice_hours * HOUR_MS + NOTICE_MARGIN_MS;
   const first = Math.ceil(Math.max(from, earliest) / STEP_MS) * STEP_MS;
   const options: Date[] = [];
   for (let start = first; start + minutes * 60 * 1000 <= to; start += STEP_MS) options.push(new Date(start));
   return options;
 }
 
-export function isLateCancellation(startsAt: string, now = new Date()): boolean {
-  return new Date(startsAt).getTime() - now.getTime() < LATE_CANCELLATION_MS;
+/** Cancelling closer to the start than the policy's limit is late (FR8); exactly the limit is not. */
+export function isLateCancellation(startsAt: string, booking: Pick<BookingPolicy, 'late_cancellation_hours'>, now = new Date()): boolean {
+  return new Date(startsAt).getTime() - now.getTime() < booking.late_cancellation_hours * HOUR_MS;
 }
 
 /**
@@ -90,7 +103,9 @@ export function bookingError(error: unknown): string {
   }
   if (error instanceof ApiError && error.status === 422) {
     const message = error.message;
-    if (/three hours/i.test(message)) return 'Sessions must be booked at least 3 hours in advance. Choose a later time.';
+    // "booking requires at least 3 hours of notice": the server names its own number.
+    const notice = /at least (.+?) of notice/i.exec(message);
+    if (notice) return `Sessions must be booked at least ${notice[1]} in advance. Choose a later time.`;
     if (/fit the window/i.test(message)) return 'That time is no longer free or doesn’t fit the tutor’s free time. Choose another time.';
     if (/both programs/i.test(message)) return 'This subject isn’t part of both your program and the tutor’s, so it can’t be booked.';
     if (/no longer approved/i.test(message)) return 'The tutor no longer teaches this subject.';

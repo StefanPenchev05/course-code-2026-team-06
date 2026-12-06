@@ -97,6 +97,8 @@ Let `N` be the elapsed time from the trusted request timestamp to session start.
 | 3 through 25 hours, inclusive | Earlier of request time + 1 hour and start time − 2 hours |
 | More than 25 hours | Earlier of request time + 48 hours and start time − 24 hours |
 
+These hours, the session lengths and the late-cancellation limit come from the business-rule policy (decision D19, [policy.md](policy.md)). The browser reads them from `GET /api/v1/public/policy`; PostgreSQL checks the same numbers.
+
 Acceptance and decline are rejected at the expiration instant, even if the request is still stored as `REQUESTED`. The [background worker](workers.md) calls the same Scheduling expiration operation with a configurable batch size, defaulting to 50, and repeats it within one cycle until no full batch is left (decision D15). `FOR UPDATE SKIP LOCKED` lets workers process different rows. Repeated polls preserve a single history entry and one queued email per recipient for each expiration.
 
 ### Session reminders

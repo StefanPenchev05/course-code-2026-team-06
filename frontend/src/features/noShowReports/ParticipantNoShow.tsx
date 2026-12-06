@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { hoursText, usePolicy } from '../../shared/policy';
 import { Alert, Button, TextArea } from '../../shared/ui';
 import { noShowApi } from './api';
 import { NOTE_MAX_BYTES } from './rules';
@@ -17,8 +18,12 @@ export function ParticipantNoShow({ sessionId, endsAt, now = new Date() }: {
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const { formRef, alertRef, signalFailure } = useFocusOnFailure();
+  const { policy } = usePolicy();
+  // Reports are open from the scheduled end until the policy's window after it (FR18, D19).
+  const reportHours = policy?.attendance.no_show_report_hours;
   const hoursSinceEnd = (+now - Date.parse(endsAt)) / 3_600_000;
-  if (!Number.isFinite(hoursSinceEnd) || hoursSinceEnd < 0 || hoursSinceEnd > 168) return null;
+  if (reportHours === undefined || !Number.isFinite(hoursSinceEnd) || hoursSinceEnd < 0 || hoursSinceEnd > reportHours) return null;
+  const reportWindow = hoursText(reportHours);
   if (sent) return <Alert kind="success" title="No-show report sent">The coordinator will review what happened.</Alert>;
   if (!open) return <Button variant="link" onClick={() => setOpen(true)}>Report a no-show</Button>;
 
@@ -40,7 +45,7 @@ export function ParticipantNoShow({ sessionId, endsAt, now = new Date() }: {
       setFailure(errorMessage(error, {
         404: 'This session is unavailable.',
         409: 'You may have already reported this no-show, or the session is no longer eligible.',
-        422: 'Reports must be sent within seven days after the scheduled end.',
+        422: `Reports must be sent within ${reportWindow} after the scheduled end.`,
       }));
       signalFailure();
     } finally {

@@ -42,14 +42,18 @@ export function periodText(report: Pick<SponsorReport, 'period_start' | 'period_
   return `${formatDay(report.period_start)} – ${formatDay(report.period_end)}`;
 }
 
-export function averageText(average: number | null): string {
-  return average === null ? 'Hidden' : `${average.toFixed(2)} / 5`;
+/** "4.50 / 5" on the policy's scale (D19), or "Hidden". */
+export function averageText(average: number | null, maxRating: number): string {
+  return average === null ? 'Hidden' : `${average.toFixed(2)} / ${maxRating}`;
 }
 
-/** Why figures are missing, in the same words as the CSV file; null when everything is shown. */
-export function reportNote(report: Pick<SponsorReport, 'figures_hidden' | 'average_rating'>): string | null {
-  if (report.figures_hidden) return 'Fewer than 5 people took part, so the figures are hidden.';
-  if (report.average_rating === null) return 'Fewer than 5 ratings, so the average rating is hidden.';
+/**
+ * Why figures are missing, in the same words as the CSV file; null when everything is shown.
+ * `minimumGroup` is the policy's minimum number of people and of ratings (D17, D19).
+ */
+export function reportNote(report: Pick<SponsorReport, 'figures_hidden' | 'average_rating'>, minimumGroup: number): string | null {
+  if (report.figures_hidden) return `Fewer than ${minimumGroup} people took part, so the figures are hidden.`;
+  if (report.average_rating === null) return `Fewer than ${minimumGroup} ratings, so the average rating is hidden.`;
   return null;
 }
 

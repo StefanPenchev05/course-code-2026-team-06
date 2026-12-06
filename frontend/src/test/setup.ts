@@ -1,4 +1,12 @@
 import '@testing-library/jest-dom/vitest';
+import { beforeEach } from 'vitest';
+import { setPolicyCache } from '../shared/policy';
+import { testPolicy } from './policy';
+
+// Pages read the business rules from GET /public/policy once per page load
+// (D19). Tests start with them loaded, as after the first page; a test of the
+// loading itself calls setPolicyCache(null) first.
+beforeEach(() => setPolicyCache(testPolicy));
 
 // Test-only shim. jsdom installs its own AbortSignal, but Request still comes
 // from Node's built-in fetch (undici), which rejects jsdom's signal. React Router

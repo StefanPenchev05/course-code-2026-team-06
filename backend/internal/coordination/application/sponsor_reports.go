@@ -36,7 +36,7 @@ func (s *SponsorReportService) Options(ctx context.Context, actor identity.Princ
 	if !actor.Coordinator() {
 		return domain.SponsorReportOptions{}, domain.ErrForbidden
 	}
-	return s.repo.SponsorReportOptions(ctx, actor.ID, s.clock().Add(-domain.SponsorReportDelay))
+	return s.repo.SponsorReportOptions(ctx, actor.ID, s.clock().Add(-domain.SponsorReportDelay()))
 }
 
 // List returns the reports of the coordinator's faculty, newest first. Every

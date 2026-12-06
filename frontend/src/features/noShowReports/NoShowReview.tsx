@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { noLongerVisible } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { usePolicy } from '../../shared/policy';
 import { useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, PageLoader, TextArea } from '../../shared/ui';
 import { noShowApi } from './api';
@@ -164,6 +165,7 @@ function DecisionForm({ id, onDecided, onConflict }: DecisionFormProps) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState<Decision | null>(null);
   const { formRef, alertRef, signalFailure } = useFocusOnFailure();
+  const flagAt = usePolicy().policy?.attendance.flag_violations;
 
   function checkNote(): boolean {
     const problem = noteProblem(note);
@@ -201,9 +203,9 @@ function DecisionForm({ id, onDecided, onConflict }: DecisionFormProps) {
       <ul className="muted">
         <li>
           <strong>Confirm</strong> records a violation for the absent participant. If the session was confirmed or completed, it is
-          corrected to a no-show and no longer counts in the tutor’s completed sessions, hours or ratings. Two violations in the
-          same semester (confirmed no-shows or late cancellations) flag the person for their home-faculty coordinator; nobody is
-          suspended automatically.
+          corrected to a no-show and no longer counts in the tutor’s completed sessions, hours or ratings.{' '}
+          {flagAt === undefined ? 'Repeated violations' : `${flagAt} violations`} in the same semester (confirmed no-shows or late
+          cancellations) flag the person for their home-faculty coordinator; nobody is suspended automatically.
         </li>
         <li>
           <strong>Reject</strong> records your decision and leaves the session as it is.

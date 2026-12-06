@@ -48,7 +48,7 @@ func TestReminderBehaviour(t *testing.T) {
 	if !s.ReminderTime().Equal(start.Add(-24 * time.Hour)) {
 		t.Fatal(s.ReminderTime())
 	}
-	if s.ReminderTime().Sub(start) != -ReminderLead || LateCancellation(start.Add(-ReminderLead), start) {
+	if s.ReminderTime().Sub(start) != -ReminderLead() || LateCancellation(start.Add(-ReminderLead()), start) {
 		t.Fatal("the reminder and late-cancellation windows must share the 24 h boundary")
 	}
 }

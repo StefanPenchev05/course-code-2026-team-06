@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { isNoShowStatus, NO_SHOW_STATUSES, NoShowList, type NoShowStatus } from '../features/noShowReports';
+import { hoursText, usePolicy } from '../shared/policy';
 import { SelectField } from '../shared/ui';
 
 const FILTER_LABELS: Record<NoShowStatus, string> = { PENDING: 'Waiting for a decision', CONFIRMED: 'Confirmed', REJECTED: 'Rejected' };
@@ -9,13 +10,15 @@ export function CoordinatorNoShowReportsPage() {
   const [params, setParams] = useSearchParams();
   const requested = (params.get('status') ?? '').toUpperCase();
   const status: NoShowStatus = isNoShowStatus(requested) ? requested : 'PENDING';
+  const reportHours = usePolicy().policy?.attendance.no_show_report_hours;
 
   return (
     <section className="page">
       <h1>No-show reports</h1>
       <p>
-        Participants of sessions taught in your faculty can report that the other person didn’t show up, up to seven days after the
-        session. Each report is an allegation that you confirm or reject. General problem reports are separate.
+        Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
+        {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each report is an
+        allegation that you confirm or reject. General problem reports are separate.
       </p>
       <div className="filters">
         <SelectField

@@ -30,17 +30,18 @@ describe('report texts', () => {
   });
 
   it('explains hidden figures like the CSV file', () => {
-    expect(reportNote({ figures_hidden: true, average_rating: null })).toBe('Fewer than 5 people took part, so the figures are hidden.');
-    expect(reportNote({ figures_hidden: false, average_rating: null })).toBe('Fewer than 5 ratings, so the average rating is hidden.');
-    expect(reportNote({ figures_hidden: false, average_rating: 4.25 })).toBeNull();
-    expect(averageText(4.5)).toBe('4.50 / 5');
-    expect(averageText(null)).toBe('Hidden');
+    expect(reportNote({ figures_hidden: true, average_rating: null }, 5)).toBe('Fewer than 5 people took part, so the figures are hidden.');
+    expect(reportNote({ figures_hidden: false, average_rating: null }, 5)).toBe('Fewer than 5 ratings, so the average rating is hidden.');
+    expect(reportNote({ figures_hidden: false, average_rating: 4.25 }, 5)).toBeNull();
+    expect(reportNote({ figures_hidden: true, average_rating: null }, 8)).toBe('Fewer than 8 people took part, so the figures are hidden.');
+    expect(averageText(4.5, 5)).toBe('4.50 / 5');
+    expect(averageText(null, 5)).toBe('Hidden');
   });
 
   it('says what to do when a report cannot be created', () => {
     expect(createError(new ApiError(409, 'a report for this sponsor and semester already exists'))).toMatch(/already exists/);
-    expect(createError(new ApiError(422, 'choose a sponsor and a semester that ended at least seven days ago'))).toBe(
-      'Choose a sponsor and a semester that ended at least seven days ago',
+    expect(createError(new ApiError(422, 'choose a sponsor and a semester that ended at least 7 days ago'))).toBe(
+      'Choose a sponsor and a semester that ended at least 7 days ago',
     );
   });
 });

@@ -10,7 +10,7 @@ export const sponsorReportsApi = {
   /** Newest first; every coordinator of the faculty sees all of them. */
   list: (offset: number, signal?: AbortSignal) => api.get<Page<SponsorReport>>(BASE, { query: { limit: PAGE_SIZE, offset }, signal }),
 
-  /** All sponsors, active first, and the semesters that ended at least 7 days ago. */
+  /** All sponsors, active first, and the semesters that ended at least the policy's report delay ago. */
   options: (signal?: AbortSignal) => api.get<{ data: SponsorReportOptions }>(`${BASE}/options`, { signal }).then((response) => response.data),
 
   /** 409 if this sponsor already has a report for the semester; 422 if the semester cannot be reported yet. */

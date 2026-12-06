@@ -4,28 +4,31 @@ import (
 	"bytes"
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 )
 
 // SponsorMinimumGroup is the smallest number of people, and of ratings, whose
-// figures a sponsor report shows (FR21, D10, D17).
-const SponsorMinimumGroup = 5
+// figures a sponsor report shows (FR21, D10, D17). It comes from the policy (D19).
+func SponsorMinimumGroup() int64 { return int64(policy.Current().Sponsors.MinimumGroup) }
 
 // SponsorReportDelay is how long after its end a semester can be reported.
 // By then late completions and no-show reports (D06) have settled.
-const SponsorReportDelay = 7 * 24 * time.Hour
+func SponsorReportDelay() time.Duration { return policy.Current().Sponsors.ReportDelay }
 
 var (
-	ErrSponsorReportChoice   = errors.New("choose a sponsor and a semester that ended at least seven days ago")
+	ErrSponsorReportChoice   = errors.New("choose a sponsor and a semester that ended at least " + policy.HoursText(SponsorReportDelay()) + " ago")
 	ErrSponsorReportExists   = errors.New("a report for this sponsor and semester already exists")
 	ErrSponsorReportNotFound = errors.New("sponsor report not found")
 )
 
 // SponsorFigures are the published numbers of a report. All of them are nil
-// (hidden) when fewer than five people took part. The average is also nil
-// when fewer than five ratings exist.
+// (hidden) when fewer people than the minimum group took part. The average is
+// also nil when fewer ratings than the minimum group exist.
 type SponsorFigures struct {
 	ActiveUsers   *int64   `json:"active_users"`
 	SessionsHeld  *int64   `json:"sessions_held"`
@@ -34,11 +37,11 @@ type SponsorFigures struct {
 
 // NewSponsorFigures applies the minimum group rule to fresh counts.
 func NewSponsorFigures(activeUsers, sessionsHeld, ratingCount int64, averageRating *float64) SponsorFigures {
-	if activeUsers < SponsorMinimumGroup {
+	if activeUsers < SponsorMinimumGroup() {
 		return SponsorFigures{}
 	}
 	figures := SponsorFigures{ActiveUsers: &activeUsers, SessionsHeld: &sessionsHeld}
-	if ratingCount >= SponsorMinimumGroup && averageRating != nil {
+	if ratingCount >= SponsorMinimumGroup() && averageRating != nil {
 		average := *averageRating
 		figures.AverageRating = &average
 	}
@@ -48,10 +51,10 @@ func NewSponsorFigures(activeUsers, sessionsHeld, ratingCount int64, averageRati
 // Hidden reports whether the minimum group rule hid every figure.
 func (f SponsorFigures) Hidden() bool { return f.ActiveUsers == nil }
 
-// SemesterReportable is true once the whole semester ended at least seven
-// days before now. A running or just-finished semester cannot be reported.
+// SemesterReportable is true once the whole semester ended at least
+// SponsorReportDelay before now. A running or just-finished semester cannot be reported.
 func SemesterReportable(endsAt, now time.Time) bool {
-	return !now.Before(endsAt.Add(SponsorReportDelay))
+	return !now.Before(endsAt.Add(SponsorReportDelay()))
 }
 
 // Sponsor is a choice in the coordinator's report form. Inactive sponsors are
@@ -109,13 +112,13 @@ func SponsorReportCSV(r SponsorReport) []byte {
 	return b.Bytes()
 }
 
-// SponsorReportNote explains hidden figures in words.
+// SponsorReportNote explains hidden figures in words, naming the minimum group.
 func SponsorReportNote(f SponsorFigures) string {
 	switch {
 	case f.Hidden():
-		return "Fewer than 5 people took part, so the figures are hidden."
+		return fmt.Sprintf("Fewer than %d people took part, so the figures are hidden.", SponsorMinimumGroup())
 	case f.AverageRating == nil:
-		return "Fewer than 5 ratings, so the average rating is hidden."
+		return fmt.Sprintf("Fewer than %d ratings, so the average rating is hidden.", SponsorMinimumGroup())
 	}
 	return ""
 }

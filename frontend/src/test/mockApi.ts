@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { testPolicy } from './policy';
 
 export interface MockCall {
   method: string;
@@ -19,8 +20,13 @@ export function json(status: number, body?: unknown): Response {
  * frontend §14/§17); verify integration against the running Go API.
  *
  * Replaces fetch with a small router: keys are "METHOD /api/v1/path" (query string ignored).
- * Unmatched requests answer 404 so a missing mock is easy to spot.
+ * GET /api/v1/public/policy answers testPolicy unless a test routes it itself.
+ * Other unmatched requests answer 404 so a missing mock is easy to spot.
  */
+const DEFAULT_ROUTES: Record<string, Responder> = {
+  'GET /api/v1/public/policy': () => json(200, { data: testPolicy }),
+};
+
 export function mockApi(routes: Record<string, Responder>) {
   const calls: MockCall[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -29,7 +35,7 @@ export function mockApi(routes: Record<string, Responder>) {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
     const call = { method, url, body };
     calls.push(call);
-    const responder = routes[`${method} ${url.split('?')[0]}`];
+    const responder = routes[`${method} ${url.split('?')[0]}`] ?? DEFAULT_ROUTES[`${method} ${url.split('?')[0]}`];
     return responder ? responder(call) : json(404, { error: 'not found' });
   });
   vi.stubGlobal('fetch', fetchMock);

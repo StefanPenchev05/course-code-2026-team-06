@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { hoursText, PolicyGate, usePolicy, type BookingPolicy } from '../../shared/policy';
 import { Alert, Button, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
@@ -23,6 +24,7 @@ interface SessionCardProps {
 /** One session as the viewer sees it: what, when, status, their role, and what they can do. */
 export function SessionCard({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
   const [cancelling, setCancelling] = useState(false);
+  const { policy } = usePolicy();
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
   const role = session.viewer_role === 'TUTOR' ? 'You are the tutor' : 'You are the student';
@@ -61,7 +63,11 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
       {session.status === 'CANCELLED' && (
         <p>
           {byMe ? 'You cancelled' : 'Cancelled'}
-          {session.is_late_cancellation ? ' less than 24 hours before the start' : ''}
+          {session.is_late_cancellation
+            ? policy
+              ? ` less than ${hoursText(policy.booking.late_cancellation_hours)} before the start`
+              : ' late'
+            : ''}
           {session.cancellation_reason ? `. Reason: ${session.cancellation_reason}` : '.'}
         </p>
       )}
@@ -73,15 +79,20 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
       {CANCELLABLE.includes(session.status) &&
         !cancellationClosed(session.starts_at) &&
         (cancelling ? (
-          <CancelForm
-            session={session}
-            onStale={onStale}
-            onCancel={() => setCancelling(false)}
-            onCancelled={(updated) => {
-              setCancelling(false);
-              onChanged(updated);
-            }}
-          />
+          <PolicyGate>
+            {(rules) => (
+              <CancelForm
+                session={session}
+                booking={rules.booking}
+                onStale={onStale}
+                onCancel={() => setCancelling(false)}
+                onCancelled={(updated) => {
+                  setCancelling(false);
+                  onChanged(updated);
+                }}
+              />
+            )}
+          </PolicyGate>
         ) : (
           <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
             Cancel session
@@ -101,11 +112,13 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
 
 function CancelForm({
   session,
+  booking,
   onCancel,
   onCancelled,
   onStale,
 }: {
   session: Session;
+  booking: BookingPolicy;
   onCancel: () => void;
   onCancelled: (session: Session) => void;
   onStale?: () => void;
@@ -115,7 +128,7 @@ function CancelForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { formRef, alertRef, signalFailure } = useFocusOnFailure();
-  const late = isLateCancellation(session.starts_at);
+  const late = isLateCancellation(session.starts_at, booking);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,8 +160,8 @@ function CancelForm({
       )}
       {late && (
         <Alert kind="warning" title="This is a late cancellation">
-          The session starts in less than 24 hours. Late cancellations are recorded, and repeated ones are reported to your faculty
-          coordinator.
+          The session starts in less than {hoursText(booking.late_cancellation_hours)}. Late cancellations are recorded, and repeated
+          ones are reported to your faculty coordinator.
         </Alert>
       )}
       <TextArea

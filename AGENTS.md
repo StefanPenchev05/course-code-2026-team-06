@@ -93,14 +93,15 @@ course-code-2026-team-06/
 │   │   ├── coordination/             # Attendance adjudication, violations/flags, sponsor reports
 │   │   ├── feedback/                 # Ratings, tutor statistics, feedback access
 │   │   ├── notifications/            # Delivery worker application + PostgreSQL/SMTP
-│   │   └── platform/worker/          # Shared polling/worker mechanics
+│   │   ├── platform/worker/          # Shared polling/worker mechanics
+│   │   └── platform/policy/          # Business-rule numbers in one place (D19), public policy endpoint
 │   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000022)
 │   └── tests/integration/            # Go integration tests, SQL fixture, shell/Python runners
 └── docs/
     ├── README.md                     # Map of the documentation folders
     ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
     ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
-    ├── requirements/                 # Decisions D01–D18 and the traceability matrix
+    ├── requirements/                 # Decisions D01–D19 and the traceability matrix
     ├── modules/
     │   ├── identity.md               # Auth, cookies, verification, activation, API
     │   ├── catalog.md                # Catalog endpoints, shared subject membership
@@ -109,6 +110,7 @@ course-code-2026-team-06/
     │   ├── coordination.md           # Attendance, coordinator review, violations, sponsor reports
     │   ├── feedback.md               # Ratings and derived activity data
     │   ├── workers.md                # Expiration worker, SMTP retries, leases
+    │   ├── policy.md                 # Business-rule numbers: one source, API, startup check
     │   ├── realtime.md               # WebSocket gateway and version-1 event contract
     │   ├── realtime-delivery.md      # Event publication through the outbox and Redis
     │   ├── realtime-operations.md    # Real-time deployment, monitoring and recovery
@@ -191,6 +193,8 @@ HTTP request
 ## 6. Business invariants that agents must not break
 
 These are intentionally brief. **Read the relevant detailed guide and migrations before changing any rule.**
+
+Every number below (notice, deadlines, late cancellation, lengths, no-show window, flag threshold, grade range, rating scale, reminder lead, sponsor minimum group and delay) lives in `backend/internal/platform/policy` (D19, [policy guide](docs/modules/policy.md)). Read it from there in Go; the frontend reads it from `GET /api/v1/public/policy` through `shared/policy`. Never copy a number into a module or a feature. Changing one needs a migration for the PostgreSQL checks, and `TestPolicyMatchesDatabase` must pass.
 
 ### Identity and academics
 
@@ -487,6 +491,7 @@ Create only the files genuinely needed by the implementation.
 Contains code shared across multiple features:
 
 - HTTP client configuration.
+- The published business-rule numbers (`shared/policy`: `usePolicy`, `PolicyGate`, decision D19). Features read lengths, notice, windows, ranges and scales from here instead of copying them.
 - Reusable buttons, dialogs, inputs, and loading indicators.
 - Generic hooks.
 - Date formatting.

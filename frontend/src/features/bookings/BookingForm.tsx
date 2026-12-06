@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { hoursText, PolicyGate, type BookingPolicy } from '../../shared/policy';
 import { Alert, Button, SelectField, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, type SessionMode } from '../../shared/utils/datetime';
 import { sessionsApi } from './api';
-import { bookingError, byteLength, DESCRIPTION_MAX_BYTES, PURPOSES, startOptions } from './rules';
+import { bookingError, byteLength, DESCRIPTION_MAX_BYTES, PURPOSES, purposeMinutes, startOptions } from './rules';
 import type { BookedMode, Purpose, Session } from './types';
 
 /** What the form needs to know about the tutor's offerings and the chosen free time. */
@@ -39,17 +40,35 @@ interface BookingFormProps {
   now?: Date;
 }
 
-/** Step 2 of booking: choose subject, purpose, length, start, mode and describe the need; then send. */
-export function BookingForm({ tutorName, offerings, window, subjectId, onCancel, onBooked, unavailable = false, timeZone = browserTimeZone(), now }: BookingFormProps) {
+/**
+ * Step 2 of booking: choose subject, purpose, length, start, mode and describe the need; then send.
+ * Lengths and the minimum notice come from the server's policy (D19); the form waits for it.
+ */
+export function BookingForm(props: BookingFormProps) {
+  return <PolicyGate>{(policy) => <BookingFields {...props} booking={policy.booking} />}</PolicyGate>;
+}
+
+function BookingFields({
+  tutorName,
+  offerings,
+  window,
+  subjectId,
+  onCancel,
+  onBooked,
+  unavailable = false,
+  timeZone = browserTimeZone(),
+  now,
+  booking,
+}: BookingFormProps & { booking: BookingPolicy }) {
   const [offeringId, setOfferingId] = useState(
     () => offerings.find((offering) => offering.subject_id === subjectId)?.id ?? offerings[0]?.id ?? '',
   );
   const [purpose, setPurpose] = useState<Purpose>('EXAM_PREPARATION');
-  const durations = PURPOSES.find((p) => p.value === purpose)!.minutes;
+  const durations = purposeMinutes(purpose, booking);
   const [minutes, setMinutes] = useState(60);
   const duration = durations.includes(minutes) ? minutes : durations[0];
   const [startedAt] = useState(() => now ?? new Date());
-  const starts = startOptions(window, duration, startedAt);
+  const starts = startOptions(window, duration, booking, startedAt);
   const [start, setStart] = useState('');
   const startValue = starts.some((option) => option.toISOString() === start) ? start : (starts[0]?.toISOString() ?? '');
   const fixedMode: BookedMode | null = window.allowed_mode === 'BOTH' ? null : window.allowed_mode;
@@ -148,7 +167,7 @@ export function BookingForm({ tutorName, offerings, window, subjectId, onCancel,
             name="duration"
             value={String(duration)}
             onChange={(e) => setMinutes(Number(e.target.value))}
-            hint={durations.length === 1 ? 'An introduction is always 30 minutes.' : undefined}
+            hint={durations.length === 1 && purpose === 'INTRODUCTION' ? `An introduction is always ${durations[0]} minutes.` : undefined}
           >
             {durations.map((value) => (
               <option key={value} value={value}>
@@ -178,8 +197,8 @@ export function BookingForm({ tutorName, offerings, window, subjectId, onCancel,
         </div>
         {starts.length === 0 && (
           <Alert kind="info">
-            A {duration}-minute session doesn’t fit in this free time (sessions need at least 3 hours’ notice). Choose a shorter length or
-            another time.
+            A {duration}-minute session doesn’t fit in this free time (sessions need at least {hoursText(booking.min_notice_hours)}’
+            notice). Choose a shorter length or another time.
           </Alert>
         )}
         <TextArea

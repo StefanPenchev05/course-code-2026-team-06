@@ -5,7 +5,7 @@ export interface Sponsor {
   is_active: boolean;
 }
 
-/** A whole semester that ended at least 7 days ago. */
+/** A whole semester that ended at least the policy's report delay (7 days today) ago. */
 export interface ReportableSemester {
   id: string;
   name: string;
@@ -20,8 +20,8 @@ export interface SponsorReportOptions {
 
 /**
  * A stored, anonymous snapshot for one sponsor, faculty and semester (D17). It names no person.
- * The figures are null when hidden: all of them when fewer than 5 people took part,
- * the average alone when fewer than 5 ratings exist.
+ * The figures are null when hidden: all of them when fewer people than the policy's
+ * minimum group took part, the average alone when fewer ratings than that exist.
  */
 export interface SponsorReport {
   id: string;

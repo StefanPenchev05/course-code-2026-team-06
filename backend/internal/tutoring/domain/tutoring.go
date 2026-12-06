@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 )
 
 var (
@@ -32,8 +34,10 @@ type Grade int
 
 var gradeFormat = regexp.MustCompile(`^[0-9]{2}(\.[0-9]{1,2})?$`)
 
+// ParseGrade reads a grade out of 20 (FR11). The accepted range comes from the policy (D19).
 func ParseGrade(value string) (Grade, error) {
-	invalid := fmt.Errorf("%w: grade must be 15.00 to 20.00 with at most two decimal places", ErrInvalid)
+	t := policy.Current().Tutoring
+	invalid := fmt.Errorf("%w: grade must be %d.00 to %d.00 with at most two decimal places", ErrInvalid, t.MinGrade, t.MaxGrade)
 	if !gradeFormat.MatchString(value) {
 		return 0, invalid
 	}
@@ -47,7 +51,11 @@ func ParseGrade(value string) (Grade, error) {
 	return grade, nil
 }
 
-func (g Grade) Valid() bool    { return g >= 1500 && g <= 2000 }
+func (g Grade) Valid() bool {
+	t := policy.Current().Tutoring
+	return g >= Grade(t.MinGrade*100) && g <= Grade(t.MaxGrade*100)
+}
+
 func (g Grade) String() string { return fmt.Sprintf("%d.%02d", g/100, g%100) }
 
 type Application struct {

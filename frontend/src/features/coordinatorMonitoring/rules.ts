@@ -50,10 +50,11 @@ export function cancellationError(error: unknown): string {
   });
 }
 
-/** "4.3 / 5 (3 ratings)", or "No ratings yet". */
-export function ratingText(average: number | null, count: number): string {
+/** "4.3 / 5 (3 ratings)" on the policy's scale, or "No ratings yet"; without "/ 5" while the scale is unknown. */
+export function ratingText(average: number | null, count: number, maxRating?: number): string {
   if (count === 0 || average === null) return 'No ratings yet';
-  return `${average.toFixed(1)} / 5 (${count} ${count === 1 ? 'rating' : 'ratings'})`;
+  const scale = maxRating === undefined ? '' : ` / ${maxRating}`;
+  return `${average.toFixed(1)}${scale} (${count} ${count === 1 ? 'rating' : 'ratings'})`;
 }
 
 export function hoursText(hours: number): string {
