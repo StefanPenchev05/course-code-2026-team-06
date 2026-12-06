@@ -79,7 +79,7 @@ func (r *SponsorReportRepository) SponsorReportOptions(ctx context.Context, acto
 		if err != nil {
 			return err
 		}
-		// Whole semesters that ended at least seven days ago, newest first.
+		// Whole semesters that ended at least the report delay ago, newest first.
 		rows, err = tx.Query(ctx, `SELECT id::text,name,starts_at,ends_at FROM semesters
 			WHERE ends_at<=$1 ORDER BY ends_at DESC,id LIMIT 20`, endedBy)
 		if err != nil {

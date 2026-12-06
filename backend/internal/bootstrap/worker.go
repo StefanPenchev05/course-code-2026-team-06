@@ -117,6 +117,9 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 	if err := store.Check(startup); err != nil {
 		return errors.New("notification delivery schema unavailable; apply PostgreSQL migrations and check the worker database role")
 	}
+	if err := checkPolicy(startup, pool); err != nil {
+		return err
+	}
 	address := os.Getenv("WORKER_MONITOR_ADDR")
 	if err := validateMonitorAddress("WORKER_MONITOR_ADDR", address); err != nil {
 		return err

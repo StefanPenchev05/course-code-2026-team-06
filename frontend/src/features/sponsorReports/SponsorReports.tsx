@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
+import { daysText, PolicyGate, type Policy } from '../../shared/policy';
 import { Alert, Button, SelectField, Spinner } from '../../shared/ui';
 import { sponsorReportsApi } from './api';
 import { averageText, createError, formatDate, periodText, reportNote, semesterLabel, sponsorLabel } from './rules';
@@ -15,55 +16,61 @@ export function SponsorReports() {
   const { state, reload, loadMore, loadingMore, moreError } = usePagedList(sponsorReportsApi.list);
   const [created, setCreated] = useState<SponsorReport | null>(null);
 
+  // The texts and the report notes name the policy's numbers (D19).
   return (
-    <>
-      <h2>New report</h2>
-      <NewReportForm
-        onCreated={(report) => {
-          setCreated(report);
-          reload();
-        }}
-      />
-      {created && (
-        <Alert kind="success">
-          Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
-        </Alert>
-      )}
-      <h2>Reports of your faculty</h2>
-      {state.status === 'loading' && <Spinner label="Loading sponsor reports…" />}
-      {state.status === 'error' && (
-        <Alert
-          action={
-            <Button variant="secondary" onClick={reload}>
-              Try again
-            </Button>
-          }
-        >
-          {errorMessage(state.error)}
-        </Alert>
-      )}
-      {state.status === 'ready' && state.items.length === 0 && <p>Your faculty has no sponsor reports yet.</p>}
-      {state.status === 'ready' && state.items.length > 0 && (
+    <PolicyGate>
+      {(policy) => (
         <>
-          <ul className="card-list" aria-label="Sponsor reports">
-            {state.items.map((report) => (
-              <ReportCard key={report.id} report={report} />
-            ))}
-          </ul>
-          {moreError !== null && <Alert>{errorMessage(moreError)}</Alert>}
-          {state.hasMore && (
-            <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
-              Show more
-            </Button>
+          <h2>New report</h2>
+          <NewReportForm
+            policy={policy}
+            onCreated={(report) => {
+              setCreated(report);
+              reload();
+            }}
+          />
+          {created && (
+            <Alert kind="success">
+              Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
+            </Alert>
+          )}
+          <h2>Reports of your faculty</h2>
+          {state.status === 'loading' && <Spinner label="Loading sponsor reports…" />}
+          {state.status === 'error' && (
+            <Alert
+              action={
+                <Button variant="secondary" onClick={reload}>
+                  Try again
+                </Button>
+              }
+            >
+              {errorMessage(state.error)}
+            </Alert>
+          )}
+          {state.status === 'ready' && state.items.length === 0 && <p>Your faculty has no sponsor reports yet.</p>}
+          {state.status === 'ready' && state.items.length > 0 && (
+            <>
+              <ul className="card-list" aria-label="Sponsor reports">
+                {state.items.map((report) => (
+                  <ReportCard key={report.id} report={report} policy={policy} />
+                ))}
+              </ul>
+              {moreError !== null && <Alert>{errorMessage(moreError)}</Alert>}
+              {state.hasMore && (
+                <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
+                  Show more
+                </Button>
+              )}
+            </>
           )}
         </>
       )}
-    </>
+    </PolicyGate>
   );
 }
 
-function ReportCard({ report }: { report: SponsorReport }) {
-  const note = reportNote(report);
+function ReportCard({ report, policy }: { report: SponsorReport; policy: Policy }) {
+  const note = reportNote(report, policy.sponsor_reports.minimum_group);
   return (
     <li className="card">
       <div className="session__head">
@@ -94,7 +101,7 @@ function ReportCard({ report }: { report: SponsorReport }) {
           </div>
           <div className="stats__item">
             <dt>Average rating</dt>
-            <dd className={report.average_rating === null ? 'stats__empty' : undefined}>{averageText(report.average_rating)}</dd>
+            <dd className={report.average_rating === null ? 'stats__empty' : undefined}>{averageText(report.average_rating, policy.feedback.max_rating)}</dd>
           </div>
         </dl>
       )}
@@ -103,7 +110,8 @@ function ReportCard({ report }: { report: SponsorReport }) {
   );
 }
 
-function NewReportForm({ onCreated }: { onCreated: (report: SponsorReport) => void }) {
+function NewReportForm({ onCreated, policy }: { onCreated: (report: SponsorReport) => void; policy: Policy }) {
+  const delay = daysText(policy.sponsor_reports.delay_days);
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<OptionsLoad | null>(null);
   const [sponsorId, setSponsorId] = useState('');
@@ -144,7 +152,7 @@ function NewReportForm({ onCreated }: { onCreated: (report: SponsorReport) => vo
     return <Alert kind="info">No sponsor is registered yet. The Tutti operators add sponsors.</Alert>;
   }
   if (semesters.length === 0) {
-    return <Alert kind="info">No semester can be reported yet. A semester can be reported 7 days after it ends.</Alert>;
+    return <Alert kind="info">No semester can be reported yet. A semester can be reported {delay} after it ends.</Alert>;
   }
 
   async function submit(event: FormEvent) {
@@ -184,7 +192,7 @@ function NewReportForm({ onCreated }: { onCreated: (report: SponsorReport) => vo
         </SelectField>
         <SelectField
           label="Semester"
-          hint="Whole semesters that ended at least 7 days ago."
+          hint={`Whole semesters that ended at least ${delay} ago.`}
           value={semesterId}
           onChange={(event) => setSemesterId(event.target.value)}
           error={showProblems && !semesterId ? 'Choose a semester.' : undefined}

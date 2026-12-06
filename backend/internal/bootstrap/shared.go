@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	catalogpg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/catalog/infrastructure/postgres"
 	coordinationpg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/coordination/infrastructure/postgres"
 	identitypg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/postgres"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 	scheduling "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/scheduling/application"
 	schedulingpg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/scheduling/infrastructure/postgres"
 	tutoringpg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/postgres"
@@ -32,6 +34,15 @@ func openDatabase(ctx context.Context) (*pgxpool.Pool, error) {
 		return nil, errors.New("could not connect to PostgreSQL")
 	}
 	return pool, nil
+}
+
+// checkPolicy refuses to start when the business-rule numbers contradict each
+// other or the database checks different ones (D19).
+func checkPolicy(ctx context.Context, pool *pgxpool.Pool) error {
+	if err := policy.Current().Validate(); err != nil {
+		return fmt.Errorf("invalid business policy: %w", err)
+	}
+	return schedulingpg.CheckPolicy(ctx, pool, policy.Current())
 }
 
 func newBookingService(pool *pgxpool.Pool) *scheduling.BookingService {

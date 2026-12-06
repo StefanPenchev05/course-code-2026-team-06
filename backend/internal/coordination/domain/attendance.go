@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 	scheduling "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/scheduling/domain"
 )
 
@@ -14,7 +15,7 @@ var (
 	ErrForbidden = errors.New("permission denied")
 	ErrNotFound  = errors.New("attendance resource not found")
 	ErrConflict  = errors.New("attendance report already exists, was decided or conflicts with the session outcome")
-	ErrWindow    = errors.New("reporting is open from scheduled end through seven elapsed days after the end")
+	ErrWindow    = errors.New("reporting is open from the scheduled end until " + policy.HoursText(noShowWindow()) + " after it")
 )
 
 type Status string
@@ -48,6 +49,9 @@ func Text(input string) (string, error) {
 	return value, nil
 }
 
+// noShowWindow is how long after the scheduled end a no-show can be reported (FR18, D19).
+func noShowWindow() time.Duration { return policy.Current().Attendance.NoShowReportWindow }
+
 func AbsentParticipant(s scheduling.Session, actor string, now time.Time) (string, error) {
 	if s.StudentID == s.TutorID || (actor != s.StudentID && actor != s.TutorID) {
 		return "", ErrNotFound
@@ -55,7 +59,7 @@ func AbsentParticipant(s scheduling.Session, actor string, now time.Time) (strin
 	if s.Status != scheduling.Accepted && s.Status != scheduling.Completed {
 		return "", ErrConflict
 	}
-	if now.Before(s.EndsAt) || now.After(s.EndsAt.Add(168*time.Hour)) {
+	if now.Before(s.EndsAt) || now.After(s.EndsAt.Add(noShowWindow())) {
 		return "", ErrWindow
 	}
 	if actor == s.StudentID {

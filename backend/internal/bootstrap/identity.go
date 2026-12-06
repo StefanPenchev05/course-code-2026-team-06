@@ -32,6 +32,7 @@ import (
 	sessionredis "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/infrastructure/redis"
 	identityhttp "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/interfaces/http"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/observability"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/realtime"
 	scheduling "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/scheduling/application"
 	schedulingdomain "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/scheduling/domain"
@@ -121,6 +122,9 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
+	if err := checkPolicy(startup, pool); err != nil {
+		return err
+	}
 	options, err := redis.ParseURL(env("REDIS_URL", "redis://127.0.0.1:6379/0"))
 	if err != nil {
 		return errors.New("invalid Redis connection configuration")
@@ -162,6 +166,8 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		identity.RegisterOIDCCallback(mux, authentication, oidcConfig.SuccessPath())
 	}
 
+	// D19: the business-rule numbers, public so the browser offers only allowed choices.
+	mux.HandleFunc("GET /api/v1/public/policy", policy.ServeHTTP)
 	catalogService := catalog.New(catalogpostgres.New(pool))
 	cataloghttp.New(catalogService, logger).RegisterRoutes(mux, identity.RequireAuthentication)
 	cataloghttp.New(catalogService, logger).RegisterSemesters(mux,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
+import { usePolicy } from '../../shared/policy';
 import { useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, LiveAnnouncement, SelectField, Spinner } from '../../shared/ui';
 import { useAuth } from '../auth/AuthContext';
@@ -96,6 +97,7 @@ function TutorList({ programId, subjectId }: { programId: string; subjectId: str
     [programId, subjectId],
   );
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(fetchTutors);
+  const maxRating = usePolicy().policy?.feedback.max_rating;
   // Totals, ratings and newly approved tutors update in place; the filters stay (#93).
   useLiveRefresh(MONITORING_EVENTS, refresh);
 
@@ -138,7 +140,7 @@ function TutorList({ programId, subjectId }: { programId: string; subjectId: str
             <p className="card__meta">{tutor.program_name}</p>
             <p className="card__meta">
               {tutor.completed_sessions} completed {tutor.completed_sessions === 1 ? 'session' : 'sessions'} ·{' '}
-              {hoursText(tutor.hours_taught)} h taught · {ratingText(tutor.average_rating, tutor.rating_count)}
+              {hoursText(tutor.hours_taught)} h taught · {ratingText(tutor.average_rating, tutor.rating_count, maxRating)}
             </p>
           </li>
         ))}

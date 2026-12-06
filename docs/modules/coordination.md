@@ -685,7 +685,7 @@ A missing session returns 401. A user without the required role receives 403. A 
 
 ## Reporting and adjudication
 
-Reporting is open from the scheduled end through exactly 168 elapsed hours after it, inclusive. The session must be `ACCEPTED` or `COMPLETED` at submission. The server derives the absent participant from the session and its authenticated reporter. PostgreSQL allows one report per reporter and session. Submission leaves the existing session status and violation count intact.
+Reporting is open from the scheduled end through exactly 168 elapsed hours after it, inclusive (the policy's no-show window, decision D19, [policy.md](policy.md)). The session must be `ACCEPTED` or `COMPLETED` at submission. The server derives the absent participant from the session and its authenticated reporter. PostgreSQL allows one report per reporter and session. Submission leaves the existing session status and violation count intact.
 
 Opposing allegations remain separate. The coordinator can decide each on its own evidence. When the first confirmation changes `ACCEPTED` or `COMPLETED` to `NO_SHOW`, Scheduling writes the correction with the deciding coordinator, time, and resolution note. If a second pending report is later confirmed, it concerns the other participant. It can create that participant's own violation without writing another session transition. The original completion timestamp and history remain for audit. A rejection never changes the session outcome. A report pending when a session is cancelled can be rejected, while confirmation returns a conflict. A pre-existing violation against the same person for the same session also causes confirmation to roll back.
 
@@ -731,7 +731,7 @@ Decisions D17 and D18 define this feature. A coordinator makes an anonymous repo
 | --- | --- |
 | Period | Only a whole semester that ended at least seven days ago, when late completions and no-show reports (D06) have settled. `period_start` and `period_end` are the semester's first and last day in Luxembourg time. |
 | Figures | The faculty's currently `COMPLETED` sessions of that semester, using the faculty and semester stored on each session: distinct students and tutors (`active_users`; a person who learned and taught counts once), sessions held, and the average of the individual ratings with two decimals. Feedback publishes this count to Coordination. |
-| Small groups | With fewer than five people every figure is hidden (`null`, `figures_hidden: true`). The average also needs five ratings. There are no breakdowns by subject, tutor or program. |
+| Small groups | With fewer than five people (the policy's minimum group, D19) every figure is hidden (`null`, `figures_hidden: true`). The average also needs five ratings. There are no breakdowns by subject, tutor or program. |
 | Frozen figures | The first report of a faculty and semester fixes the figures. Later reports for other sponsors copy them instead of counting again, so comparing two reports reveals nothing about a later correction. A PostgreSQL advisory lock per faculty and semester makes simultaneous first reports wait for each other. |
 | One per sponsor | One report per sponsor, faculty and semester. Another request answers `409`; the stored report can be downloaded again. Inactive sponsors can still get a report. |
 | Snapshot | Reports are never edited or deleted: triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`. Retention (U04, #42, #60) still needs an approved procedure. |

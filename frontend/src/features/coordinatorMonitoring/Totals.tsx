@@ -1,3 +1,4 @@
+import { AverageRating } from '../feedback';
 import type { ActivityTotals } from './types';
 import { hoursText } from './rules';
 
@@ -24,7 +25,9 @@ export function Totals({ totals, before = [] }: { totals: ActivityTotals; before
         {totals.average_rating === null ? (
           <dd className="stats__empty">No ratings yet</dd>
         ) : (
-          <dd>{totals.average_rating.toFixed(1)} / 5</dd>
+          <dd>
+            <AverageRating average={totals.average_rating} />
+          </dd>
         )}
       </div>
       <div className="stats__item">

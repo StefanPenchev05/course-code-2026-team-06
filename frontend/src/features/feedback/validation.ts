@@ -1,5 +1,6 @@
 import { ApiError } from '../../shared/api/client';
 import { errorMessage } from '../../shared/api/errors';
+import type { RatingScale } from '../../shared/policy';
 import type { FeedbackInput } from './types';
 
 /** The API counts characters as Unicode code points ("runes"), not UTF-16 units. */
@@ -14,11 +15,14 @@ export function characterCount(text: string): number {
   return [...text].length;
 }
 
-/** Same rules as the API: a whole-number rating from 1 to 5 and an optional comment of up to 2000 characters. */
-export function validateFeedback(rating: number | null, comment: string): FeedbackErrors {
+/**
+ * Same rules as the API: a whole-number rating on the policy's scale (FR9, D19)
+ * and an optional comment of up to 2000 characters.
+ */
+export function validateFeedback(rating: number | null, comment: string, scale: RatingScale): FeedbackErrors {
   const errors: FeedbackErrors = {};
-  if (rating === null || !Number.isInteger(rating) || rating < 1 || rating > 5) {
-    errors.rating = 'Choose a rating from 1 to 5.';
+  if (rating === null || !Number.isInteger(rating) || rating < scale.min_rating || rating > scale.max_rating) {
+    errors.rating = `Choose a rating from ${scale.min_rating} to ${scale.max_rating}.`;
   }
   const text = comment.trim();
   const count = characterCount(text);

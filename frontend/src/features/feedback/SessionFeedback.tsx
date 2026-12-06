@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { errorMessage } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { PolicyGate, type RatingScale } from '../../shared/policy';
 import { Alert, Button, Spinner, TextArea } from '../../shared/ui';
 import { feedbackApi } from './api';
 import { RatingField, RatingStars } from './Rating';
@@ -71,20 +72,25 @@ export function SessionFeedback({ sessionId, subjectName, viewerRole }: SessionF
     content = <p className="muted">The student hasn’t rated this session yet.</p>;
   } else if (writing) {
     content = (
-      <FeedbackForm
-        sessionId={sessionId}
-        onCancel={() => setWriting(false)}
-        onSent={(entry) => {
-          setWriting(false);
-          setNotice('Thank you! Your feedback was sent to the tutor.');
-          setLoad({ attempt, status: 'ready', entry });
-        }}
-        onAlreadyRated={() => {
-          setWriting(false);
-          setNotice('You had already rated this session.');
-          setAttempt((n) => n + 1);
-        }}
-      />
+      <PolicyGate>
+        {(policy) => (
+          <FeedbackForm
+            sessionId={sessionId}
+            scale={policy.feedback}
+            onCancel={() => setWriting(false)}
+            onSent={(entry) => {
+              setWriting(false);
+              setNotice('Thank you! Your feedback was sent to the tutor.');
+              setLoad({ attempt, status: 'ready', entry });
+            }}
+            onAlreadyRated={() => {
+              setWriting(false);
+              setNotice('You had already rated this session.');
+              setAttempt((n) => n + 1);
+            }}
+          />
+        )}
+      </PolicyGate>
     );
   } else {
     content = (
@@ -104,12 +110,13 @@ export function SessionFeedback({ sessionId, subjectName, viewerRole }: SessionF
 
 interface FeedbackFormProps {
   sessionId: string;
+  scale: RatingScale;
   onCancel: () => void;
   onSent: (entry: FeedbackEntry) => void;
   onAlreadyRated: () => void;
 }
 
-function FeedbackForm({ sessionId, onCancel, onSent, onAlreadyRated }: FeedbackFormProps) {
+function FeedbackForm({ sessionId, scale, onCancel, onSent, onAlreadyRated }: FeedbackFormProps) {
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [errors, setErrors] = useState<FeedbackErrors>({});
@@ -119,7 +126,7 @@ function FeedbackForm({ sessionId, onCancel, onSent, onAlreadyRated }: FeedbackF
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const problems = validateFeedback(rating, comment);
+    const problems = validateFeedback(rating, comment, scale);
     setErrors(problems);
     setFormError(null);
     if (rating === null || problems.rating || problems.comment) {
@@ -149,6 +156,7 @@ function FeedbackForm({ sessionId, onCancel, onSent, onAlreadyRated }: FeedbackF
       )}
       <RatingField
         value={rating}
+        scale={scale}
         onChange={(value) => {
           setRating(value);
           setErrors((previous) => ({ ...previous, rating: undefined }));

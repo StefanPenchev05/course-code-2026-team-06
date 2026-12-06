@@ -4,9 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 )
 
 var (
@@ -44,12 +47,12 @@ type Purpose string
 
 const Introduction Purpose = "INTRODUCTION"
 
+// Allows checks the session length against the policy (FR4, D19): an
+// introduction has its own lengths, every other purpose shares the rest.
 func (p Purpose) Allows(minutes int) bool {
 	switch p {
-	case Introduction:
-		return minutes == 30
-	case "HOMEWORK", "EXAM_PREPARATION", "COURSE_REVIEW", "OTHER":
-		return minutes == 60 || minutes == 90 || minutes == 120
+	case Introduction, "HOMEWORK", "EXAM_PREPARATION", "COURSE_REVIEW", "OTHER":
+		return slices.Contains(policy.Current().Booking.AllowedMinutes(p == Introduction), minutes)
 	default:
 		return false
 	}
@@ -79,15 +82,18 @@ func (r Request) Fits(w Window) bool {
 	return !r.StartsAt.Before(w.StartsAt) && !r.End().After(w.EndsAt) && (w.Mode == Both || w.Mode == r.Mode)
 }
 
+// Expiration is the answer deadline of a request (FR6). The numbers come from
+// the policy (D19); the database checks the same formula.
 func Expiration(requestedAt, startsAt time.Time) (time.Time, error) {
+	b := policy.Current().Booking
 	notice := startsAt.Sub(requestedAt)
-	if notice < 3*time.Hour {
-		return time.Time{}, fmt.Errorf("%w: booking requires at least three hours of notice", ErrBookingInvalid)
+	if notice < b.MinNotice {
+		return time.Time{}, fmt.Errorf("%w: booking requires at least %s of notice", ErrBookingInvalid, policy.HoursText(b.MinNotice))
 	}
-	if notice <= 25*time.Hour {
-		return earlier(requestedAt.Add(time.Hour), startsAt.Add(-2*time.Hour)), nil
+	if notice <= b.UrgentNoticeMax {
+		return earlier(requestedAt.Add(b.UrgentAnswerTime), startsAt.Add(-b.UrgentStartBuffer)), nil
 	}
-	return earlier(requestedAt.Add(48*time.Hour), startsAt.Add(-24*time.Hour)), nil
+	return earlier(requestedAt.Add(b.StandardAnswerTime), startsAt.Add(-b.StandardStartBuffer)), nil
 }
 
 func earlier(a, b time.Time) time.Time {
@@ -97,7 +103,10 @@ func earlier(a, b time.Time) time.Time {
 	return b
 }
 
-func LateCancellation(now, start time.Time) bool { return start.Sub(now) < 24*time.Hour }
+// LateCancellation: cancelling closer to the start than the policy's limit is late (FR8).
+func LateCancellation(now, start time.Time) bool {
+	return start.Sub(now) < policy.Current().Booking.LateCancellation
+}
 
 // CancellationClosed reports whether the scheduled start has passed. The start
 // instant itself still allows cancelling, matching suspension's starts_at >= at.

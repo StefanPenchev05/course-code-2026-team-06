@@ -115,7 +115,7 @@ describe('One account', () => {
     expect(noShow).toHaveTextContent('Confirmed no-show');
     expect(noShow).toHaveTextContent('Recorded by coordinator ref. 44444444');
     expect(noShow).toHaveTextContent('Session CCCCDDDD');
-    expect(late).toHaveTextContent('Late cancellation (less than 24 hours before)');
+    expect(late).toHaveTextContent('Late cancellation');
     expect(late).toHaveTextContent('Recorded automatically');
 
     await user.selectOptions(screen.getByLabelText('Show'), 'Flags');

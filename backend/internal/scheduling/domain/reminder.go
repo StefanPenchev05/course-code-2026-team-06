@@ -1,19 +1,23 @@
 package domain
 
-import "time"
+import (
+	"time"
 
-// ReminderLead is how long before the start a session reminder is due (FR20, D16).
-const ReminderLead = 24 * time.Hour
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
+)
+
+// ReminderLead is how long before the start a session reminder is due (FR20,
+// D16); the number comes from the policy (D19).
+func ReminderLead() time.Duration { return policy.Current().Reminders.Lead }
 
 // The reminder follows the other lifecycle e-mails: no time, place or meeting
 // link in the e-mail itself; both participants sign in for the details.
-const (
-	ReminderSubject = "Tutoring session reminder"
-	ReminderBody    = "Your tutoring session starts in about 24 hours. Sign in to Tutti for details."
-)
+const ReminderSubject = "Tutoring session reminder"
+
+var ReminderBody = "Your tutoring session starts in about " + policy.HoursText(ReminderLead()) + ". Sign in to Tutti for details."
 
 // ReminderTime is when the reminder of the session becomes due.
-func (s Session) ReminderTime() time.Time { return s.StartsAt.Add(-ReminderLead) }
+func (s Session) ReminderTime() time.Time { return s.StartsAt.Add(-ReminderLead()) }
 
 // GetsReminder reports whether the session qualifies for a reminder at all
 // (D16): it is accepted and was accepted at least ReminderLead before its start.

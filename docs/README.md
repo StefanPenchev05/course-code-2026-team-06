@@ -16,7 +16,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 
 ## Requirements
 
-- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D18 that changed rules after Deliverable 1, their sources, and the decisions still open.
+- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D19 that changed rules after Deliverable 1, their sources, and the decisions still open.
 - [requirements-traceability.md](requirements/requirements-traceability.md): status and evidence for each story, functional and non-functional requirement and use case.
 
 ## Modules
@@ -28,6 +28,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 - [coordination.md](modules/coordination.md): flagged users, suspension and reinstatement, tutor monitoring, policy cancellation, issues, attendance decisions and audit access.
 - [feedback.md](modules/feedback.md): ratings, comments and tutor activity.
 - [workers.md](modules/workers.md): the worker process, request expiry and e-mail delivery with retries.
+- [policy.md](modules/policy.md): the business-rule numbers in one place (D19), the public policy endpoint, the startup check and the agreement test.
 - [realtime.md](modules/realtime.md): the WebSocket gateway and the version-1 event contract.
 - [realtime-delivery.md](modules/realtime-delivery.md): how events are published through the PostgreSQL outbox and Redis.
 - [realtime-operations.md](modules/realtime-operations.md): real-time configuration, monitoring, recovery and the reverse proxy.
@@ -55,7 +56,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 
 - [implementation.md](database/implementation.md): PostgreSQL setup, migrations and transaction contracts.
 - [tutti-schema-v0.3.md](database/tutti-schema-v0.3.md): the approved schema and business rules; [tutti-schema-v0.2.dbml](database/tutti-schema-v0.2.dbml) is the earlier schema.
-- [openapi](openapi/): Identity, Catalog, tutoring and coordination, sponsor reports, and private operations contracts.
+- [openapi](openapi/): Identity, Catalog, tutoring and coordination, sponsor reports, business-rule policy, and private operations contracts.
 
 ## Archive
 

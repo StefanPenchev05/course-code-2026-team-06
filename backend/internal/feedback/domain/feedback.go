@@ -2,13 +2,16 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/policy"
 )
 
 var (
-	ErrInvalid    = errors.New("rating must be an integer from 1 to 5 and comment at most 2000 characters")
+	ErrInvalid    = fmt.Errorf("rating must be an integer from %d to %d and comment at most 2000 characters", policy.Current().Feedback.MinRating, policy.Current().Feedback.MaxRating)
 	ErrQuery      = errors.New("invalid identifier or pagination")
 	ErrForbidden  = errors.New("permission denied")
 	ErrNotFound   = errors.New("feedback resource not found")
@@ -21,8 +24,10 @@ type Input struct {
 	Comment string `json:"comment"`
 }
 
+// Normalize checks the rating against the policy's scale (FR9, D19).
 func (i Input) Normalize() (Input, error) {
-	if i.Rating < 1 || i.Rating > 5 || !utf8.ValidString(i.Comment) ||
+	scale := policy.Current().Feedback
+	if i.Rating < scale.MinRating || i.Rating > scale.MaxRating || !utf8.ValidString(i.Comment) ||
 		utf8.RuneCountInString(i.Comment) > 2000 || strings.ContainsRune(i.Comment, 0) {
 		return Input{}, ErrInvalid
 	}

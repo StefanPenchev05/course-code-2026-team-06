@@ -6,7 +6,7 @@ import { Alert, Button, Spinner } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
 import { useAuth } from '../auth/AuthContext';
 import { feedbackApi } from './api';
-import { RatingStars } from './Rating';
+import { AverageRating, RatingStars } from './Rating';
 import type { FeedbackEntry, TutorActivity, UpcomingSession } from './types';
 
 type Load =
@@ -126,7 +126,9 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
           {activity.average_rating === null ? (
             <dd className="stats__empty">No ratings yet</dd>
           ) : (
-            <dd>{activity.average_rating.toFixed(1)} / 5</dd>
+            <dd>
+              <AverageRating average={activity.average_rating} />
+            </dd>
           )}
         </div>
         <div className="stats__item">

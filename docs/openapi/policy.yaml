@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: Tutti v1 business-rule policy
+  version: 1.0.0
+  description: The business-rule numbers of Tutti in one published place (decision D19). The Go domain rules read the
+    same values, and PostgreSQL checks them again. See docs/modules/policy.md.
+paths:
+  /api/v1/public/policy:
+    get:
+      operationId: getPolicy
+      summary: Get the business-rule numbers
+      description: 'Public: no session is needed, because every user follows the same rules. The browser uses the
+        numbers only to offer allowed choices and to explain the rules; the server checks every request again. The
+        values change only with a new release. Any query parameter is rejected.'
+      security: []
+      responses:
+        '200':
+          description: The policy in force
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data: {$ref: '#/components/schemas/Policy'}
+              examples:
+                current:
+                  value:
+                    data:
+                      booking:
+                        min_notice_hours: 3
+                        urgent_notice_max_hours: 25
+                        urgent_answer_hours: 1
+                        urgent_start_buffer_hours: 2
+                        standard_answer_hours: 48
+                        standard_start_buffer_hours: 24
+                        late_cancellation_hours: 24
+                        introduction_minutes: [30]
+                        session_minutes: [60, 90, 120]
+                      attendance:
+                        no_show_report_hours: 168
+                        flag_violations: 2
+                      tutoring:
+                        min_grade: 15
+                        max_grade: 20
+                      feedback:
+                        min_rating: 1
+                        max_rating: 5
+                      reminders:
+                        lead_hours: 24
+                      sponsor_reports:
+                        minimum_group: 5
+                        delay_days: 7
+        '400': {$ref: '#/components/responses/HTTP400'}
+components:
+  responses:
+    HTTP400:
+      description: A query parameter was sent
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error: {type: string}
+    Hours:
+      type: integer
+      minimum: 1
+    Count:
+      type: integer
+      minimum: 1
+    Minutes:
+      type: array
+      minItems: 1
+      items:
+        type: integer
+        minimum: 30
+        multipleOf: 30
+    Policy:
+      type: object
+      additionalProperties: false
+      required:
+      - booking
+      - attendance
+      - tutoring
+      - feedback
+      - reminders
+      - sponsor_reports
+      properties:
+        booking:
+          type: object
+          description: 'FR4, FR6, FR8. A request needs at least min_notice_hours of notice. With up to
+            urgent_notice_max_hours of notice the tutor must answer within urgent_answer_hours and at least
+            urgent_start_buffer_hours before the start, otherwise within standard_answer_hours and at least
+            standard_start_buffer_hours before the start, whichever comes first. Cancelling closer to the start than
+            late_cancellation_hours is late; exactly that limit is not.'
+          additionalProperties: false
+          required:
+          - min_notice_hours
+          - urgent_notice_max_hours
+          - urgent_answer_hours
+          - urgent_start_buffer_hours
+          - standard_answer_hours
+          - standard_start_buffer_hours
+          - late_cancellation_hours
+          - introduction_minutes
+          - session_minutes
+          properties:
+            min_notice_hours: {$ref: '#/components/schemas/Hours'}
+            urgent_notice_max_hours: {$ref: '#/components/schemas/Hours'}
+            urgent_answer_hours: {$ref: '#/components/schemas/Hours'}
+            urgent_start_buffer_hours: {$ref: '#/components/schemas/Hours'}
+            standard_answer_hours: {$ref: '#/components/schemas/Hours'}
+            standard_start_buffer_hours: {$ref: '#/components/schemas/Hours'}
+            late_cancellation_hours: {$ref: '#/components/schemas/Hours'}
+            introduction_minutes:
+              $ref: '#/components/schemas/Minutes'
+            session_minutes:
+              $ref: '#/components/schemas/Minutes'
+        attendance:
+          type: object
+          description: 'FR18. A no-show can be reported from the scheduled end until no_show_report_hours after it.
+            flag_violations confirmed violations in one semester flag the account.'
+          additionalProperties: false
+          required:
+          - no_show_report_hours
+          - flag_violations
+          properties:
+            no_show_report_hours: {$ref: '#/components/schemas/Hours'}
+            flag_violations: {$ref: '#/components/schemas/Count'}
+        tutoring:
+          type: object
+          description: FR11. The accepted grade range, out of 20, with at most two decimals.
+          additionalProperties: false
+          required:
+          - min_grade
+          - max_grade
+          properties:
+            min_grade: {type: integer, minimum: 10, maximum: 20}
+            max_grade: {type: integer, minimum: 10, maximum: 20}
+        feedback:
+          type: object
+          description: FR9. A rating is a whole number from min_rating to max_rating.
+          additionalProperties: false
+          required:
+          - min_rating
+          - max_rating
+          properties:
+            min_rating: {$ref: '#/components/schemas/Count'}
+            max_rating: {$ref: '#/components/schemas/Count'}
+        reminders:
+          type: object
+          description: FR20, D16. A reminder is due lead_hours before the start.
+          additionalProperties: false
+          required:
+          - lead_hours
+          properties:
+            lead_hours: {$ref: '#/components/schemas/Hours'}
+        sponsor_reports:
+          type: object
+          description: 'FR21, D17. Figures are shown only for at least minimum_group people, and the average only with
+            at least minimum_group ratings. A semester can be reported delay_days after its end.'
+          additionalProperties: false
+          required:
+          - minimum_group
+          - delay_days
+          properties:
+            minimum_group: {$ref: '#/components/schemas/Count'}
+            delay_days: {$ref: '#/components/schemas/Count'}

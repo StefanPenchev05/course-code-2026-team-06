@@ -25,7 +25,7 @@ export const sessionsApi = {
   /** Only at or after the scheduled end of an ACCEPTED session; the server uses its own clock. */
   complete: (id: string) =>
     api.post<{ data: Session }>(`/tutors/me/sessions/${encodeURIComponent(id)}/complete`).then((result) => result.data),
-  /** Either participant; a reason is required. Less than 24 hours before the start is a late cancellation. */
+  /** Either participant; a reason is required. Closer to the start than the policy's limit is a late cancellation. */
   cancel: (id: string, reason: string) =>
     api.post<{ data: Session }>(`/sessions/${encodeURIComponent(id)}/cancel`, { reason }).then((result) => result.data),
 };

@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { errorMessage } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
+import { PolicyGate } from '../../shared/policy';
 import { Alert, Button, TextArea, TextField } from '../../shared/ui';
 import { useAuth } from '../auth/AuthContext';
 import { SubjectSearch, type Subject } from '../catalog';
 import { applicationsApi } from './api';
-import { parseGrade, validateApplication, type ApplicationFieldErrors } from './validation';
+import { parseGrade, validateApplication, type ApplicationFieldErrors, type GradeRange } from './validation';
 
 function submitErrorMessage(error: unknown): string {
   // domain.ErrIneligibleSubject: "invalid input: subject is not in the student's current program".
@@ -25,6 +26,11 @@ function submitErrorMessage(error: unknown): string {
  * gives the grade and a short description.
  */
 export function ApplicationForm({ onSubmitted }: { onSubmitted: (subject: Subject, applicationId: string) => void }) {
+  return <PolicyGate>{(policy) => <ApplicationFields onSubmitted={onSubmitted} range={policy.tutoring} />}</PolicyGate>;
+}
+
+/** The form itself, once the grade range of the policy (D19) is known. */
+function ApplicationFields({ onSubmitted, range }: { onSubmitted: (subject: Subject, applicationId: string) => void; range: GradeRange }) {
   const { user } = useAuth();
   const [subject, setSubject] = useState<Subject | null>(null);
   const [grade, setGrade] = useState('');
@@ -43,10 +49,10 @@ export function ApplicationForm({ onSubmitted }: { onSubmitted: (subject: Subjec
     event.preventDefault();
     if (!subject || submitting) return;
 
-    const errors = validateApplication(grade, description);
+    const errors = validateApplication(grade, description, range);
     setFieldErrors(errors);
     setFormError(null);
-    const parsedGrade = parseGrade(grade);
+    const parsedGrade = parseGrade(grade, range);
     if (errors.grade || errors.description || parsedGrade === null) {
       signalFailure();
       return;
@@ -75,8 +81,8 @@ export function ApplicationForm({ onSubmitted }: { onSubmitted: (subject: Subjec
             </div>
           )}
           <TextField
-            label="Your grade in this subject (out of 20)"
-            hint="You need at least 15. Up to two decimals, for example 17.5. Only your faculty coordinator sees your grade."
+            label={`Your grade in this subject (out of ${range.max_grade})`}
+            hint={`You need at least ${range.min_grade}. Up to two decimals, for example 17.5. Only your faculty coordinator sees your grade.`}
             name="grade"
             inputMode="decimal"
             autoComplete="off"

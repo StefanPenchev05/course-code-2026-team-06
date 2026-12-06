@@ -1,7 +1,12 @@
+import type { Policy } from '../../shared/policy';
+
 /**
  * Form checks for a quick, friendly answer. They mirror the backend rules
  * (backend/internal/tutoring), but the backend still makes the final decision.
+ * The grade range comes from the server's policy (FR11, D19).
  */
+
+export type GradeRange = Policy['tutoring'];
 
 export const DESCRIPTION_MAX_BYTES = 4000;
 export const REJECTION_REASON_MAX_BYTES = 2000;
@@ -21,13 +26,14 @@ const GRADE_PATTERN = /^\d{2}(\.\d{1,2})?$/;
 
 /**
  * Turns what the student typed into the number the API expects, or null if
- * it isn't a valid grade. Accepts a decimal comma ("17,5"). Valid: 15.00–20.00.
+ * it isn't a valid grade. Accepts a decimal comma ("17,5"). Valid: the
+ * policy's range, for example 15.00–20.00.
  */
-export function parseGrade(input: string): number | null {
+export function parseGrade(input: string, range: GradeRange): number | null {
   const normalized = input.trim().replace(',', '.');
   if (!GRADE_PATTERN.test(normalized)) return null;
   const grade = Number(normalized);
-  return grade >= 15 && grade <= 20 ? grade : null;
+  return grade >= range.min_grade && grade <= range.max_grade ? grade : null;
 }
 
 export interface ApplicationFieldErrors {
@@ -35,12 +41,13 @@ export interface ApplicationFieldErrors {
   description?: string;
 }
 
-export function validateApplication(grade: string, description: string): ApplicationFieldErrors {
+export function validateApplication(grade: string, description: string, range: GradeRange): ApplicationFieldErrors {
   const errors: ApplicationFieldErrors = {};
   if (!grade.trim()) {
     errors.grade = 'Enter your grade in this subject.';
-  } else if (parseGrade(grade) === null) {
-    errors.grade = 'Enter a grade from 15 to 20 with at most two decimals, for example 17.5.';
+  } else if (parseGrade(grade, range) === null) {
+    const example = (range.min_grade + range.max_grade) / 2;
+    errors.grade = `Enter a grade from ${range.min_grade} to ${range.max_grade} with at most two decimals, for example ${example}.`;
   }
 
   const text = description.trim();

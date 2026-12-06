@@ -43,8 +43,9 @@ describe('cancellationError', () => {
 
 describe('ratingText', () => {
   it('shows one decimal and the number of ratings', () => {
-    expect(ratingText(4.67, 3)).toBe('4.7 / 5 (3 ratings)');
-    expect(ratingText(5, 1)).toBe('5.0 / 5 (1 rating)');
+    expect(ratingText(4.67, 3, 5)).toBe('4.7 / 5 (3 ratings)');
+    expect(ratingText(5, 1, 5)).toBe('5.0 / 5 (1 rating)');
+    expect(ratingText(4.67, 3)).toBe('4.7 (3 ratings)');
     expect(ratingText(null, 0)).toBe('No ratings yet');
   });
 });

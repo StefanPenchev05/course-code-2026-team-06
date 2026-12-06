@@ -41,7 +41,7 @@ func (t *bookingTx) DueReminders(ctx context.Context, now time.Time, limit int) 
 		WHERE s.status='ACCEPTED' AND s.starts_at>$1 AND s.starts_at<=$1+$3::bigint*interval '1 microsecond'
 		  AND s.responded_at<=s.starts_at-$3::bigint*interval '1 microsecond'
 		  AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.session_id=s.id AND n.type='SESSION_REMINDER')
-		ORDER BY s.starts_at,s.id LIMIT $2 FOR UPDATE OF s SKIP LOCKED`, now, limit, domain.ReminderLead.Microseconds()))
+		ORDER BY s.starts_at,s.id LIMIT $2 FOR UPDATE OF s SKIP LOCKED`, now, limit, domain.ReminderLead().Microseconds()))
 }
 
 // QueueReminder queues one generic reminder per participant. The outbox key

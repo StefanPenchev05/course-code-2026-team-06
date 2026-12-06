@@ -12,7 +12,7 @@ export const CATEGORY_LABEL: Record<AuditCategory, string> = {
 
 export const VIOLATION_LABEL: Record<string, string> = {
   NO_SHOW: 'Confirmed no-show',
-  LATE_CANCELLATION: 'Late cancellation (less than 24 hours before)',
+  LATE_CANCELLATION: 'Late cancellation',
 };
 
 /** The API needs a trimmed reason of 1–2000 UTF-8 bytes without NUL, so accented letters count double. */
