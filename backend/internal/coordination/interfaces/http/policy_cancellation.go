@@ -78,6 +78,8 @@ func (h *PolicyCancellationHandler) fail(w http.ResponseWriter, r *http.Request,
 		code, message = 404, "session not found"
 	case errors.Is(err, scheduling.ErrBookingInvalid):
 		code, message = 422, "provide a valid session identifier and a reason of 1–2000 UTF-8 bytes"
+	case errors.Is(err, scheduling.ErrSessionStarted):
+		code, message = 409, "the session has already started and can no longer be cancelled"
 	case errors.Is(err, scheduling.ErrBookingState), errors.Is(err, scheduling.ErrConflict):
 		code, message = 409, "session cannot be cancelled in its current state"
 	default:

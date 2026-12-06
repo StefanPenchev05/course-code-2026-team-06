@@ -102,7 +102,8 @@ paths:
   /api/v1/sessions/{id}/cancel:
     post:
       summary: Cancel a requested or accepted session
-      description: The currently verified session participant. Participant details are scoped to this session.
+      description: The currently verified session participant, up to the scheduled start (D14); a started session
+        returns 409. Participant details are scoped to this session.
       parameters:
       - {$ref: '#/components/parameters/Identifier'}
       - {$ref: '#/components/parameters/Origin'}
@@ -1186,8 +1187,8 @@ paths:
   /api/v1/coordinator/sessions/{id}/cancel:
     post:
       summary: Apply a faculty policy cancellation
-      description: Coordinator of the faculty responsible for the particular resource. Only cancellation metadata
-        is returned.
+      description: Coordinator of the faculty responsible for the particular resource, up to the scheduled start
+        (D14); a started session returns 409. Only cancellation metadata is returned.
       parameters:
       - {$ref: '#/components/parameters/Identifier'}
       - {$ref: '#/components/parameters/Origin'}

@@ -269,3 +269,15 @@ and its capture triggers, and restores migration 17 compatibility. It preserves
 business, audit, email and scheduling event rows. Stop writers/dispatchers and
 drain before downgrade; do not bypass the pending-work guard. See [delivery
 coverage and verification](../modules/realtime-delivery.md).
+
+## Migration 20: cancellation window (D14)
+
+`000020_cancellation_window` adds a `BEFORE UPDATE OF status` trigger on
+`tutoring_sessions`. A new transition to `CANCELLED` is rejected with SQLSTATE
+`23514` when `cancelled_at` is after `starts_at`; the start instant itself is
+allowed. This backs the Go rule that nobody can cancel a session after its
+scheduled start (see [Scheduling](../modules/scheduling.md#stage-2-session-booking)).
+Existing rows and history are not checked or rewritten, and no data is changed.
+The down migration only drops the trigger and its function. Apply 20 together with
+the updated API and worker: an older API would still try such a late cancellation,
+and PostgreSQL would then refuse it with a server error instead of a clear `409`.

@@ -94,13 +94,13 @@ course-code-2026-team-06/
 │   │   ├── feedback/                 # Ratings, tutor statistics, feedback access
 │   │   ├── notifications/            # Delivery worker application + PostgreSQL/SMTP
 │   │   └── platform/worker/          # Shared polling/worker mechanics
-│   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000010)
+│   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000020)
 │   └── tests/integration/            # Go integration tests, SQL fixture, shell/Python runners
 └── docs/
     ├── README.md                     # Map of the documentation folders
     ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
     ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
-    ├── requirements/                 # Decisions D01–D13 and the traceability matrix
+    ├── requirements/                 # Decisions D01–D15 and the traceability matrix
     ├── modules/
     │   ├── identity.md               # Auth, cookies, verification, activation, API
     │   ├── catalog.md                # Catalog endpoints, shared subject membership

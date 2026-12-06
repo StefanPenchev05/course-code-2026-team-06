@@ -22,7 +22,7 @@ import (
 
 type workerConfig struct {
 	expirationInterval, emailInterval time.Duration
-	expirationBatch                   int
+	expirationBatch, expirationCycle  int
 	email                             email.Config
 	smtp                              smtp.Config
 }
@@ -53,6 +53,7 @@ func workerSettings() (workerConfig, error) {
 		dst           *int
 	}{
 		{"WORKER_EXPIRATION_BATCH_SIZE", "50", scheduling.MaxExpirationBatchSize, &c.expirationBatch},
+		{"WORKER_EXPIRATION_MAX_BATCHES", "20", 100, &c.expirationCycle},
 		{"WORKER_EMAIL_BATCH_SIZE", "20", 100, &c.email.BatchSize},
 		{"WORKER_EMAIL_MAX_ATTEMPTS", "5", 20, &c.email.MaxAttempts},
 		{"SMTP_PORT", "587", 65535, &c.smtp.Port},
@@ -140,15 +141,17 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 			"failure_category", string(event.Failure), "retry_after", event.RetryAfter.String(),
 			"lease_until", event.LeaseUntil.UTC(), "duration_ms", event.Duration.Milliseconds())
 	})
-	expiration := worker.Expiration{Service: newBookingService(pool), BatchSize: c.expirationBatch, Now: time.Now}
+	expiration := worker.Expiration{Service: newBookingService(pool), BatchSize: c.expirationBatch, MaxBatches: c.expirationCycle, Now: time.Now}
 
-	logger.Info("Tutti worker started", "expiration_interval", c.expirationInterval.String(), "email_interval", c.emailInterval.String())
+	logger.Info("Tutti worker started", "expiration_interval", c.expirationInterval.String(),
+		"expiration_batch_size", c.expirationBatch, "expiration_max_batches", c.expirationCycle, "email_interval", c.emailInterval.String())
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		worker.Poll(ctx, c.expirationInterval, func(ctx context.Context) {
-			n, err := expiration.RunBatch(ctx)
+			// D15: drain several bounded batches per cycle, not just one.
+			n, err := expiration.RunCycle(ctx)
 			health.completed(&health.expiration, err)
 			if err != nil {
 				reportWorkerError(ctx, logger, "expiration", err)

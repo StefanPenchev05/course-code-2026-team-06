@@ -54,3 +54,53 @@ func TestPollRepeatsEmptyAndFailedExpirationBatches(t *testing.T) {
 	}
 	Poll(ctx, time.Hour, func(context.Context) { t.Fatal("cancelled worker took new work") })
 }
+
+// D15, the professor's Deliverable 2 question: 200 requests due at once used to
+// need four 10-second iterations. One cycle now drains them in full batches.
+func TestRunCycleDrainsFullBatches(t *testing.T) {
+	due, calls, clock := 200, 0, 0
+	w := Expiration{BatchSize: 50, MaxBatches: 20, Now: func() time.Time {
+		clock++
+		return time.Date(2027, 1, 1, 0, 0, clock, 0, time.UTC)
+	}, Service: expirer(func(ctx context.Context, _ time.Time, limit int) (int, error) {
+		if _, ok := ctx.Deadline(); !ok || limit != 50 {
+			t.Fatal("each batch must be bounded", limit)
+		}
+		calls++
+		n := min(due, limit)
+		due -= n
+		return n, nil
+	})}
+	n, err := w.RunCycle(context.Background())
+	if err != nil || n != 200 || due != 0 || calls != 5 || clock != 5 {
+		t.Fatalf("expired %d in %d batches with %d clock readings: %v", n, calls, clock, err)
+	}
+	if n, err := w.RunCycle(context.Background()); err != nil || n != 0 || calls != 6 {
+		t.Fatal("an empty cycle should stop after one query", n, calls, err)
+	}
+}
+
+func TestRunCycleStopsAtCapAndOnError(t *testing.T) {
+	calls := 0
+	full := expirer(func(context.Context, time.Time, int) (int, error) { calls++; return 50, nil })
+	now := func() time.Time { return time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC) }
+	if n, err := (Expiration{Service: full, BatchSize: 50, MaxBatches: 3, Now: now}).RunCycle(context.Background()); err != nil || n != 150 || calls != 3 {
+		t.Fatal("cap ignored", n, calls, err)
+	}
+	calls = 0
+	if n, err := (Expiration{Service: full, BatchSize: 50, Now: now}).RunCycle(context.Background()); err != nil || n != 50 || calls != 1 {
+		t.Fatal("a missing cap must mean one batch", n, calls, err)
+	}
+	calls = 0
+	failure := errors.New("temporary database failure")
+	failing := expirer(func(context.Context, time.Time, int) (int, error) {
+		calls++
+		if calls == 2 {
+			return 0, failure
+		}
+		return 50, nil
+	})
+	if n, err := (Expiration{Service: failing, BatchSize: 50, MaxBatches: 20, Now: now}).RunCycle(context.Background()); !errors.Is(err, failure) || n != 50 || calls != 2 {
+		t.Fatal("a failed batch must end the cycle and keep earlier work", n, calls, err)
+	}
+}

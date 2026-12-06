@@ -22,6 +22,13 @@ describe('isCancellable', () => {
     for (const status of ['DECLINED', 'EXPIRED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'] as const) expect(isCancellable(status)).toBe(false);
     expect(isCancellable(undefined)).toBe(false);
   });
+
+  it('closes at the scheduled start (D14)', () => {
+    const start = '2030-01-08T12:00:00Z';
+    expect(isCancellable('ACCEPTED', start, new Date(start))).toBe(true);
+    expect(isCancellable('ACCEPTED', start, new Date('2030-01-08T12:00:01Z'))).toBe(false);
+    expect(isCancellable('REQUESTED', start, new Date('2030-01-08T13:00:00Z'))).toBe(false);
+  });
 });
 
 describe('cancellationError', () => {
@@ -30,6 +37,7 @@ describe('cancellationError', () => {
       'This session can no longer be cancelled. It may have just been completed, cancelled or expired.',
     );
     expect(cancellationError(new ApiError(404, 'session not found'))).toBe('This session is not in your faculty or no longer exists.');
+    expect(cancellationError(new ApiError(409, 'the session has already started and can no longer be cancelled'))).toMatch(/already started/);
   });
 });
 

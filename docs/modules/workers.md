@@ -68,8 +68,9 @@ Both SIGINT and SIGTERM stop new iterations. A running database expiration batch
 | --- | --- |
 | `DATABASE_URL` | Required for the worker process. |
 | `WORKER_DATABASE_URL` | Compose override for the worker container's `DATABASE_URL`. |
-| `WORKER_EXPIRATION_INTERVAL` | `10s` between expiration batches; whole seconds, 1s–1h. |
-| `WORKER_EXPIRATION_BATCH_SIZE` | `50`, range 1–500. |
+| `WORKER_EXPIRATION_INTERVAL` | `10s` between expiration cycles; whole seconds, 1s–1h. |
+| `WORKER_EXPIRATION_BATCH_SIZE` | `50` requests per transaction, range 1–500. |
+| `WORKER_EXPIRATION_MAX_BATCHES` | `20` batches at most per cycle, range 1–100 (1,000 requests with the defaults). |
 | `WORKER_EMAIL_INTERVAL` | `5s` between email batches; whole seconds, 1s–1h. |
 | `WORKER_EMAIL_BATCH_SIZE` | `20`, range 1–100. |
 | `WORKER_EMAIL_MAX_ATTEMPTS` | `5`, range 1–20, including claimed attempts interrupted by an abrupt stop. |
@@ -113,7 +114,9 @@ Store the actual secret file outside the checkout with restrictive Windows ACLs.
 
 ## Expiration
 
-The worker calls Scheduling's existing expiration transaction with the configured batch size. `FOR UPDATE SKIP LOCKED` lets multiple workers take different due requests. Only a still-`REQUESTED` row at or past `expires_at` can become `EXPIRED`. The status update, release of both participant blocks, one history entry, and one expiration notification per participant commit together. A failed history or outbox write rolls the batch back for a later poll. Acceptance and decline enforce the same deadline independently of worker progress. See the [booking lifecycle](scheduling.md#stage-2-session-booking).
+Each expiration cycle calls Scheduling's existing expiration transaction repeatedly, one batch of the configured size per transaction, with a fresh clock reading each time. The cycle stops after a batch that is not full, after `WORKER_EXPIRATION_MAX_BATCHES` batches, once a 5-second budget has passed or at the first error; anything left is taken by the next cycle after the interval. Each batch keeps its own 20-second timeout and short row locks.
+
+Latency target (decision D15, answering the Deliverable 2 feedback): with the default settings, every request is `EXPIRED` at most 15 seconds after its deadline when up to 200 requests fall due at the same moment. A request due just after a cycle has queried waits for the next cycle (10-second interval) and is then expired within the 5-second cycle budget. The integration test `TestExpirationBurstWithinOneCycle` makes 200 requests due at once and checks that a single cycle expires all of them within that budget; before this change the worker needed four iterations (about 30–40 seconds) for the same burst. Larger bursts are still drained, up to 1,000 per cycle, but the 15-second target is not claimed for them. `FOR UPDATE SKIP LOCKED` lets multiple workers take different due requests. Only a still-`REQUESTED` row at or past `expires_at` can become `EXPIRED`. The status update, release of both participant blocks, one history entry, and one expiration notification per participant commit together. A failed history or outbox write rolls the batch back for a later poll. Acceptance and decline enforce the same deadline independently of worker progress. See the [booking lifecycle](scheduling.md#stage-2-session-booking).
 
 ## Email claims and retries
 
@@ -233,7 +236,8 @@ and TLS settings. [Demo startup and smoke test](../guides/local-demo.md)
 When running the worker on a host, set `WORKER_MONITOR_ADDR=127.0.0.1:9092`
 to enable private probes. `/livez` verifies that the monitor can respond.
 `/readyz` verifies PostgreSQL access and successful, recent expiration and
-email polling cycles. `/metrics` reports the latest cycle completion times and
+email polling cycles. An expiration cycle counts as recent within the interval plus
+its 5-second budget and one 20-second batch timeout. `/metrics` reports the latest cycle completion times and
 results plus pending and failed notification counts and the oldest pending
 age. `backend/ops/notifications.sql` gives aggregate retry, lease and due request expiration details.
 Keep health monitors on loopback. Investigate a growing pending age together

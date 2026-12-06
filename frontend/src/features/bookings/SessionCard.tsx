@@ -7,7 +7,7 @@ import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
 import { ParticipantNoShow } from '../noShowReports';
 import { sessionsApi } from './api';
-import { bookingError, byteLength, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
+import { bookingError, byteLength, cancellationClosed, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
 import type { Session, SessionStatus } from './types';
 
 const CANCELLABLE: SessionStatus[] = ['REQUESTED', 'ACCEPTED'];
@@ -71,6 +71,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
       )}
 
       {CANCELLABLE.includes(session.status) &&
+        !cancellationClosed(session.starts_at) &&
         (cancelling ? (
           <CancelForm
             session={session}

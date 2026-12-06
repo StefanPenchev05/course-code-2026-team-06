@@ -66,6 +66,11 @@ func (f *policyFixture) testPolicyRaces(t *testing.T) {
 				t.Fatal(err)
 			}
 			x, y := <-policy, <-other
+			if kind == "completion" && (x.Code != 409 || y.Code != 200) {
+				// D14: completion runs after the scheduled start, when policy
+				// cancellation is already closed, so completion always wins.
+				t.Fatal(x.Code, y.Code, x.Body.String(), y.Body.String())
+			}
 			if kind == "acceptance" {
 				if x.Code != 200 || (y.Code != 200 && y.Code != 409) {
 					t.Fatal(x.Code, y.Code, x.Body.String(), y.Body.String())

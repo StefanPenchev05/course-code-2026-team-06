@@ -152,7 +152,7 @@ export function TutorSchedule({ tutorId, now }: TutorScheduleProps) {
                         </span>
                       </div>
                       <p className="card__meta">Session · {MODE_LABEL[entry.mode] ?? entry.mode}</p>
-                      {isCancellable(entry.status) &&
+                      {isCancellable(entry.status, entry.starts_at) &&
                         (cancelling === entry.id ? (
                           <PolicyCancelForm
                             entry={entry}

@@ -284,8 +284,9 @@ func (s *BookingService) respond(ctx context.Context, actor identity.Principal, 
 	return result, nil
 }
 
-// ExpireDueRequests processes a single bounded batch. Stage 3 can call this
-// repeatedly. An unprocessed request past its deadline cannot be answered.
+// ExpireDueRequests processes a single bounded batch. The worker calls the batch
+// operation repeatedly within one cycle (D15). An unprocessed request past its
+// deadline still cannot be answered.
 func (s *BookingService) ExpireDueRequests(ctx context.Context, now time.Time) (int, error) {
 	return s.ExpireDueRequestsBatch(ctx, now, ExpirationBatchSize)
 }

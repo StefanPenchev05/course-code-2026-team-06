@@ -9,6 +9,7 @@ import (
 
 	email "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/notifications/application"
 	emailpg "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/notifications/infrastructure/postgres"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/platform/worker"
 )
 
 type workerIteration struct {
@@ -47,8 +48,11 @@ func workerMonitor(health *workerHealth, queue interface {
 		defer cancel()
 		expiration, delivery := health.last()
 		deliveryBudget := email.DBTimeout + time.Duration(config.email.BatchSize)*(2*email.DBTimeout+config.email.SendTimeout)
+		// A cycle starts no new batch after its budget, so its last batch ends
+		// within the budget plus one batch timeout.
+		expirationBudget := worker.ExpirationCycleBudget + worker.ExpirationBatchTimeout
 		if !expiration.Succeeded || !delivery.Succeeded ||
-			time.Since(expiration.FinishedAt) > config.expirationInterval+20*time.Second+time.Second ||
+			time.Since(expiration.FinishedAt) > config.expirationInterval+expirationBudget+time.Second ||
 			time.Since(delivery.FinishedAt) > config.emailInterval+deliveryBudget+time.Second ||
 			ping(ctx) != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
