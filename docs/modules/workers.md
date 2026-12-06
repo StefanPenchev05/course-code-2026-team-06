@@ -68,9 +68,9 @@ Both SIGINT and SIGTERM stop new iterations. A running database expiration batch
 | --- | --- |
 | `DATABASE_URL` | Required for the worker process. |
 | `WORKER_DATABASE_URL` | Compose override for the worker container's `DATABASE_URL`. |
-| `WORKER_EXPIRATION_INTERVAL` | `10s` between expiration cycles; whole seconds, 1s–1h. |
+| `WORKER_EXPIRATION_INTERVAL` | `10s` between expiration cycles; whole seconds, 1s–1h. The same cycle queues session reminders. |
 | `WORKER_EXPIRATION_BATCH_SIZE` | `50` requests per transaction, range 1–500. |
-| `WORKER_EXPIRATION_MAX_BATCHES` | `20` batches at most per cycle, range 1–100 (1,000 requests with the defaults). |
+| `WORKER_EXPIRATION_MAX_BATCHES` | `20` batches at most per cycle, range 1–100 (1,000 requests with the defaults). Reminder batches of 50 sessions use the same limit. |
 | `WORKER_EMAIL_INTERVAL` | `5s` between email batches; whole seconds, 1s–1h. |
 | `WORKER_EMAIL_BATCH_SIZE` | `20`, range 1–100. |
 | `WORKER_EMAIL_MAX_ATTEMPTS` | `5`, range 1–20, including claimed attempts interrupted by an abrupt stop. |
@@ -117,6 +117,14 @@ Store the actual secret file outside the checkout with restrictive Windows ACLs.
 Each expiration cycle calls Scheduling's existing expiration transaction repeatedly, one batch of the configured size per transaction, with a fresh clock reading each time. The cycle stops after a batch that is not full, after `WORKER_EXPIRATION_MAX_BATCHES` batches, once a 5-second budget has passed or at the first error; anything left is taken by the next cycle after the interval. Each batch keeps its own 20-second timeout and short row locks.
 
 Latency target (decision D15, answering the Deliverable 2 feedback): with the default settings, every request is `EXPIRED` at most 15 seconds after its deadline when up to 200 requests fall due at the same moment. A request due just after a cycle has queried waits for the next cycle (10-second interval) and is then expired within the 5-second cycle budget. The integration test `TestExpirationBurstWithinOneCycle` makes 200 requests due at once and checks that a single cycle expires all of them within that budget; before this change the worker needed four iterations (about 30–40 seconds) for the same burst. Larger bursts are still drained, up to 1,000 per cycle, but the 15-second target is not claimed for them. `FOR UPDATE SKIP LOCKED` lets multiple workers take different due requests. Only a still-`REQUESTED` row at or past `expires_at` can become `EXPIRED`. The status update, release of both participant blocks, one history entry, and one expiration notification per participant commit together. A failed history or outbox write rolls the batch back for a later poll. Acceptance and decline enforce the same deadline independently of worker progress. See the [booking lifecycle](scheduling.md#stage-2-session-booking).
+
+## Session reminders
+
+Each expiration cycle then queues the due 24-hour reminders (FR20, decision D16). It first withdraws unsent reminders that are no longer valid: the session left `ACCEPTED`, or its start has passed. Then it repeats batches of 50 sessions, one short transaction each, with the same stop rules as expiration: a batch that is not full, `WORKER_EXPIRATION_MAX_BATCHES`, the 5-second budget or the first error. A session is due from 24 hours before its start until the start, and only if it was accepted at least 24 hours before the start; a session accepted later gets no reminder, because the participants have just been told about it. A session accepted exactly 24 hours before the start gets one, the same boundary as a late cancellation.
+
+Each due session queues one `SESSION_REMINDER` notification per participant with the deduplication key `session:<id>:SESSION_REMINDER` and `ON CONFLICT DO NOTHING`, so repeated cycles and several workers never queue a second reminder. Rows are selected with `FOR UPDATE OF s SKIP LOCKED`, so a cancellation waits for the batch or the batch skips the session. A cancellation, completion or no-show correction deletes the session's unsent, unclaimed reminder in its own transaction. A reminder already claimed or sent stays, and the cancellation email follows it. If the worker is down for the whole reminder window, no reminder is sent after the start. Migration 21 adds a partial index on the start time of accepted sessions for this query.
+
+The integration test `TestSessionReminders` covers late acceptance, the exact 24-hour boundary, cancellation before and after queueing, cancellation after sending, worker downtime, repeated polls and the worker cycle.
 
 ## Email claims and retries
 
@@ -236,8 +244,10 @@ and TLS settings. [Demo startup and smoke test](../guides/local-demo.md)
 When running the worker on a host, set `WORKER_MONITOR_ADDR=127.0.0.1:9092`
 to enable private probes. `/livez` verifies that the monitor can respond.
 `/readyz` verifies PostgreSQL access and successful, recent expiration and
-email polling cycles. An expiration cycle counts as recent within the interval plus
-its 5-second budget and one 20-second batch timeout. `/metrics` reports the latest cycle completion times and
+email polling cycles. An expiration cycle, which also queues reminders, counts as
+recent within the interval plus twice its 5-second budget and twice one 20-second
+batch timeout, once for expirations and once for reminders. A failed reminder
+batch marks the cycle as failed, like a failed expiration batch. `/metrics` reports the latest cycle completion times and
 results plus pending and failed notification counts and the oldest pending
 age. `backend/ops/notifications.sql` gives aggregate retry, lease and due request expiration details.
 Keep health monitors on loopback. Investigate a growing pending age together

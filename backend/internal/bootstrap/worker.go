@@ -142,6 +142,7 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 			"lease_until", event.LeaseUntil.UTC(), "duration_ms", event.Duration.Milliseconds())
 	})
 	expiration := worker.Expiration{Service: newBookingService(pool), BatchSize: c.expirationBatch, MaxBatches: c.expirationCycle, Now: time.Now}
+	reminders := worker.Reminders{Service: newReminderService(pool), BatchSize: scheduling.ReminderBatchSize, MaxBatches: c.expirationCycle, Now: time.Now}
 
 	logger.Info("Tutti worker started", "expiration_interval", c.expirationInterval.String(),
 		"expiration_batch_size", c.expirationBatch, "expiration_max_batches", c.expirationCycle, "email_interval", c.emailInterval.String())
@@ -152,14 +153,19 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 		worker.Poll(ctx, c.expirationInterval, func(ctx context.Context) {
 			// D15: drain several bounded batches per cycle, not just one.
 			n, err := expiration.RunCycle(ctx)
-			health.completed(&health.expiration, err)
 			if err != nil {
 				reportWorkerError(ctx, logger, "expiration", err)
-				return
-			}
-			if n > 0 {
+			} else if n > 0 {
 				logger.Info("requests expired", "count", n)
 			}
+			// D16: the same cycle queues the due 24-hour session reminders.
+			queued, reminderErr := reminders.RunCycle(ctx)
+			if reminderErr != nil {
+				reportWorkerError(ctx, logger, "reminders", reminderErr)
+			} else if queued > 0 {
+				logger.Info("session reminders queued", "count", queued)
+			}
+			health.completed(&health.expiration, errors.Join(err, reminderErr))
 		})
 	}()
 	go func() {
