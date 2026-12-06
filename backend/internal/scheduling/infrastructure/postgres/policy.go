@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -26,11 +25,12 @@ func policyNumbers(p policy.Policy) [8]int {
 		h(b.UrgentNoticeMax), h(b.UrgentAnswerTime), h(b.UrgentStartBuffer), h(b.StandardStartBuffer)}
 }
 
-// CheckPolicy compares the session_policies row of the database with the
-// application policy (D19). It reads the stored rows and the row PostgreSQL
-// would create by default; the trial insert is always rolled back, so nothing
-// is kept. The API and the worker refuse to start on a difference, because
-// Go and the database checks would then disagree about the same rule.
+// CheckPolicy compares the session_policies table with the application policy
+// (D19): every stored row, and the row PostgreSQL would create from the column
+// defaults. That default row is tried in a transaction that is always rolled
+// back, so nothing is kept. The API and the worker refuse to start on a
+// difference, because Go and the database checks would then disagree about the
+// same rule. The error names the first column that differs.
 func CheckPolicy(ctx context.Context, db interface {
 	Begin(context.Context) (pgx.Tx, error)
 }, p policy.Policy) error {
@@ -40,24 +40,44 @@ func CheckPolicy(ctx context.Context, db interface {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	var stored int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM session_policies WHERE (`+policyColumns+`) IS DISTINCT FROM
-		($1::smallint,$2::smallint,$3::smallint,$4::smallint,$5::smallint,$6::smallint,$7::smallint,$8::smallint)`,
-		want[0], want[1], want[2], want[3], want[4], want[5], want[6], want[7]).Scan(&stored); err != nil {
+	// The checks of migration 4 keep every row equal, so there is one distinct row at most.
+	rows, err := tx.Query(ctx, `SELECT DISTINCT `+policyColumns+` FROM session_policies`)
+	if err != nil {
 		return err
 	}
-	if stored > 0 {
-		return errors.New("session_policies holds rows that differ from the application policy; apply the matching migration")
+	var stored [][8]int
+	for rows.Next() {
+		var got [8]int
+		if err := rows.Scan(&got[0], &got[1], &got[2], &got[3], &got[4], &got[5], &got[6], &got[7]); err != nil {
+			rows.Close()
+			return err
+		}
+		stored = append(stored, got)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, got := range stored {
+		if err := comparePolicy(got, want, "a stored row"); err != nil {
+			return err
+		}
 	}
 	var got [8]int
 	if err := tx.QueryRow(ctx, `INSERT INTO session_policies DEFAULT VALUES RETURNING `+policyColumns).
 		Scan(&got[0], &got[1], &got[2], &got[3], &got[4], &got[5], &got[6], &got[7]); err != nil {
 		return fmt.Errorf("session_policies rejects its own default row: %w", err)
 	}
+	return comparePolicy(got, want, "the column defaults")
+}
+
+// comparePolicy names the first session_policies column that differs from the
+// application policy; source says where the database value came from.
+func comparePolicy(got, want [8]int, source string) error {
 	for i := range got {
 		if got[i] != want[i] {
-			return fmt.Errorf("session_policies.%s is %d in the database but %d in the application policy; apply the matching migration",
-				policyNames[i], got[i], want[i])
+			return fmt.Errorf("session_policies.%s is %d in %s but %d in the application policy; apply the matching migration",
+				policyNames[i], got[i], source, want[i])
 		}
 	}
 	return nil

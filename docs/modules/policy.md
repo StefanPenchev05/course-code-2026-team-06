@@ -39,7 +39,7 @@ Error messages name the number from the policy, for example `booking requires at
 
 ### Startup check
 
-The API and the worker call `Validate()` and then `CheckPolicy` (Scheduling's PostgreSQL adapter) before they start. `CheckPolicy` compares the `session_policies` columns with the policy: the stored rows and the row PostgreSQL would create by default. It tries that default row in a transaction that is always rolled back, so nothing is kept. On a difference the process stops with a message such as `session_policies.min_booking_notice_hours is 3 in the database but 4 in the application policy; apply the matching migration`.
+The API and the worker call `Validate()` and then `CheckPolicy` (Scheduling's PostgreSQL adapter) before they start. `CheckPolicy` compares the `session_policies` columns with the policy: the stored rows and the row PostgreSQL would create by default. It tries that default row in a transaction that is always rolled back, so nothing is kept. On a difference the process stops with a message that names the first column that differs, for example `session_policies.min_booking_notice_hours is 3 in a stored row but 4 in the application policy; apply the matching migration` (or `in the column defaults` when the table has no rows yet). The unit test `TestCheckPolicy` covers both cases without a database.
 
 ### Agreement test
 
