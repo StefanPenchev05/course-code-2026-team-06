@@ -322,6 +322,7 @@ func TestPolicyCancellation(t *testing.T) {
 	})
 	f.testPolicyRaces(t)
 	f.testPolicyAuthority(t)
+	t.Run("cancellation closes at the scheduled start", f.testCancellationWindow)
 	for _, secret := range []string{"private cancellation evidence", "private policy fixture failure", "19.37"} {
 		if strings.Contains(f.logs.String(), secret) {
 			t.Fatal("private log", secret)

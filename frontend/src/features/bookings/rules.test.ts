@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../shared/api/client';
-import { bookingError, hasEnded, isLateCancellation, isWebLink, PURPOSES, startOptions, validMeetingLink } from './rules';
+import { bookingError, cancellationClosed, hasEnded, isLateCancellation, isWebLink, PURPOSES, startOptions, validMeetingLink } from './rules';
 
 const iso = (date: Date) => date.toISOString();
 
@@ -49,7 +49,22 @@ describe('isLateCancellation', () => {
   });
 });
 
+describe('cancellationClosed', () => {
+  const start = '2030-01-08T12:00:00Z';
+  it('allows cancelling up to and including the start, not after it (D14)', () => {
+    expect(cancellationClosed(start, new Date('2030-01-08T11:59:59Z'))).toBe(false);
+    expect(cancellationClosed(start, new Date(start))).toBe(false);
+    expect(cancellationClosed(start, new Date('2030-01-08T12:00:01Z'))).toBe(true);
+  });
+});
+
 describe('bookingError', () => {
+  it('explains a refused cancellation after the start', () => {
+    expect(bookingError(new ApiError(409, 'session cannot make this transition: the session has already started'))).toMatch(
+      /already started.*report a no-show/,
+    );
+  });
+
   it('explains overlaps and deadlines in plain words', () => {
     expect(bookingError(new ApiError(409, 'a participant already has a reservation in this interval'))).toMatch(/already have a session/);
     expect(bookingError(new ApiError(409, 'the session request has expired'))).toMatch(/expired/);

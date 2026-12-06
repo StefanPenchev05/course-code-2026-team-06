@@ -1,3 +1,4 @@
+import { ApiError } from '../../shared/api/client';
 import { errorMessage } from '../../shared/api/errors';
 import type { EventType } from '../../shared/realtime';
 import type { SessionStatus } from './types';
@@ -21,8 +22,12 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
   NO_SHOW: 'No-show',
 };
 
-/** Only these can be cancelled; the server re-checks the status when the coordinator confirms. */
-export function isCancellable(status: SessionStatus | undefined): boolean {
+/**
+ * Only requested and confirmed sessions that have not started can be cancelled (D14).
+ * The server re-checks both when the coordinator confirms.
+ */
+export function isCancellable(status: SessionStatus | undefined, startsAt?: string, now = new Date()): boolean {
+  if (startsAt !== undefined && now.getTime() > new Date(startsAt).getTime()) return false;
   return status === 'REQUESTED' || status === 'ACCEPTED';
 }
 
@@ -36,6 +41,9 @@ export function reasonProblem(reason: string): string | undefined {
 }
 
 export function cancellationError(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409 && /already started/i.test(error.message)) {
+    return 'This session has already started, so it can no longer be cancelled. A missed session is handled with a no-show report.';
+  }
   return errorMessage(error, {
     404: 'This session is not in your faculty or no longer exists.',
     409: 'This session can no longer be cancelled. It may have just been completed, cancelled or expired.',

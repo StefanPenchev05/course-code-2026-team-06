@@ -480,12 +480,16 @@ verification on a multi-role account. The route records coordinator capacity eve
 when that coordinator is also a participant; the participant cancellation route
 continues to apply its existing participant rules.
 
-Only `REQUESTED` and `ACCEPTED` may become `CANCELLED`. This reuses Scheduling's
-existing cancellation timing: there is no additional policy cutoff. An overdue
-request remains cancellable until expiration wins; an accepted session remains
-cancellable after its end until completion or another terminal transition wins.
+Only `REQUESTED` and `ACCEPTED` may become `CANCELLED`, and only up to the
+session's scheduled start (decision D14), the same rule as for participants and
+suspensions. An overdue request remains cancellable until expiration wins or the
+start passes. After the start a session can no longer be cancelled by anyone, so a
+no-show report filed after the end can always be confirmed: neither the absent
+participant nor a coordinator can turn the session into a cancellation first.
 `CANCELLED`, `DECLINED`, `EXPIRED`, `COMPLETED` and `NO_SHOW` return 409, including
-repeated policy cancellation. The operation never revives or deletes a session.
+repeated policy cancellation, and so does a started session ("the session has
+already started and can no longer be cancelled"). The operation never revives or
+deletes a session.
 
 `reason` is required, trimmed, and limited to 1–2000 UTF-8 bytes after trimming.
 Blank text, NUL and invalid UTF-8 are rejected. The 16 KiB JSON limit and strict
@@ -520,7 +524,7 @@ retains the original session and earlier history; released intervals can be book
 again subject to ordinary availability and overlap constraints.
 
 Policy cancellation always records `is_late_cancellation: false`, even within
-24 hours or after the scheduled start. It creates no violation, semester flag,
+24 hours of the scheduled start. It creates no violation, semester flag,
 suspension or reinstatement. Prior disciplinary evidence remains unchanged.
 Migration 13 records `COORDINATOR_POLICY` in the new history `cancellation_origin`
 column; new participant cancellations record `PARTICIPANT`. Other events and legacy

@@ -64,6 +64,14 @@ export function isLateCancellation(startsAt: string, now = new Date()): boolean 
   return new Date(startsAt).getTime() - now.getTime() < LATE_CANCELLATION_MS;
 }
 
+/**
+ * Cancelling closes at the scheduled start (D14); the start instant itself still counts.
+ * Afterwards a missed session is handled with a no-show report. The server checks it again.
+ */
+export function cancellationClosed(startsAt: string, now = new Date()): boolean {
+  return now.getTime() > new Date(startsAt).getTime();
+}
+
 export function byteLength(value: string): number {
   return new TextEncoder().encode(value).length;
 }
@@ -75,6 +83,9 @@ export function bookingError(error: unknown): string {
       return 'You or the tutor already have a session at this time. Choose another time.';
     }
     if (/expired/i.test(error.message)) return 'This request has expired: the answer deadline has passed.';
+    if (/already started/i.test(error.message)) {
+      return 'This session has already started, so it can no longer be cancelled. If someone did not come, report a no-show after it ends.';
+    }
     return 'This session was changed in the meantime (for example answered or cancelled). The list now shows its current status.';
   }
   if (error instanceof ApiError && error.status === 422) {

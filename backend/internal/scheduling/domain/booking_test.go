@@ -72,7 +72,7 @@ func TestBookingValidation(t *testing.T) {
 
 func TestBookingTransitionsAndLateCancellation(t *testing.T) {
 	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	s := Session{Status: Requested, ExpiresAt: now.Add(time.Hour)}
+	s := Session{Status: Requested, ExpiresAt: now.Add(time.Hour), StartsAt: now.Add(3 * time.Hour)}
 	for _, to := range []Status{Accepted, Declined, Cancelled} {
 		if err := s.Transition(to, now); err != nil {
 			t.Fatal(err)
@@ -97,5 +97,36 @@ func TestBookingTransitionsAndLateCancellation(t *testing.T) {
 	}
 	if LateCancellation(now, now.Add(24*time.Hour)) || !LateCancellation(now, now.Add(24*time.Hour-time.Second)) {
 		t.Fatal("24 hour boundary should be strict")
+	}
+}
+
+// D14: the professor's scenario. An absent tutor must not be able to cancel
+// after the session to avoid a pending no-show report, so cancelling closes at
+// the scheduled start for every caller of the shared state machine.
+func TestCancellationClosesAtScheduledStart(t *testing.T) {
+	start := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for _, status := range []Status{Requested, Accepted} {
+		s := Session{Status: status, RequestedAt: start.Add(-48 * time.Hour), ExpiresAt: start.Add(-24 * time.Hour),
+			StartsAt: start, EndsAt: start.Add(time.Hour)}
+		for _, at := range []time.Time{start.Add(-time.Hour), start.Add(-time.Microsecond), start} {
+			if err := s.Transition(Cancelled, at); err != nil {
+				t.Fatalf("%s at %s: %v", status, at, err)
+			}
+		}
+		for _, at := range []time.Time{start.Add(time.Microsecond), s.EndsAt, s.EndsAt.Add(7 * 24 * time.Hour)} {
+			err := s.Transition(Cancelled, at)
+			if !errors.Is(err, ErrSessionStarted) || !errors.Is(err, ErrBookingState) {
+				t.Fatalf("%s at %s: %v", status, at, err)
+			}
+		}
+	}
+	if CancellationClosed(start, start) || !CancellationClosed(start.Add(time.Microsecond), start) {
+		t.Fatal("the start instant itself must still allow cancelling")
+	}
+	// Completion and no-show stay possible after the start, so the session can
+	// still get its real outcome.
+	accepted := Session{Status: Accepted, StartsAt: start, EndsAt: start.Add(time.Hour)}
+	if accepted.Transition(Completed, accepted.EndsAt) != nil || accepted.Transition(NoShow, accepted.EndsAt) != nil {
+		t.Fatal("outcomes after the session must stay available")
 	}
 }

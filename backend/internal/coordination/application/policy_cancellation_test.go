@@ -50,7 +50,7 @@ func TestPolicyCancellationCurrentFacultyAndRole(t *testing.T) {
 			t.Fatal(actor, err, f.calls)
 		}
 	}
-	f := &policyFixture{faculty: "current faculty", session: scheduling.Session{ID: id, FacultyID: "current faculty", Status: scheduling.Requested}}
+	f := &policyFixture{faculty: "current faculty", session: scheduling.Session{ID: id, FacultyID: "current faculty", Status: scheduling.Requested, StartsAt: now.Add(time.Hour)}}
 	s := NewPolicyCancellation(f, func() time.Time { return now })
 	got, err := s.Cancel(context.Background(), valid, id, " Reason ")
 	if err != nil || got.CancelledBy != id || got.CancellationReason != "Reason" || strings.Join(f.calls, ",") != "transaction,authority,session,cancel" {
@@ -66,6 +66,13 @@ func TestPolicyCancellationCurrentFacultyAndRole(t *testing.T) {
 	f.faculty = "other faculty"
 	if _, err := s.Cancel(context.Background(), valid, id, "Reason"); !errors.Is(err, scheduling.ErrNotFound) {
 		t.Fatal(err)
+	}
+	// D14: once the scheduled start has passed, the locked session is refused.
+	f.calls = nil
+	f.faculty = "current faculty"
+	late := NewPolicyCancellation(f, func() time.Time { return now.Add(time.Hour + time.Microsecond) })
+	if _, err := late.Cancel(context.Background(), valid, id, "Reason"); !errors.Is(err, scheduling.ErrSessionStarted) || strings.Join(f.calls, ",") != "transaction,authority,session,cancel" {
+		t.Fatal(err, f.calls)
 	}
 	for _, input := range []struct{ id, reason string }{{"bad", "Reason"}, {id, " "}, {id, strings.Repeat("a", 2001)}, {id, string([]byte{0xff})}} {
 		f.calls = nil

@@ -153,6 +153,33 @@ describe('MySessionsPage', () => {
     expect(within(accepted).getByRole('link', { name: 'https://meet.example/x' })).toBeInTheDocument();
   });
 
+  it('replaces cancelling with a no-show report once a confirmed session has started (D14)', async () => {
+    const startedAt = Date.now() - 2 * 3_600_000;
+    mockApi({
+      'GET /api/v1/auth/me': () => json(200, verifiedStudent),
+      'GET /api/v1/sessions/me': ({ url }) =>
+        url.includes('status=ACCEPTED')
+          ? page([
+              session({
+                id: 'ses-2',
+                status: 'ACCEPTED',
+                subject_name: 'Databases',
+                meeting_link: 'https://meet.example/x',
+                starts_at: new Date(startedAt).toISOString(),
+                ends_at: new Date(startedAt + 3_600_000).toISOString(),
+              }),
+            ])
+          : page([session()]),
+    });
+    renderAt('/sessions');
+
+    const past = (await screen.findByRole('heading', { name: 'Databases' })).closest('li')!;
+    expect(within(past).queryByRole('button', { name: /^Cancel session/ })).not.toBeInTheDocument();
+    expect(within(past).getByRole('button', { name: 'Report a no-show' })).toBeInTheDocument();
+    const upcoming = screen.getByRole('heading', { name: 'Algorithms' }).closest('li')!;
+    expect(within(upcoming).getByRole('button', { name: /^Cancel session: Algorithms/ })).toBeInTheDocument();
+  });
+
   it('requires a reason to cancel, warns when it is late, and updates the list', async () => {
     const soon = new Date(Date.now() + 5 * 3_600_000);
     const { calls } = mockApi({

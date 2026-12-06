@@ -14,6 +14,9 @@ var (
 	ErrBookingOverlap = errors.New("a participant already has a reservation in this interval")
 	ErrBookingState   = errors.New("session cannot make this transition")
 	ErrRequestExpired = errors.New("the session request has expired")
+	// ErrSessionStarted is a state error, so callers that map ErrBookingState
+	// to a conflict keep working.
+	ErrSessionStarted = fmt.Errorf("%w: the session has already started", ErrBookingState)
 )
 
 type Status string
@@ -96,6 +99,10 @@ func earlier(a, b time.Time) time.Time {
 
 func LateCancellation(now, start time.Time) bool { return start.Sub(now) < 24*time.Hour }
 
+// CancellationClosed reports whether the scheduled start has passed. The start
+// instant itself still allows cancelling, matching suspension's starts_at >= at.
+func CancellationClosed(now, start time.Time) bool { return now.After(start) }
+
 type Session struct {
 	FacultyID          string     `json:"-"`
 	CompletedAt        *time.Time `json:"completed_at,omitempty"`
@@ -161,6 +168,12 @@ func (s Session) Transition(to Status, now time.Time) error {
 	case Cancelled:
 		if s.Status != Requested && s.Status != Accepted {
 			return ErrBookingState
+		}
+		// D14: cancelling is possible up to the scheduled start, for participants,
+		// coordinators and suspensions alike. Afterwards the session is completed,
+		// stays accepted or becomes a no-show, so it cannot escape a no-show report.
+		if CancellationClosed(now, s.StartsAt) {
+			return ErrSessionStarted
 		}
 	default:
 		return ErrBookingState

@@ -16,7 +16,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 
 ## Requirements
 
-- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D13 that changed rules after Deliverable 1, their sources, and the decisions still open.
+- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D15 that changed rules after Deliverable 1, their sources, and the decisions still open.
 - [requirements-traceability.md](requirements/requirements-traceability.md): status and evidence for each story, functional and non-functional requirement and use case.
 
 ## Modules

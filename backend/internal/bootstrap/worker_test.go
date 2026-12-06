@@ -17,7 +17,7 @@ func workerEnvironment(t *testing.T) {
 		"WORKER_EXPIRATION_INTERVAL": "10s", "WORKER_EMAIL_INTERVAL": "5s",
 		"WORKER_EMAIL_LEASE": "90s", "WORKER_EMAIL_RETRY_BASE": "30s", "WORKER_EMAIL_RETRY_MAX": "30m",
 		"SMTP_SEND_TIMEOUT": "20s", "SMTP_CONNECT_TIMEOUT": "5s", "SMTP_PORT": "587",
-		"WORKER_EXPIRATION_BATCH_SIZE": "50", "WORKER_EMAIL_BATCH_SIZE": "20", "WORKER_EMAIL_MAX_ATTEMPTS": "5",
+		"WORKER_EXPIRATION_BATCH_SIZE": "50", "WORKER_EXPIRATION_MAX_BATCHES": "20", "WORKER_EMAIL_BATCH_SIZE": "20", "WORKER_EMAIL_MAX_ATTEMPTS": "5",
 		"SMTP_HOST": "smtp.example", "SMTP_FROM": "tutti@uni.example", "SMTP_TLS_MODE": "starttls",
 		"SMTP_USERNAME": "", "SMTP_PASSWORD": "", "SMTP_PASSWORD_FILE": "", "SMTP_CA_FILE": "",
 		"DATABASE_URL": "",
@@ -32,7 +32,8 @@ func TestWorkerSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.email.Lease != 90*time.Second || c.email.MaxAttempts != 5 || c.smtp.SendTimeout != c.email.SendTimeout || c.smtp.TLSMode != "starttls" {
+	if c.email.Lease != 90*time.Second || c.email.MaxAttempts != 5 || c.smtp.SendTimeout != c.email.SendTimeout || c.smtp.TLSMode != "starttls" ||
+		c.expirationBatch != 50 || c.expirationCycle != 20 {
 		t.Fatal("unexpected effective settings")
 	}
 	for _, tc := range []struct{ key, value string }{
@@ -40,7 +41,8 @@ func TestWorkerSettings(t *testing.T) {
 		{"WORKER_EXPIRATION_INTERVAL", "2h"}, {"WORKER_EMAIL_INTERVAL", "invalid"},
 		{"WORKER_EMAIL_BATCH_SIZE", "0"}, {"WORKER_EMAIL_BATCH_SIZE", "101"},
 		{"WORKER_EMAIL_MAX_ATTEMPTS", "21"}, {"WORKER_EMAIL_MAX_ATTEMPTS", "-1"},
-		{"WORKER_EXPIRATION_BATCH_SIZE", "501"}, {"SMTP_PORT", "65536"}, {"SMTP_PORT", "abc"},
+		{"WORKER_EXPIRATION_BATCH_SIZE", "501"}, {"WORKER_EXPIRATION_MAX_BATCHES", "0"}, {"WORKER_EXPIRATION_MAX_BATCHES", "101"},
+		{"SMTP_PORT", "65536"}, {"SMTP_PORT", "abc"},
 		{"SMTP_SEND_TIMEOUT", "61s"}, {"SMTP_CONNECT_TIMEOUT", "0s"},
 		{"WORKER_EMAIL_LEASE", "30s"}, {"WORKER_EMAIL_LEASE", "3601s"},
 		{"WORKER_EMAIL_RETRY_BASE", "31m"}, {"WORKER_EMAIL_RETRY_MAX", "25h"},

@@ -25,7 +25,7 @@ func (w *policyWriter) RecordEvent(_ context.Context, e Event) error {
 }
 func TestPolicyCancellationWritesOneExplicitEvent(t *testing.T) {
 	now := time.Date(2028, 1, 1, 1, 2, 3, 123456789, time.FixedZone("test", 3600))
-	input := domain.Session{ID: "session", StudentID: "student", TutorID: "tutor", Status: domain.Accepted}
+	input := domain.Session{ID: "session", StudentID: "student", TutorID: "tutor", Status: domain.Accepted, StartsAt: now.Add(time.Hour)}
 	w := &policyWriter{}
 	out, err := CancelForPolicy(context.Background(), w, input, "coordinator", "  Reason  ", now)
 	if err != nil || out.Status != domain.Cancelled || out.Late || len(w.events) != 1 {

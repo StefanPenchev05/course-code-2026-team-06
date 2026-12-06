@@ -81,7 +81,9 @@ A booking is one session with a student and a tutor. The request identifies an a
 | `REQUESTED` | Assigned tutor accepts before the deadline | `ACCEPTED` |
 | `REQUESTED` | Assigned tutor declines before the deadline with a reason | `DECLINED` |
 | `REQUESTED` | Internal expiration runs at or after the deadline | `EXPIRED` |
-| `REQUESTED` or `ACCEPTED` | A participant cancels with a reason | `CANCELLED` |
+| `REQUESTED` or `ACCEPTED` | A participant cancels with a reason, up to the scheduled start | `CANCELLED` |
+
+Cancelling closes at the scheduled start, for participants, coordinators and suspensions alike (decision D14). The start instant itself is still allowed. Afterwards the session can only be completed by the tutor, stay accepted, or become a no-show through a confirmed report, so an absent participant cannot turn a reported no-show into a cancellation. The Go domain returns `409` with "the session has already started"; migration 20 adds a PostgreSQL trigger that rejects any new cancellation whose `cancelled_at` is after `starts_at`, without rewriting existing history.
 
 Online acceptance requires an HTTP or HTTPS meeting URL. Onsite acceptance requires a room or location. Acceptance rechecks current account, offering, and academic eligibility while holding locks. An accepted session remains reserved. Decline, expiration, and cancellation release both reservations. The existing row survives each transition. Stage 3B adds explicit completion and coordinator adjudication.
 
@@ -95,7 +97,7 @@ Let `N` be the elapsed time from the trusted request timestamp to session start.
 | 3 through 25 hours, inclusive | Earlier of request time + 1 hour and start time − 2 hours |
 | More than 25 hours | Earlier of request time + 48 hours and start time − 24 hours |
 
-Acceptance and decline are rejected at the expiration instant, even if the request is still stored as `REQUESTED`. The [background worker](workers.md) calls the same Scheduling expiration operation with a configurable batch size, defaulting to 50. `FOR UPDATE SKIP LOCKED` lets workers process different rows. Repeated polls preserve a single history entry and one queued email per recipient for each expiration.
+Acceptance and decline are rejected at the expiration instant, even if the request is still stored as `REQUESTED`. The [background worker](workers.md) calls the same Scheduling expiration operation with a configurable batch size, defaulting to 50, and repeats it within one cycle until no full batch is left (decision D15). `FOR UPDATE SKIP LOCKED` lets workers process different rows. Repeated polls preserve a single history entry and one queued email per recipient for each expiration.
 
 ### Booking API
 
@@ -106,7 +108,7 @@ All routes below are under `/api/v1` and require an authenticated, verified stud
 | `POST /sessions` | Creates a request and both reservations. Returns 201. |
 | `GET /sessions/me` | Lists sessions where the caller is a student or tutor. |
 | `GET /sessions/{id}` | Returns the session to either participant. |
-| `POST /sessions/{id}/cancel` | Either participant sends a non-empty `reason`. Returns the updated session. |
+| `POST /sessions/{id}/cancel` | Either participant sends a non-empty `reason` up to the scheduled start. Returns the updated session; `409` once the session has started. |
 | `GET /tutors/me/session-requests` | Assigned tutor's sessions. Defaults to `REQUESTED`. |
 | `POST /tutors/me/session-requests/{id}/accept` | Assigned tutor sends `meeting_link` or `meeting_room`. |
 | `POST /tutors/me/session-requests/{id}/decline` | Assigned tutor sends a non-empty `reason`. |
@@ -145,9 +147,9 @@ for validation, safe response fields, errors and Windows test commands.
 
 Scheduling's transaction-bound `PolicySessions` adapter reuses the existing locked
 session, update and event writer. Domain `CancelForPolicy` permits `REQUESTED` or
-`ACCEPTED` to become `CANCELLED`, with the existing cancellation timing and no extra
-cutoff. It records the coordinator, trimmed reason and server time with the late
-flag always false. Every terminal state conflicts. The existing reservation trigger
+`ACCEPTED` to become `CANCELLED` up to the scheduled start, like every other
+cancellation (D14). It records the coordinator, trimmed reason and server time with
+the late flag always false. Every terminal state and every started session conflicts. The existing reservation trigger
 releases both blocks; session/history/outbox changes commit together.
 
 Unlike participant operations above, this administrative path reads no participant
