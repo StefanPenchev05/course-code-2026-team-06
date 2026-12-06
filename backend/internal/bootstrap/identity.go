@@ -222,6 +222,10 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	coordhttp.NewFlaggedUsers(coordination.NewFlaggedUsers(coordpg.NewFlaggedUsers(pool, coordpg.FlaggedUsersDependencies{
 		Faculty: postgres.ReadCoordinatorFaculty, Accounts: postgres.AccountStates,
 	})), logger).RegisterRoutes(mux, identity)
+	// FR21/FR22, D17/D18: anonymous sponsor reports and the public sponsor list.
+	coordhttp.NewSponsorReports(coordination.NewSponsorReports(coordpg.NewSponsorReports(pool, coordpg.SponsorReportDependencies{
+		ReadFaculty: postgres.ReadCoordinatorFaculty, LockFaculty: postgres.LockCoordinatorFaculty, Activity: feedbackpg.ReportActivity,
+	}), time.Now), logger).RegisterRoutes(mux, identity)
 	hub, err := realtime.NewHub(realtime.DefaultConfig(), stats)
 	if err != nil {
 		return err

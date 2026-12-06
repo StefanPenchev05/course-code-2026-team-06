@@ -16,7 +16,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 
 ## Requirements
 
-- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D15 that changed rules after Deliverable 1, their sources, and the decisions still open.
+- [requirements-decisions.md](requirements/requirements-decisions.md): decisions D01–D18 that changed rules after Deliverable 1, their sources, and the decisions still open.
 - [requirements-traceability.md](requirements/requirements-traceability.md): status and evidence for each story, functional and non-functional requirement and use case.
 
 ## Modules
@@ -55,7 +55,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 
 - [implementation.md](database/implementation.md): PostgreSQL setup, migrations and transaction contracts.
 - [tutti-schema-v0.3.md](database/tutti-schema-v0.3.md): the approved schema and business rules; [tutti-schema-v0.2.dbml](database/tutti-schema-v0.2.dbml) is the earlier schema.
-- [openapi](openapi/): Identity, Catalog, tutoring and coordination, and private operations contracts.
+- [openapi](openapi/): Identity, Catalog, tutoring and coordination, sponsor reports, and private operations contracts.
 
 ## Archive
 

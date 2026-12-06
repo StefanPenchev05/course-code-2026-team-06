@@ -217,6 +217,13 @@ func (t *bookingTx) RecordEvent(ctx context.Context, event application.Event) er
 	if err != nil {
 		return err
 	}
+	// D16: a session leaving ACCEPTED (cancellation, completion or a no-show
+	// correction) withdraws its unsent reminder in the same transaction.
+	if event.From == domain.Accepted {
+		if _, err := t.tx.Exec(ctx, unsentReminders+` AND s.id=$1`, event.SessionID); err != nil {
+			return err
+		}
+	}
 	var kind, summary string
 	switch event.To {
 	case domain.Completed, domain.NoShow:

@@ -281,3 +281,26 @@ Existing rows and history are not checked or rewritten, and no data is changed.
 The down migration only drops the trigger and its function. Apply 20 together with
 the updated API and worker: an older API would still try such a late cancellation,
 and PostgreSQL would then refuse it with a server error instead of a clear `409`.
+
+## Migration 21: session reminder index (D16)
+
+`000021_session_reminders` adds the partial index
+`tutoring_sessions_accepted_starts_at_idx` on `starts_at` for `ACCEPTED`
+sessions. The worker uses it to find sessions starting within the next 24 hours
+(see [session reminders](../modules/workers.md#session-reminders)). Reminders use the
+existing `SESSION_REMINDER` notification type, the outbox and its
+`(recipient_user_id, deduplication_key)` uniqueness, so no table or data changes.
+The down migration only drops the index; reminder queries then become slower.
+
+## Migration 22: sponsor reports and acknowledgement (D17, D18)
+
+`000022_sponsor_reports` prepares the migration 8 tables for the first writer.
+It stops if `sponsor_reports` already has rows, because their semester cannot
+be guessed. It adds `sponsors.is_active` (default true) for the public
+acknowledgement and `sponsor_reports.semester_id`. The figures become nullable
+with a check that they are either all hidden or show at least five active
+users, and a unique constraint allows one report per faculty, semester and
+sponsor. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE` of reports, which
+are snapshots handed to sponsors. The down migration refuses while reports
+exist, since it would drop each report's semester; it is not a retention
+mechanism. See [sponsor reports](../modules/coordination.md#sponsor-reports-and-acknowledgement-fr21--fr22--nfr5-issue-45).
