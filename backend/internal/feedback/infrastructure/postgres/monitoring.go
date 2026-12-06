@@ -27,3 +27,24 @@ func (m *monitoring) FacultyStatistics(ctx context.Context, faculty string) (dom
 		Scan(&v.CompletedSessions, &v.HoursTaught, &v.AverageRating, &v.RatingCount)
 	return v, err
 }
+
+// ReportActivity publishes the counts behind a sponsor report (FR21, D17).
+func ReportActivity(tx pgx.Tx) application.SemesterActivityQueries { return &monitoring{tx} }
+
+// SemesterActivity counts currently COMPLETED sessions, like the monitoring
+// totals. A person who both learned and taught counts once; the average uses
+// individual ratings.
+func (m *monitoring) SemesterActivity(ctx context.Context, faculty, semester string) (domain.SemesterActivity, error) {
+	var v domain.SemesterActivity
+	err := m.tx.QueryRow(ctx, `
+		WITH held AS (
+			SELECT id,student_id,tutor_id FROM tutoring_sessions
+			WHERE status='COMPLETED' AND faculty_id=$1 AND semester_id=$2
+		)
+		SELECT (SELECT count(*) FROM held),
+			(SELECT count(*) FROM (SELECT student_id FROM held UNION SELECT tutor_id FROM held) people),
+			count(f.rating),round(avg(f.rating),2)::float8
+		FROM held h JOIN feedback f ON f.session_id=h.id`, faculty, semester).
+		Scan(&v.CompletedSessions, &v.ActiveUsers, &v.RatingCount, &v.AverageRating)
+	return v, err
+}

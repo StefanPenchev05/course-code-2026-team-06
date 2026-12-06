@@ -29,6 +29,9 @@ export function CoordinatorHomePage() {
         <li>
           <Link to="/coordinator/tutor-applications">Tutor applications</Link>: approve or reject students who want to tutor.
         </li>
+        <li>
+          <Link to="/coordinator/sponsor-reports">Sponsor reports</Link>: anonymous figures of a past semester for a sponsor.
+        </li>
       </ul>
     </section>
   );

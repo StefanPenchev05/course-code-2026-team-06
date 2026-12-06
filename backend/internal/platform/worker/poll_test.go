@@ -104,3 +104,32 @@ func TestRunCycleStopsAtCapAndOnError(t *testing.T) {
 		t.Fatal("a failed batch must end the cycle and keep earlier work", n, calls, err)
 	}
 }
+
+type reminder func(context.Context, time.Time, int) (int, error)
+
+func (f reminder) QueueDueRemindersBatch(ctx context.Context, now time.Time, limit int) (int, error) {
+	return f(ctx, now, limit)
+}
+
+// D16: reminders are drained in the same bounded way as expirations.
+func TestRemindersRunCycleDrainsBatches(t *testing.T) {
+	due, calls := 120, 0
+	w := Reminders{BatchSize: 50, MaxBatches: 20, Now: func() time.Time { return time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC) },
+		Service: reminder(func(ctx context.Context, _ time.Time, limit int) (int, error) {
+			if _, ok := ctx.Deadline(); !ok || limit != 50 {
+				t.Fatal("each reminder batch must be bounded", limit)
+			}
+			calls++
+			n := min(due, limit)
+			due -= n
+			return n, nil
+		})}
+	if n, err := w.RunCycle(context.Background()); err != nil || n != 120 || calls != 3 || due != 0 {
+		t.Fatalf("queued %d reminders in %d batches: %v", n, calls, err)
+	}
+	failure := errors.New("temporary database failure")
+	w.Service = reminder(func(context.Context, time.Time, int) (int, error) { return 0, failure })
+	if n, err := w.RunCycle(context.Background()); !errors.Is(err, failure) || n != 0 {
+		t.Fatal(n, err)
+	}
+}

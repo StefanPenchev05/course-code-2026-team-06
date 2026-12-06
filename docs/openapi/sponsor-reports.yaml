@@ -1,0 +1,357 @@
+openapi: 3.0.3
+info:
+  title: Tutti v1 sponsor reports and acknowledgement
+  version: 1.0.0
+  description: Anonymous sponsor reports for coordinators (FR21, decision D17) and the public list of active sponsors
+    for the plain-text acknowledgement (FR22, decision D18). See docs/modules/coordination.md.
+paths:
+  /api/v1/public/sponsors:
+    get:
+      operationId: listActiveSponsors
+      summary: List the active sponsors for the acknowledgement
+      description: 'Public: no session is needed. Returns the names of active sponsors only, ordered by name, at most 50.
+        No logo, link, contact or other sponsor data is exposed. Any query parameter is rejected. Sponsors are added
+        and switched off (is_active) by operators with SQL.'
+      security: []
+      responses:
+        '200':
+          description: Active sponsors; data is an empty array without any
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PublicSponsor'}
+              examples:
+                demo:
+                  value:
+                    data:
+                    - name: Example Learning Foundation (demo)
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/sponsor-reports:
+    get:
+      operationId: listSponsorReports
+      summary: List the sponsor reports of the coordinator's faculty
+      description: 'Every coordinator of the faculty sees all of its reports, newest first (created_at, then id,
+        descending). The faculty is the coordinator''s current faculty; it cannot be chosen. Only limit and offset are
+        accepted. Reports name no person and carry no identifier other than their own.'
+      security:
+      - secureSession: []
+      - developmentSession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - name: offset
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0, maximum: 100000, default: 0}
+      responses:
+        '200':
+          description: One page of reports
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                - pagination
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SponsorReport'}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+    post:
+      operationId: createSponsorReport
+      summary: Create an anonymous report for one sponsor and one whole past semester
+      description: 'Same-origin write. Only a semester that ended at least seven days ago can be reported. Figures count
+        the faculty''s currently COMPLETED sessions of that semester: distinct students and tutors (active_users),
+        sessions held and the average of individual ratings. All figures are null when fewer than five people took
+        part; the average is also null with fewer than five ratings. The first report of a faculty and semester fixes
+        the figures, and later reports for other sponsors copy them instead of counting again. There is one report per
+        sponsor, faculty and semester (409 otherwise). Reports are immutable snapshots.'
+      security:
+      - secureSession: []
+      - developmentSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - sponsor_id
+              - semester_id
+              properties:
+                sponsor_id: {type: string, format: uuid}
+                semester_id: {type: string, format: uuid}
+      responses:
+        '201':
+          description: Stored report
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data: {$ref: '#/components/schemas/SponsorReport'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '422':
+          description: Malformed identifiers, an unknown sponsor or semester, or a semester that ended less than seven
+            days ago
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/sponsor-reports/options:
+    get:
+      operationId: getSponsorReportOptions
+      summary: List the sponsors and semesters a report can be made for
+      description: All sponsors, active first then by name (inactive sponsors can still get a report), and at most 20
+        semesters that ended at least seven days ago, most recent first. Any query parameter is rejected.
+      security:
+      - secureSession: []
+      - developmentSession: []
+      responses:
+        '200':
+          description: Report choices
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data: {$ref: '#/components/schemas/SponsorReportOptions'}
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/sponsor-reports/{id}/export:
+    get:
+      operationId: exportSponsorReport
+      summary: Download one stored report as CSV
+      description: 'A header row and one data row, without identifiers or names of people. A text cell that a spreadsheet
+        would read as a formula gets a leading apostrophe. Reports of another faculty are not found. Any query parameter
+        is rejected.'
+      security:
+      - secureSession: []
+      - developmentSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: CSV file (RFC 4180, CRLF line endings)
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+              example: attachment; filename="tutti-sponsor-report-2026-02-01.csv"
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            text/csv:
+              schema: {type: string}
+              example: "sponsor,faculty,semester,period_start,period_end,created_at,active_users,sessions_held,average_rating,note\r\n\
+                Example Learning Foundation (demo),Faculty of Science,Summer 2026,2026-02-01,2026-06-30,2026-07-20T10:00:00Z,12,40,4.25,\r\n"
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+components:
+  securitySchemes:
+    secureSession:
+      type: apiKey
+      in: cookie
+      name: __Host-tutti_session
+      description: Identity session cookie when PUBLIC_ORIGIN uses HTTPS
+    developmentSession:
+      type: apiKey
+      in: cookie
+      name: tutti_session
+      description: Identity session cookie for local HTTP development only
+  responses:
+    HTTP400:
+      description: Malformed request, unknown or repeated query parameter
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP401:
+      description: Missing, expired or revoked session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP403:
+      description: Not a current coordinator, a suspended or closed account, or a write without the same Origin
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP404:
+      description: Missing report or a report of another faculty
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP409:
+      description: The sponsor already has a report for this semester and faculty
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP413:
+      description: Request body larger than 16 KiB
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP415:
+      description: Content-Type is not application/json
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP422:
+      description: Invalid identifier or pagination
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    HTTP500:
+      description: Internal failure with no private details
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error: {type: string}
+    Pagination:
+      type: object
+      additionalProperties: false
+      required:
+      - limit
+      - offset
+      - has_more
+      properties:
+        limit: {type: integer}
+        offset: {type: integer}
+        has_more: {type: boolean}
+    PublicSponsor:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name: {type: string}
+    Sponsor:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - is_active
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        is_active: {type: boolean, description: Inactive sponsors are no longer acknowledged in the app}
+    ReportableSemester:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - starts_at
+      - ends_at
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        starts_at: {type: string, format: date-time, description: Absolute start instant in UTC RFC3339}
+        ends_at: {type: string, format: date-time, description: Absolute exclusive end instant in UTC RFC3339}
+    SponsorReportOptions:
+      type: object
+      additionalProperties: false
+      required:
+      - sponsors
+      - semesters
+      properties:
+        sponsors:
+          type: array
+          items: {$ref: '#/components/schemas/Sponsor'}
+        semesters:
+          type: array
+          items: {$ref: '#/components/schemas/ReportableSemester'}
+    SponsorReport:
+      type: object
+      additionalProperties: false
+      description: Immutable anonymous snapshot. It names no person.
+      required:
+      - id
+      - sponsor_name
+      - faculty_name
+      - semester_name
+      - period_start
+      - period_end
+      - created_at
+      - active_users
+      - sessions_held
+      - average_rating
+      - figures_hidden
+      properties:
+        id: {type: string, format: uuid}
+        sponsor_name: {type: string}
+        faculty_name: {type: string}
+        semester_name: {type: string}
+        period_start: {type: string, format: date, description: First day of the semester in Luxembourg time}
+        period_end: {type: string, format: date, description: Last day of the semester in Luxembourg time}
+        created_at: {type: string, format: date-time}
+        active_users:
+          type: integer
+          nullable: true
+          minimum: 5
+          description: Distinct students and tutors of the completed sessions; null when fewer than five
+        sessions_held:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Completed sessions; null when the figures are hidden
+        average_rating:
+          type: number
+          nullable: true
+          minimum: 1
+          maximum: 5
+          description: Mean of individual ratings with two decimals; null when hidden or with fewer than five ratings
+        figures_hidden: {type: boolean, description: True when fewer than five people took part}

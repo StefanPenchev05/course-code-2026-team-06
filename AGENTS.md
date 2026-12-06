@@ -90,23 +90,23 @@ course-code-2026-team-06/
 │   │   ├── catalog/                  # Faculties, programs, subjects, membership
 │   │   ├── tutoring/                 # Tutor applications, approval, offerings, discovery
 │   │   ├── scheduling/               # Availability, bookings, completion, expiration
-│   │   ├── coordination/             # Attendance adjudication, violations/flags
+│   │   ├── coordination/             # Attendance adjudication, violations/flags, sponsor reports
 │   │   ├── feedback/                 # Ratings, tutor statistics, feedback access
 │   │   ├── notifications/            # Delivery worker application + PostgreSQL/SMTP
 │   │   └── platform/worker/          # Shared polling/worker mechanics
-│   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000020)
+│   ├── migrations/                   # Numbered .up.sql / .down.sql pairs (currently 000001–000022)
 │   └── tests/integration/            # Go integration tests, SQL fixture, shell/Python runners
 └── docs/
     ├── README.md                     # Map of the documentation folders
     ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
     ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
-    ├── requirements/                 # Decisions D01–D15 and the traceability matrix
+    ├── requirements/                 # Decisions D01–D18 and the traceability matrix
     ├── modules/
     │   ├── identity.md               # Auth, cookies, verification, activation, API
     │   ├── catalog.md                # Catalog endpoints, shared subject membership
     │   ├── tutoring.md               # Tutor applications, offerings, discovery
     │   ├── scheduling.md             # Recurrence, booking, state transitions
-    │   ├── coordination.md           # Attendance, coordinator review, violations
+    │   ├── coordination.md           # Attendance, coordinator review, violations, sponsor reports
     │   ├── feedback.md               # Ratings and derived activity data
     │   ├── workers.md                # Expiration worker, SMTP retries, leases
     │   ├── realtime.md               # WebSocket gateway and version-1 event contract

@@ -59,3 +59,6 @@ FROM tutoring_sessions CROSS JOIN LATERAL (VALUES
     ('ACCEPTED','COMPLETED',completed_at,tutor_id)
 ) AS events(previous,current,at,actor)
 WHERE id='f6000000-0000-4000-8000-000000000026';
+-- One fictional sponsor for the plain-text acknowledgement at the bottom of every page (FR22, D18).
+INSERT INTO sponsors (id,name,branding_info)
+VALUES ('f6000000-0000-4000-8000-000000000027','Example Learning Foundation (demo)','Fictional local demo sponsor');

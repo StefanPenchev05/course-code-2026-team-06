@@ -5,6 +5,7 @@ import { hasRole } from '../features/auth/types';
 import { Button } from '../shared/ui';
 import { RealtimeNotice } from './RealtimeNotice';
 import { devPasswordLogin } from '../features/auth/devLogin';
+import { SponsorAcknowledgement } from '../features/sponsorReports';
 
 export function AppLayout() {
   const { user, logout } = useAuth();
@@ -69,6 +70,7 @@ export function AppLayout() {
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />
       </main>
+      <SponsorAcknowledgement />
     </div>
   );
 }

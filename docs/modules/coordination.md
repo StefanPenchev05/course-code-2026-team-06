@@ -723,6 +723,41 @@ Both commands build the existing runtime and test targets and create isolated, d
 
 `TestIssueReporting` includes `coordinator_inbox_and_resolution` as well as the original creation regression tests. The coordinator suite checks multiple/empty faculty inboxes, stable pagination, historical detail, required notes and strict JSON, role and cross-faculty denials, stored ownership after a reporter moves, legacy evidence, failed audit/update rollback, one winning concurrent resolution, and lock-controlled coordinator reassignment/removal/suspension/closure and cancellation. It also verifies that general issue handling leaves scheduling, discipline and notifications unchanged. The schema suite tests actual legacy-data upgrade through migrations 11 and 12, migration 12 rollback without data loss, constraints, complete rollback, and reapplication. Existing attendance tests cover concurrent completion/reporting, conflicting decisions, faculty isolation, threshold routing, and rollback after failed audit writes.
 
+## Sponsor reports and acknowledgement (FR21 / FR22 / NFR5, Issue #45)
+
+Decisions D17 and D18 define this feature. A coordinator makes an anonymous report for one sponsor about one whole past semester of the coordinator's current faculty. Every coordinator of that faculty sees and downloads all of its reports; nobody else does. The page is **Coordinator → Sponsor reports** (`/coordinator/sponsor-reports`).
+
+| Rule | Behaviour |
+| --- | --- |
+| Period | Only a whole semester that ended at least seven days ago, when late completions and no-show reports (D06) have settled. `period_start` and `period_end` are the semester's first and last day in Luxembourg time. |
+| Figures | The faculty's currently `COMPLETED` sessions of that semester, using the faculty and semester stored on each session: distinct students and tutors (`active_users`; a person who learned and taught counts once), sessions held, and the average of the individual ratings with two decimals. Feedback publishes this count to Coordination. |
+| Small groups | With fewer than five people every figure is hidden (`null`, `figures_hidden: true`). The average also needs five ratings. There are no breakdowns by subject, tutor or program. |
+| Frozen figures | The first report of a faculty and semester fixes the figures. Later reports for other sponsors copy them instead of counting again, so comparing two reports reveals nothing about a later correction. A PostgreSQL advisory lock per faculty and semester makes simultaneous first reports wait for each other. |
+| One per sponsor | One report per sponsor, faculty and semester. Another request answers `409`; the stored report can be downloaded again. Inactive sponsors can still get a report. |
+| Snapshot | Reports are never edited or deleted: triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`. Retention (U04, #42, #60) still needs an approved procedure. |
+| Export | The CSV file has a header row and one data row: sponsor, faculty, semester, period, creation time, the figures and a note that explains hidden figures. It has no identifiers and no names of people. A text cell that a spreadsheet would read as a formula gets a leading apostrophe. |
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/coordinator/sponsor-reports/options` | All sponsors (active first) and up to 20 semesters that can be reported. |
+| `GET /api/v1/coordinator/sponsor-reports?limit=&offset=` | The faculty's reports, newest first. |
+| `POST /api/v1/coordinator/sponsor-reports` | Body `{"sponsor_id","semester_id"}`; same-origin write; `201`, `409` or `422`. |
+| `GET /api/v1/coordinator/sponsor-reports/{id}/export` | CSV download; a report of another faculty is not found. |
+| `GET /api/v1/public/sponsors` | Names of active sponsors (at most 50), without a session. |
+
+The [OpenAPI contract](../openapi/sponsor-reports.yaml) lists the fields and errors.
+
+**Acknowledgement (FR22, D18).** Every page, also before signing in, ends with one plain sentence such as "Tutti is supported by A and B." It has no logo, link or tracking, and nothing is shown when there are no active sponsors or the list cannot be loaded. Operators add and retire sponsors with SQL; `branding_info` is an internal note and is never shown:
+
+```sql
+INSERT INTO sponsors (name, branding_info) VALUES ('Name of the sponsor', 'Internal note, e.g. agreement reference');
+UPDATE sponsors SET is_active = false WHERE name = 'Name of the sponsor'; -- the sponsorship ended
+```
+
+A sponsor that is named by a report cannot be deleted; switch it off instead. A fresh demo database gets one fictional sponsor from the demo seed.
+
+`TestSponsorReports` covers the seven-day boundary, unknown choices, the minimum group, frozen figures after a later completion, the `409` duplicate, faculty scope, pagination, the exact CSV file, the public list and the database guards. Unit tests cover the rules, authorization and error mapping; frontend component tests cover the page, the form and the footer.
+
 ## Realtime invalidations (#88)
 
 Migration 18 captures issue/attendance decisions, violations, flags, policy

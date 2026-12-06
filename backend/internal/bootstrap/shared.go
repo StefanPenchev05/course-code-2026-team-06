@@ -43,3 +43,9 @@ func newBookingService(pool *pgxpool.Pool) *scheduling.BookingService {
 	})
 	return scheduling.NewBooking(repo, time.Now)
 }
+
+// newReminderService needs no booking dependencies: reminders only read
+// sessions and write the outbox (D16).
+func newReminderService(pool *pgxpool.Pool) *scheduling.ReminderService {
+	return scheduling.NewReminders(schedulingpg.NewBooking(pool, schedulingpg.BookingDependencies{}))
+}

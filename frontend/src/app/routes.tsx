@@ -27,6 +27,7 @@ import { CoordinatorNoShowReportPage } from '../pages/CoordinatorNoShowReportPag
 import { CoordinatorNoShowReportsPage } from '../pages/CoordinatorNoShowReportsPage';
 import { CoordinatorFlagsPage } from '../pages/CoordinatorFlagsPage';
 import { CoordinatorUserPage } from '../pages/CoordinatorUserPage';
+import { CoordinatorSponsorReportsPage } from '../pages/CoordinatorSponsorReportsPage';
 
 /**
  * All screens of the app. Replace a ComingSoonPage with the real page when
@@ -83,6 +84,7 @@ export const routes: RouteObject[] = [
               { path: 'coordinator/no-show-reports/:id', element: <CoordinatorNoShowReportPage /> },
               { path: 'coordinator/flags', element: <CoordinatorFlagsPage /> },
               { path: 'coordinator/users/:id', element: <CoordinatorUserPage /> },
+              { path: 'coordinator/sponsor-reports', element: <CoordinatorSponsorReportsPage /> },
             ],
           },
         ],

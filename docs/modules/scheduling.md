@@ -99,6 +99,10 @@ Let `N` be the elapsed time from the trusted request timestamp to session start.
 
 Acceptance and decline are rejected at the expiration instant, even if the request is still stored as `REQUESTED`. The [background worker](workers.md) calls the same Scheduling expiration operation with a configurable batch size, defaulting to 50, and repeats it within one cycle until no full batch is left (decision D15). `FOR UPDATE SKIP LOCKED` lets workers process different rows. Repeated polls preserve a single history entry and one queued email per recipient for each expiration.
 
+### Session reminders
+
+Both participants of an accepted session get one email reminder 24 hours before the start (FR20, decision D16). The [background worker](workers.md#session-reminders) queues it in the same cycle as expiration. There is no reminder if the session was accepted less than 24 hours before the start; exactly 24 hours still gets one. Cancelling, completing or correcting a session to a no-show withdraws a reminder that has not been sent yet, in the same transaction. An unsent reminder is also withdrawn once the start has passed. A reminder that was already sent cannot be withdrawn, so the cancellation email follows it.
+
 ### Booking API
 
 All routes below are under `/api/v1` and require an authenticated, verified student. Writes use the same-origin guard.

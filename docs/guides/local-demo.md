@@ -11,7 +11,7 @@ python3 infra/demo.py setup
 npm --prefix frontend ci
 ```
 
-Setup creates a private, ignored `.env.demo`, starts PostgreSQL, Redis, Keycloak and Mailpit, applies `backend/migrations`, seeds the database, binds synthetic provider accounts and starts the existing Go worker. It uses the dedicated Compose project `tutti-demo`. Run setup again to refresh the next seven days of availability and apply new migrations. Account state, bindings and existing sessions carry over between runs.
+Setup creates a private, ignored `.env.demo`, starts PostgreSQL, Redis, Keycloak and Mailpit, applies `backend/migrations`, seeds the database, binds synthetic provider accounts and starts the existing Go worker. It uses the dedicated Compose project `tutti-demo`. Run setup again to refresh the next seven days of availability and apply new migrations. Account state, bindings and existing sessions carry over between runs. A fresh demo database also gets one fictional sponsor, thanked at the bottom of every page; an existing one keeps its sponsors ([adding a sponsor](../modules/coordination.md#sponsor-reports-and-acknowledgement-fr21--fr22--nfr5-issue-45)).
 
 In one terminal from the repository root, start the API.
 
