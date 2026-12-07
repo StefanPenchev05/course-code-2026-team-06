@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Avatar } from '../shared/ui/Avatar';
 import { BookingForm } from '../features/bookings/BookingForm';
 import type { Session } from '../features/bookings/types';
 import { tutorsApi } from '../features/tutors/api';
@@ -48,7 +49,7 @@ export function TutorProfilePage() {
 
   const backLink = (
     <p>
-      <Link to={searchedSubject ? `/tutors?subject_id=${encodeURIComponent(searchedSubject)}` : '/tutors'}>← Back to search</Link>
+      <Link to={params.size ? '/tutors?'+params.toString() : '/tutors'}>← Back to search</Link>
     </p>
   );
 
@@ -78,7 +79,8 @@ export function TutorProfilePage() {
   return (
     <section className="page">
       {backLink}
-      <h1>{profile.name}</h1>
+      <a className="mobile-calendar-link" href="#free-times-heading">View free times ↓</a>
+      <div className="profile-columns"><div className="profile-bio"><header className="profile-header"><Avatar name={profile.name}/><div><h1>{profile.name}</h1><p className="muted">Approved peer tutor</p></div></header>
       <p className="card__meta">{ratingText(profile)}</p>
       {profile.description && <p>{profile.description}</p>}
 
@@ -95,6 +97,7 @@ export function TutorProfilePage() {
         </ul>
       </section>
 
+      </div><div className="profile-calendar">
       {booked && (
         <div ref={bookedRef} tabIndex={-1}>
         <Alert kind="success" title="Request sent">
@@ -108,6 +111,7 @@ export function TutorProfilePage() {
 
       <FreeTimes
         tutorId={profile.id}
+        selected={chosen}
         reloadKey={freeTimesVersion}
         onSelect={(slot) => {
           setBooked(null);
@@ -147,6 +151,7 @@ export function TutorProfilePage() {
           }}
         />
       )}
+      </div></div>
     </section>
   );
 }

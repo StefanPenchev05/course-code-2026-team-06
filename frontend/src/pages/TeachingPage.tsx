@@ -10,6 +10,7 @@ export function TeachingPage() {
         Students can book you during your <Link to="/tutor/availability">free times</Link>. Answer requests before their deadline, and mark
         sessions as completed once they have taken place.
       </p>
+      <div className="teaching-links"><Link to="/tutor/availability">Manage availability</Link><Link to="/tutor/activity">View teaching activity</Link></div>
       <TutorQueues />
     </section>
   );

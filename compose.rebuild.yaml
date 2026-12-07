@@ -1,0 +1,12 @@
+services:
+  keycloak:
+    environment:
+      KC_HOSTNAME: http://127.0.0.1:8181
+    ports: !override
+      - "127.0.0.1:8181:8080"
+    volumes:
+      - ${REBUILD_REALM_DIR:?Private realm directory required}:/opt/keycloak/data/import:ro
+  worker:
+    environment:
+      WORKER_MONITOR_ADDR: 127.0.0.1:9092
+

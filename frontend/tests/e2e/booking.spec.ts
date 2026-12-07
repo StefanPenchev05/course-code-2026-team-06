@@ -19,7 +19,9 @@ function sharedWindow() {
 async function openProfileFromSearch(page: Page, tutor: Student) {
   const { subjectName } = testCatalog();
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
-  await page.getByRole('list', { name: 'Subjects in your program' }).getByRole('button', { name: new RegExp(subjectName) }).click();
+  await page.getByRole('button', { name: 'Search by subject' }).click();
+  await page.getByLabel('Subject', {exact:true}).fill(testCatalog().subjectCode);
+  await page.getByRole('list', { name: 'Matching subjects' }).getByRole('button', { name: new RegExp(subjectName) }).click();
   await page.getByRole('link', { name: tutor.name }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
 }
@@ -78,6 +80,9 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   await expect(card).toHaveCount(0); // leaves the "requested and confirmed" list
 
   await page.getByRole('button', { name: 'All sessions' }).click();
+  await page.getByLabel('Session status').selectOption('COMPLETED');
+  await expect(page.getByText('No sessions with this status.')).toBeVisible();
+  await page.getByLabel('Session status').selectOption('CANCELLED');
   const cancelled = page.getByRole('listitem').filter({ hasText: 'Please help me with past exam questions.' });
   await expect(cancelled.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(cancelled.getByText('You cancelled. Reason: My exam was moved.')).toBeVisible();

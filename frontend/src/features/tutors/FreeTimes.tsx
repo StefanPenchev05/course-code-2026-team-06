@@ -1,9 +1,10 @@
+import { WindowCalendar } from '../availability/WindowCalendar';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, Spinner } from '../../shared/ui';
 import { tutorsApi } from './api';
-import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
+import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import type { FreeSlot } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +25,7 @@ async function loadWindow(tutorId: string, from: Date, to: Date, signal: AbortSi
 
 interface FreeTimesProps {
   tutorId: string;
+  selected?: FreeSlot | null;
   /** When given, each free time is a button that starts booking it (#32). */
   onSelect?: (slot: FreeSlot) => void;
   /** Reload after a booking took some of the free time. */
@@ -39,7 +41,7 @@ interface FreeTimesProps {
  * The tutor's free time, two weeks at a time. This is a snapshot: the booking
  * step (#32) re-checks availability on the server.
  */
-export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
+export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
   const [start] = useState(() => now ?? new Date());
   const [windowIndex, setWindowIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -102,8 +104,8 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
         <p>No free time in these two weeks.</p>
       )}
       {current?.status === 'ok' && current.slots.length > 0 && (
-        <div className="day-list">
-          {groupByDay(current.slots, timeZone).map((day) => (
+        <WindowCalendar windows={current.slots} timeZone={timeZone}>
+          {(day) => (
             <div key={day.key} className="day">
               <h3 className="day__title">{day.label}</h3>
               <ul className="slot-list">
@@ -113,6 +115,7 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
                       <button
                         type="button"
                         className="slot__button"
+                        aria-pressed={selected?.id === slot.id && selected.starts_at === slot.starts_at}
                         onClick={() => onSelect(slot)}
                         aria-label={`Book ${day.label}, ${timeRange(slot, timeZone)}, ${MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}`}
                       >
@@ -129,8 +132,8 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
                 ))}
               </ul>
             </div>
-          ))}
-        </div>
+          )}
+        </WindowCalendar>
       )}
 
       <div className="button-row">

@@ -1,38 +1,91 @@
 import { Link } from 'react-router';
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  BookOpenCheck,
+  ClipboardList,
+  Flag,
+  MessagesSquare,
+  Users,
+  FileChartColumn,
+} from 'lucide-react';
 import { FacultyOverview } from '../features/coordinatorMonitoring';
 
-/** /coordinator (#35): faculty tutoring totals and the coordinator's tools. */
+const desks = [
+  {
+    title: 'Review queue',
+    links: [
+      {
+        path: 'verifications',
+        title: 'Student registrations',
+        hint: 'Check enrollment and program membership.',
+        icon: Users,
+      },
+      {
+        path: 'tutor-applications',
+        title: 'Tutor applications',
+        hint: 'Review declared grades and subject qualifications.',
+        icon: BadgeCheck,
+      },
+      {
+        path: 'no-show-reports',
+        title: 'No-show reports',
+        hint: 'Review attendance evidence from participants.',
+        icon: ClipboardList,
+      },
+    ],
+  },
+  {
+    title: 'Faculty operations',
+    links: [
+      {
+        path: 'issues',
+        title: 'Problem reports',
+        hint: 'Investigate and resolve reported problems.',
+        icon: MessagesSquare,
+      },
+      { path: 'flags', title: 'Flagged accounts', hint: 'Review repeat violations and account status.', icon: Flag },
+      {
+        path: 'tutors',
+        title: 'Tutors',
+        hint: 'Inspect teaching activity, schedules and feedback.',
+        icon: BookOpenCheck,
+      },
+      {
+        path: 'sponsor-reports',
+        title: 'Sponsor reports',
+        hint: 'Export anonymous semester summaries.',
+        icon: FileChartColumn,
+      },
+    ],
+  },
+];
+
 export function CoordinatorHomePage() {
   return (
     <section className="page">
       <h1>Coordinator</h1>
       <p>Tutoring in your faculty at a glance.</p>
       <FacultyOverview />
-      <h2>Tools</h2>
-      <ul>
-        <li>
-          <Link to="/coordinator/verifications">Student registrations</Link>: approve or reject new students of your faculty.
-        </li>
-        <li>
-          <Link to="/coordinator/no-show-reports">No-show reports</Link>: confirm or reject reports that someone missed a session.
-        </li>
-        <li>
-          <Link to="/coordinator/flags">Flagged accounts</Link>: review repeated violations and suspend or reinstate accounts.
-        </li>
-        <li>
-          <Link to="/coordinator/tutors">Tutors</Link>: activity, schedules and feedback of each tutor; cancel sessions for policy
-          reasons.
-        </li>
-        <li>
-          <Link to="/coordinator/issues">Problem reports</Link>: read and resolve problems reported by students and tutors.
-        </li>
-        <li>
-          <Link to="/coordinator/tutor-applications">Tutor applications</Link>: approve or reject students who want to tutor.
-        </li>
-        <li>
-          <Link to="/coordinator/sponsor-reports">Sponsor reports</Link>: anonymous figures of a past semester for a sponsor.
-        </li>
-      </ul>
+      <div className="faculty-desks">
+        {desks.map((desk) => (
+          <section key={desk.title}>
+            <h2>{desk.title}</h2>
+            <ul className="desk-links">
+              {desk.links.map((item) => (
+                <li key={item.path}>
+                  <item.icon aria-hidden="true" />
+                  <div>
+                    <Link to={'/coordinator/' + item.path}>{item.title}</Link>
+                    <p>{item.hint}</p>
+                  </div>
+                  <ArrowUpRight aria-hidden="true" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </section>
   );
 }

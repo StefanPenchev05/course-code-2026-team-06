@@ -124,6 +124,7 @@ export function LoginPage() {
   const notice = ended ? ENDED_NOTICE[ended] : unfinished ? UNFINISHED_NOTICE : null;
 
   return (
+    <div className="login-shell"><aside className="login-art" aria-label="Peer tutoring"><p>Free tutoring from your university peers.</p><img src="/study.webp" alt="" width="600" height="400" style={{height:"auto"}} /></aside>
     <section className="page page--narrow">
       <h1>Log in</h1>
       {notice && (
@@ -159,6 +160,6 @@ export function LoginPage() {
         <li>Logging out of Tutti doesn't sign you out of your university account.</li>
       </ul>
       {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
-    </section>
+    </section></div>
   );
 }

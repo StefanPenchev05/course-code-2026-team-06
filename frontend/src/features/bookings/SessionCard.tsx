@@ -7,6 +7,7 @@ import { Alert, Button, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
 import { ParticipantNoShow } from '../noShowReports';
+import { sessionCalendar } from './calendar';
 import { sessionsApi } from './api';
 import { bookingError, byteLength, cancellationClosed, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
 import type { Session, SessionStatus } from './types';
@@ -27,6 +28,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
   const { policy } = usePolicy();
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
+  const calendar = session.viewer_role ? sessionCalendar(session) : null;
   const role = session.viewer_role === 'TUTOR' ? 'You are the tutor' : 'You are the student';
   const byMe = session.cancelled_by_user_id && session.cancelled_by_user_id === (session.viewer_role === 'TUTOR' ? session.tutor_id : session.student_id);
 
@@ -59,6 +61,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         </p>
       )}
       {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
+      {calendar && <p><a download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Download calendar event</a></p>}
       {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
       {session.status === 'CANCELLED' && (
         <p>

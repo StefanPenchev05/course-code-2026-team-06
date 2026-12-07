@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { sessionsApi } from './api';
+import type { Session } from './types';
+import { useLiveRefresh } from '../../shared/realtime';
+import { Alert, Spinner } from '../../shared/ui';
+
+async function upcoming(status: 'ACCEPTED' | 'REQUESTED', signal: AbortSignal) {
+  const now = Date.now();
+  const found: Session[] = [];
+  let offset = 0;
+  while (found.length < 3) {
+    const page = await sessionsApi.mine(status, offset, signal);
+    found.push(...page.data.filter((session) => Date.parse(session.ends_at) > now));
+    if (!page.pagination.has_more || page.data.length === 0) break;
+    offset += page.data.length;
+  }
+  return found.slice(0, 3);
+}
+
+export function HomeSessions() {
+  const [sessions, setSessions] = useState<Session[] | null>(null);
+  const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  useLiveRefresh(['booking.changed'], refresh);
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([upcoming('ACCEPTED', controller.signal), upcoming('REQUESTED', controller.signal)]).then(
+      (pages) => {
+        if (!controller.signal.aborted) {
+          setSessions(
+            pages
+              .flat()
+              .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+              .slice(0, 3),
+          );
+          setError(false);
+        }
+      },
+      () => {
+        if (!controller.signal.aborted) setError(true);
+      },
+    );
+    return () => controller.abort();
+  }, [revision]);
+  return (
+    <section className="home-sessions">
+      <h2>Session planner</h2>
+      {error ? (
+        <Alert action={<button onClick={refresh}>Retry</button>}>Could not load your sessions.</Alert>
+      ) : sessions === null ? (
+        <Spinner label="Loading sessions…" />
+      ) : sessions.length ? (
+        <ul>
+          {sessions.map((s) => (
+            <li key={s.id}>
+              <Link to="/sessions">{s.subject_name}</Link>
+              <time dateTime={s.starts_at}>
+                {new Date(s.starts_at).toLocaleString(undefined, {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+              </time>
+              <span className={'badge badge--' + s.status.toLowerCase()}>
+                {s.status === 'ACCEPTED' ? 'Confirmed' : 'Requested'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>You have no upcoming sessions.</p>
+      )}
+      <Link to="/sessions">View session history</Link>
+    </section>
+  );
+}

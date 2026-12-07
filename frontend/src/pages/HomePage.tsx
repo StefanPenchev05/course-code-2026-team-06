@@ -1,4 +1,6 @@
-import { Link } from 'react-router';
+import { HomeSessions } from '../features/bookings/HomeSessions';
+import { SubjectSearch } from '../features/catalog';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { ResubmitForm } from '../features/auth/ResubmitForm';
 import { hasRole } from '../features/auth/types';
@@ -31,27 +33,33 @@ function VerificationNotice() {
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   if (!user) return null;
 
   return (
     <section className="page">
-      <h1>Welcome, {user.name}</h1>
+      <header className="workspace-banner"><img src="/study.webp" alt="" />
+        <h1>Welcome, {user.name}</h1>
+        {user.verified_student ? <><p>Explore subjects in your program and choose a time to study with a peer.</p><Link to="/tutors">Explore tutors <span aria-hidden="true">→</span></Link></> :
+          <p>{hasRole(user,'coordinator') ? 'Review faculty requests, tutoring activity and student registrations.' : 'Your registration and account status appear below.'}</p>}
+      </header>
       <VerificationNotice />
-      <ul className="link-list">
+      {user.verified_student && <div className="home-columns"><section className="home-subjects"><h2>Subjects in your program</h2>{user.program_id ? <SubjectSearch selected={null} programId={user.program_id} onSelect={subject=>{if(subject) navigate('/tutors?subject_id='+encodeURIComponent(subject.id));}}/> : <p>Your program is unavailable.</p>}</section><HomeSessions/></div>}
+      <ul className="action-grid">
         {user.verified_student && (
           <>
             <li>
-              <Link to="/tutors">Find a tutor</Link>
+              <Link to="/tutors">Find a tutor</Link><p>Search approved tutors by subject.</p>
             </li>
             <li>
-              <Link to="/sessions">My sessions</Link>
+              <Link to="/sessions">My sessions</Link><p>Review requests and confirmations.</p><Link to="/sessions?show=COMPLETED">Completed sessions and feedback</Link>
             </li>
             <li>
-              <Link to="/tutor-applications">Become a tutor</Link>
+              <Link to="/tutor-applications">Become a tutor</Link><p>View your application status or apply to teach.</p>
             </li>
             <li>
-              <Link to="/report">Report a problem</Link>
+              <Link to="/report">Report a problem</Link><p>Send a private report to your coordinator.</p>
             </li>
           </>
         )}

@@ -122,38 +122,42 @@ def provider_request(path, *, token="", fields=None, data=None):
     if data is not None:
         payload = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
-    with urlopen(Request("http://localhost:8180" + path, data=payload, headers=headers), timeout=10) as response:
+    with urlopen(Request(ISSUER.split("/realms/")[0] + path, data=payload, headers=headers), timeout=10) as response:
         if response.status == 201:
             return response.headers["Location"].rsplit("/", 1)[-1]
         return json.load(response)
 
 
-def bind_demo_accounts(environment):
+def bind_demo_accounts(environment, accounts=None, existing=None):
+    if accounts is None:
+        accounts = [(f"tutti-demo-{role}", f"{role}@example.test", "Tutti Demo", last_name,
+                     f"f6000000-0000-4000-8000-000000000{suffix}")
+                    for role, (last_name, suffix) in ACCOUNTS.items()]
     token = provider_request("/realms/master/protocol/openid-connect/token", fields={
         "client_id": "admin-cli", "grant_type": "password",
         "username": environment["KEYCLOAK_ADMIN_USERNAME"], "password": environment["KEYCLOAK_ADMIN_PASSWORD"],
     })["access_token"]
     users = "/admin/realms/tutti-demo/users"
     with tempfile.TemporaryDirectory(prefix="tutti-demo-") as directory:
-        operator = str(Path(directory) / "oidc-provision")
+        operator = str(Path(directory) / ("oidc-provision.exe" if os.name == "nt" else "oidc-provision"))
         run(["go", "-C", "backend", "build", "-o", operator, "./cmd/oidc-provision"], environment)
-        for role, (last_name, suffix) in ACCOUNTS.items():
-            email = f"{role}@example.test"
-            username = f"tutti-demo-{role}"
+        for username, email, first_name, last_name, local_id in accounts:
             saved = provider_request(users + "?" + urlencode({"username": username, "exact": "true"}), token=token)
             if saved:
                 if (len(saved) != 1 or saved[0]["username"] != username or saved[0]["email"] != email
-                        or saved[0]["firstName"] != "Tutti Demo" or saved[0]["lastName"] != last_name
+                        or saved[0]["firstName"] != first_name or saved[0]["lastName"] != last_name
                         or not saved[0]["enabled"]):
                     raise ValueError("Conflicting local provider user. Resolve it in the disposable realm or reset the demo.")
                 subject = saved[0]["id"]
             else:
                 subject = provider_request(users, token=token, data={
-                    "username": username, "email": email, "firstName": "Tutti Demo", "lastName": last_name,
+                    "username": username, "email": email, "firstName": first_name, "lastName": last_name,
                     "enabled": True, "emailVerified": True,
                     "credentials": [{"type": "password", "value": environment["DEMO_IDP_PASSWORD"], "temporary": False}],
                 })
-            record = json.dumps({"user_id": f"f6000000-0000-4000-8000-000000000{suffix}", "subject": subject})
+            if existing and existing.get(local_id) == subject:
+                continue
+            record = json.dumps({"user_id": local_id, "subject": subject})
             run([operator, "--verified-record", "link"], environment, input_data=record)
 
 

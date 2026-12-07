@@ -70,7 +70,7 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
 
       {session.status === 'REQUESTED' && (
         <>
-          <p className="muted">Answer by {when.format(new Date(session.expires_at))}, otherwise the request expires.</p>
+          <p className="response-deadline">Answer by <time dateTime={session.expires_at}>{when.format(new Date(session.expires_at))}</time>, otherwise the request expires.</p>
           {panel === 'none' && (
             <div className="button-row">
               <Button onClick={() => setPanel('accept')} aria-label={`Accept ${label}`}>

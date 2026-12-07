@@ -16,8 +16,9 @@ const PROGRAMS = [
 function mockCoordinator(routes: Record<string, (call: MockCall) => Response> = {}) {
   return mockApi({
     'GET /api/v1/auth/me': () => json(200, coordinator),
-    [`GET /api/v1/public/faculties/${FACULTY_ID}/programs`]: () => json(200, { data: PROGRAMS }),
-    'GET /api/v1/subjects': () => json(200, page([SUBJECT], false, 10)),
+    [`GET /api/v1/faculties/${FACULTY_ID}/programs`]: () => json(200, { data: PROGRAMS }),
+    'GET /api/v1/programs/prog-cs/subjects': () => json(200, page([SUBJECT])),
+    'GET /api/v1/programs/prog-math/subjects': () => json(200, page([SUBJECT], false, 10)),
     [`GET /api/v1/subjects/${SUBJECT.id}`]: () => json(200, { data: SUBJECT }),
     ...routes,
   });
@@ -84,14 +85,16 @@ describe('Tutors of the faculty', () => {
     const router = renderApp('/coordinator/tutors');
     const user = userEvent.setup();
 
-    const tom = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('li')!;
+    const tom = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('tr')!;
     expect(screen.getByRole('link', { name: 'Tom Tutor' })).toHaveAttribute('href', `/coordinator/tutors/${TUTOR_ID}`);
     expect(within(tom).getByText('Active')).toBeInTheDocument();
     expect(within(tom).getByText('Bachelor in Computer Science')).toBeInTheDocument();
-    expect(within(tom).getByText(/4 completed sessions/)).toHaveTextContent('4 completed sessions · 6 h taught · 4.7 / 5 (3 ratings)');
-    const uma = screen.getByRole('link', { name: 'Uma Unbookable' }).closest('li')!;
+    expect(within(tom).getByText('4 completed sessions · 6 h taught')).toBeInTheDocument();
+    expect(within(tom).getByText('4.7 / 5 (3 ratings)')).toBeInTheDocument();
+    const uma = screen.getByRole('link', { name: 'Uma Unbookable' }).closest('tr')!;
     expect(within(uma).getByText('Not bookable')).toBeInTheDocument();
-    expect(within(uma).getByText(/1 completed session ·/)).toHaveTextContent('No ratings yet');
+    expect(within(uma).getByText(/1 completed session ·/)).toBeInTheDocument();
+    expect(within(uma).getByText('No ratings yet')).toBeInTheDocument();
     expect(tutorCalls(calls)[0].toString()).toBe('limit=25&offset=0');
 
     await screen.findByRole('option', { name: 'Bachelor in Mathematics' }); // programs load next to the list

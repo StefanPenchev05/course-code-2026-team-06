@@ -26,7 +26,8 @@ function submitErrorMessage(error: unknown): string {
  * gives the grade and a short description.
  */
 export function ApplicationForm({ onSubmitted }: { onSubmitted: (subject: Subject, applicationId: string) => void }) {
-  return <PolicyGate>{(policy) => <ApplicationFields onSubmitted={onSubmitted} range={policy.tutoring} />}</PolicyGate>;
+  const {user} = useAuth();
+  return <PolicyGate>{(policy) => <ApplicationFields key={user?.program_id} onSubmitted={onSubmitted} range={policy.tutoring} />}</PolicyGate>;
 }
 
 /** The form itself, once the grade range of the policy (D19) is known. */
@@ -72,7 +73,8 @@ function ApplicationFields({ onSubmitted, range }: { onSubmitted: (subject: Subj
 
   return (
     <>
-      <SubjectSearch selected={subject} onSelect={chooseSubject} programId={user?.program_id} />
+      {user?.program_id ? <SubjectSearch selected={subject} onSelect={chooseSubject} programId={user.program_id} /> :
+        <Alert>Your program could not be loaded. Reload your account before choosing a subject.</Alert>}
       {subject && (
         <form ref={formRef} noValidate className="form" onSubmit={(event) => void handleSubmit(event)}>
           {formError && (

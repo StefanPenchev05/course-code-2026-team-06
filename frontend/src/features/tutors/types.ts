@@ -48,6 +48,7 @@ export interface FreeSlot {
 export interface TutorSearchFilters {
   subject_id: string;
   faculty_id?: string;
+  program_id?: string;
   level?: 'BACHELOR' | 'MASTER';
   offset?: number;
 }

@@ -187,6 +187,7 @@ describe('when the server ends the session', () => {
     });
     renderAt('/tutors');
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button',{name:'Search by subject'}));
     const subject = await screen.findByLabelText('Subject');
 
     blocked = true;

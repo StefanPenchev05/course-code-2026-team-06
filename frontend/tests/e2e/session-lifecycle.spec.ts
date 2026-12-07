@@ -244,7 +244,7 @@ test('feedback, no-show corrections, flags and discipline use the persisted sess
     expect(await staff.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     const accessibility = await new AxeBuilder({ page: staff })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    expect(accessibility.violations.map((violation) => violation.id)).toEqual([]);
+    expect(accessibility.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
     await staff.getByLabel('Reason for suspending').fill(reason);
     await staff.getByRole('button', { name: 'Suspend account', exact: true }).click();
     await staff.getByRole('button', { name: 'Yes, suspend' }).click();

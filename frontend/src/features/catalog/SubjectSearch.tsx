@@ -1,136 +1,132 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
+import { usePagedList } from '../../shared/hooks/usePagedList';
 import { Alert, Button, Spinner, TextField } from '../../shared/ui';
 import { catalogApi } from './api';
 import type { Subject } from './types';
 
-const MAX_CHARS = 100; // server limit for q
-const DEBOUNCE_MS = 300;
-
-type Results =
-  | { query: string; status: 'ok'; items: Subject[]; hasMore: boolean }
-  | { query: string; status: 'error'; message: string };
-
-interface SubjectSearchProps {
+interface Props {
   selected: Subject | null;
   onSelect: (subject: Subject | null) => void;
-  /**
-   * The student's program (from /auth/me). When set, the picker lists that
-   * program's subjects right away (GET /programs/{id}/subjects) and typing
-   * filters them. Without it, it searches all subjects (GET /subjects).
-   */
   programId?: string;
+  programContext?: 'own' | 'selected';
   error?: string;
 }
 
-/**
- * Choose a subject by code or name. Results are kept with the query they
- * belong to, so a slow, older response never replaces a newer one.
- */
-export function SubjectSearch({ selected, onSelect, programId, error }: SubjectSearchProps) {
-  const ownProgram = Boolean(programId);
-  // Listing a program's subjects needs no search text; searching everything needs two letters.
-  const minChars = ownProgram ? 0 : 2;
-  const [text, setText] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [results, setResults] = useState<Results | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(text.trim()), DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [text]);
-
-  useEffect(() => {
-    if (debounced.length < minChars) return;
-    const controller = new AbortController();
-    const request = programId
-      ? catalogApi.programSubjects(programId, debounced, 0, controller.signal)
-      : catalogApi.searchSubjects(debounced, controller.signal);
-    request.then(
-      (page) => setResults({ query: debounced, status: 'ok', items: page.data, hasMore: page.pagination.has_more }),
-      (failure: unknown) => {
-        if (!controller.signal.aborted) setResults({ query: debounced, status: 'error', message: errorMessage(failure) });
-      },
-    );
-    return () => controller.abort();
-  }, [debounced, minChars, programId]);
-
-  if (selected) {
+export function SubjectSearch(props: Props) {
+  if (props.selected)
     return (
       <div className="field">
         <span className="field__label">Subject</span>
         <p className="subject-chosen">
-          <strong>{selected.name}</strong> <span className="muted">({selected.code})</span>{' '}
-          <Button variant="link" onClick={() => onSelect(null)}>
+          <strong>{props.selected.name}</strong> <span className="muted">({props.selected.code})</span>{' '}
+          <Button variant="link" onClick={() => props.onSelect(null)}>
             Change subject
           </Button>
         </p>
       </div>
     );
-  }
+  return <SubjectInput key={props.programId ?? 'global'} {...props} />;
+}
 
+function SubjectInput({ programId, programContext = 'own', onSelect, error }: Props) {
+  const [text, setText] = useState('');
+  const [debounced, setDebounced] = useState('');
   const query = text.trim();
-  const current = results?.query === debounced && debounced === query ? results : null;
-  const waiting = query.length >= minChars && !current;
-
-  async function showMore() {
-    if (!programId || current?.status !== 'ok') return;
-    setLoadingMore(true);
-    try {
-      const page = await catalogApi.programSubjects(programId, current.query, current.items.length);
-      setResults({ ...current, items: [...current.items, ...page.data], hasMore: page.pagination.has_more });
-    } catch (failure) {
-      setResults({ query: current.query, status: 'error', message: errorMessage(failure) });
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(query), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const canSearch = Boolean(programId) || query.length >= 2;
+  const listLabel = programId
+    ? programContext === 'own'
+      ? 'Subjects in your program'
+      : 'Subjects in the selected program'
+    : 'Matching subjects';
   return (
     <div>
       <TextField
         label="Subject"
-        type="search"
         name="subject"
+        type="search"
         autoComplete="off"
+        maxLength={100}
         hint={
-          ownProgram
-            ? 'Subjects of your study program. Type to filter by name or code.'
+          programId
+            ? 'Filter subjects in this program by name or code.'
             : 'Type at least two letters of the subject name or code.'
         }
         value={text}
-        maxLength={MAX_CHARS}
         onChange={(event) => setText(event.target.value)}
         error={error}
       />
       <div aria-live="polite">
-        {waiting && <Spinner label={ownProgram ? 'Loading subjects…' : 'Searching subjects…'} />}
-        {current?.status === 'error' && <Alert>{current.message}</Alert>}
-        {current?.status === 'ok' && current.items.length === 0 && (
-          <p className="muted">
-            {query ? `No subject matches “${query}”.` : 'Your program has no subjects listed yet.'}
-          </p>
-        )}
-        {current?.status === 'ok' && current.items.length > 0 && (
-          <>
-            <ul className="choice-list" aria-label={ownProgram ? 'Subjects in your program' : 'Matching subjects'}>
-              {current.items.map((subject) => (
-                <li key={subject.id}>
-                  <button type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
-                    <strong>{subject.name}</strong> <span className="muted">{subject.code}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {ownProgram && current.hasMore && (
-              <Button variant="link" onClick={() => void showMore()} loading={loadingMore}>
-                Show more subjects
-              </Button>
-            )}
-          </>
-        )}
+        {canSearch &&
+          (query === debounced ? (
+            <SubjectOptions key={query} query={query} programId={programId} label={listLabel} onSelect={onSelect} />
+          ) : (
+            <Spinner label="Searching subjects…" />
+          ))}
       </div>
     </div>
+  );
+}
+
+function SubjectOptions({
+  query,
+  programId,
+  label,
+  onSelect,
+}: {
+  query: string;
+  programId?: string;
+  label: string;
+  onSelect: (subject: Subject) => void;
+}) {
+  const fetchPage = useCallback(
+    (offset: number, signal?: AbortSignal) =>
+      programId
+        ? catalogApi.programSubjects(programId, query, offset, signal)
+        : catalogApi.searchSubjects(query, signal, offset),
+    [programId, query],
+  );
+  const { state, loadMore, loadingMore, moreError, reload } = usePagedList(fetchPage);
+  if (state.status === 'loading') return <Spinner label={programId ? 'Loading subjects…' : 'Searching subjects…'} />;
+  if (state.status === 'error')
+    return (
+      <Alert
+        action={
+          <Button variant="link" onClick={reload}>
+            Retry
+          </Button>
+        }
+      >
+        {errorMessage(state.error)}
+      </Alert>
+    );
+  if (!state.items.length)
+    return (
+      <p className="muted">
+        {query ? 'No subject matches “' + query + '”.' : 'This program has no subjects listed yet.'}
+      </p>
+    );
+  return (
+    <>
+      <ul className="choice-list" aria-label={label}>
+        {state.items.map((subject) => (
+          <li key={subject.id}>
+            <button type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
+              <strong>{subject.name}</strong> <span className="muted">{subject.code}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {moreError != null && <Alert>{errorMessage(moreError)}</Alert>}
+      {state.hasMore && (
+        <Button variant="link" onClick={loadMore} loading={loadingMore}>
+          Show more subjects
+        </Button>
+      )}
+    </>
   );
 }

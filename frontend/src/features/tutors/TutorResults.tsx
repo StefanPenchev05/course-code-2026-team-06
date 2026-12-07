@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { NextFreeTime } from './NextFreeTime';
+import { Avatar } from '../../shared/ui/Avatar';
+import { Link, useLocation } from 'react-router';
 import { MAX_WATCHED_TUTORS, useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, Spinner } from '../../shared/ui';
 import { PAGE_SIZE, tutorsApi } from './api';
@@ -13,8 +15,11 @@ type Results =
 
 /** Lists approved, active tutors for the filters; "Show more" loads the next page. */
 export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
+  const {search} = useLocation();
   const key = JSON.stringify(filters);
+  const [preview, setPreview] = useState<string | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
 
@@ -29,7 +34,7 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
       },
     );
     return () => controller.abort();
-  }, [key]);
+  }, [key, attempt]);
 
   /**
    * Live refresh (#92): when a visible tutor's availability or rating changes, refetch the
@@ -49,7 +54,7 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
       while (hasMore && items.length < Math.max(before.items.length, PAGE_SIZE)) {
         const page = await tutorsApi.search({ ...filtersNow, offset: items.length });
         items.push(...page.data);
-        hasMore = page.pagination.has_more;
+        hasMore = page.data.length > 0 && page.pagination.has_more;
       }
       if (shown.current?.key === key) setResults({ key, status: 'ok', items, hasMore });
     } catch {
@@ -62,7 +67,7 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
 
   const current = results?.key === key ? results : null;
   if (!current) return <Spinner label="Finding tutors…" />;
-  if (current.status === 'error') return <Alert>{current.message}</Alert>;
+  if (current.status === 'error') return <Alert action={<Button variant="secondary" onClick={() => setAttempt(n => n + 1)}>Try again</Button>}>{current.message}</Alert>;
   if (current.items.length === 0) {
     return (
       <Alert kind="info" title="No tutors found">
@@ -86,21 +91,27 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
   }
 
   return (
-    <section aria-labelledby="results-heading">
+    <section className="tutor-results" aria-labelledby="results-heading">
       <h2 id="results-heading">
         {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
         {current.hasMore ? ' so far' : ''}
       </h2>
-      <ul className="card-list">
+      <ul className="card-list market-results">
         {current.items.map((tutor) => (
           <li key={tutor.id} className="card">
+            <div className="tutor-identity"><Avatar name={tutor.name} /><span>Approved tutor</span></div>
             <h3 className="card__title">
-              <Link to={`/tutors/${tutor.id}?subject_id=${encodeURIComponent(filters.subject_id)}`}>{tutor.name}</Link>
+              <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}<span className="profile-link-arrow" aria-hidden="true"> →</span></Link>
             </h3>
             <p className="card__meta">
               {tutor.offering.subject_name} · {ratingText(tutor)}
             </p>
             {tutor.offering.description && <p>{tutor.offering.description}</p>}
+            <button type="button" className="preview-time" aria-expanded={preview === tutor.id}
+              onClick={() => setPreview(preview === tutor.id ? null : tutor.id)}>
+              {preview === tutor.id ? 'Hide free time' : 'Preview next free time'}
+            </button>
+            {preview === tutor.id && <NextFreeTime tutorId={tutor.id} />}
           </li>
         ))}
       </ul>

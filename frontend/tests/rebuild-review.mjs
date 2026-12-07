@@ -1,0 +1,232 @@
+// Read-only visual checks for the isolated SSO demo. Run from the repository root.
+import AxeBuilder from '@axe-core/playwright';
+import { chromium, firefox, webkit } from '@playwright/test';
+import { readFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import assert from 'node:assert/strict';
+
+const base = join(process.env.LOCALAPPDATA || join(homedir(), '.local/share'), 'TuttiDemo', 'rebuild');
+const engine = process.argv[2] === 'firefox' ? firefox : process.argv[2] === 'webkit' ? webkit : chromium;
+const output = join(base, 'screens', process.argv[2] ?? 'redesign');
+const password = JSON.parse(await readFile(join(base, 'environment.json'), 'utf8')).password;
+const origin = 'http://127.0.0.1:5174';
+await mkdir(output, { recursive: true });
+const browser = await engine.launch();
+const routes = {
+  student: [
+    '/',
+    '/tutors',
+    '/tutors?subject_id=f6000000-0000-4000-8000-000000000003',
+    '/tutors/f6000000-0000-4000-8000-000000000012',
+    '/sessions',
+    '/tutor-applications',
+    '/report',
+  ],
+  tutor: ['/tutor', '/tutor/availability', '/tutor/activity'],
+  coordinator: [
+    '/coordinator',
+    ...['verifications', 'tutor-applications', 'tutors', 'issues', 'no-show-reports', 'flags', 'sponsor-reports'].map(
+      (s) => '/coordinator/' + s,
+    ),
+  ],
+  pending: ['/'],
+};
+async function auditPage(page) {
+  try {
+    return await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  } catch (error) {
+    // Axe runs only on authenticated Tutti pages, after the provider flow.
+    console.error('Accessibility scan failed on',new URL(page.url()).pathname,String(error.message).split('\n').slice(0,3).join(' '));
+    throw error;
+  }
+}
+
+// Read-only checks against the shared subjects in the isolated marketplace seed.
+async function verifyAcademicBrowse(page) {
+  const faculty = page.getByLabel('Faculty', {exact:true});
+  const program = page.getByLabel('Study program');
+  await page.goto('/tutors');
+  await faculty.selectOption({label:'Arts and Society'});
+  await page.getByLabel('Study level').selectOption('BACHELOR');
+  await program.selectOption({label:'Communication'});
+  const subjects = page.getByRole('list',{name:'Subjects in the selected program'});
+  await subjects.getByRole('button',{name:/Demo Software Engineering/}).click();
+  const results = page.locator('.market-results h3 a');
+  await results.first().waitFor();
+  const selection = new URL(page.url()).searchParams;
+  const catalogResult = await page.request.get('/api/v1/tutors?' + selection);
+  assert.equal(catalogResult.status(),200);
+  const expected = (await catalogResult.json()).data;
+  const namesShown = () => results.evaluateAll(links => links.map(link => link.firstChild.textContent));
+  assert.deepEqual(await namesShown(),expected.map(t => t.name));
+  const canonical = selection.get('subject_id');
+  const searchURL = page.url();
+  for (const theme of ['light','dark']) {
+    await page.getByLabel('Appearance').selectOption(theme);
+    for (const width of [390,768,1024,1440,1920]) {
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+      if (width === 390) {
+        const edit = page.getByRole('button',{name:'Edit academic filters'});
+        await edit.click();
+        assert.ok(await program.isVisible());
+        await page.getByRole('button',{name:'Hide filter controls'}).click();
+        assert.ok(!(await program.isVisible()));
+
+      }
+      if (width === 390 || width === 1440)
+        await page.screenshot({path:join(output,'faculty-browse-'+theme+'-'+width+'.png')});
+    }
+  }
+  await results.first().click();
+  await page.getByRole('link',{name:/Back to search/}).waitFor();
+  await page.goBack();
+  await results.first().waitFor();
+  assert.equal(page.url(),searchURL);
+  await page.goForward();
+  await page.getByRole('link',{name:/Back to search/}).click();
+  await results.first().waitFor();
+  assert.equal(page.url(),searchURL);
+  await page.getByRole('button',{name:'Search by subject'}).click();
+  await page.getByLabel('Subject',{exact:true}).fill('Demo Software Engineering');
+  const direct = page.getByRole('list',{name:'Matching subjects'}).getByRole('button',{name:/Demo Software Engineering/});
+  await direct.focus();
+  await direct.press('Enter');
+  await results.first().waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('subject_id'),canonical);
+  const names = await namesShown();
+  assert.ok(names.length > expected.length);
+  assert.ok(expected.every(t => names.includes(t.name)));
+  await page.getByRole('button',{name:'Reset filters'}).click();
+  assert.ok(await program.isDisabled());
+  await faculty.selectOption({label:'Arts and Society'});
+  await page.getByLabel('Study level').selectOption('MASTER');
+  await program.selectOption({label:'History'});
+  await subjects.getByRole('button',{name:/Demo Software Engineering/}).click();
+  await page.getByText('No tutors found',{exact:true}).waitFor();
+  // One seeded program contains the full catalog, spanning two 25-subject pages.
+  const largeProgram = 'f6000000-0000-4000-8000-000000000004';
+  const faculties = (await (await page.request.get('/api/v1/faculties')).json()).data;
+  for (const candidate of faculties) {
+    const options = (await (await page.request.get('/api/v1/faculties/'+candidate.id+'/programs')).json()).data;
+    if (options.some(p=>p.id === largeProgram)) {
+      await faculty.selectOption(candidate.id);
+      await program.selectOption(largeProgram);
+      break;
+    }
+  }
+  await subjects.getByRole('button').first().waitFor();
+  const firstCount = await subjects.getByRole('button').count();
+  await page.getByRole('button',{name:'Show more subjects'}).click();
+  await subjects.getByRole('button').nth(firstCount).waitFor();
+  assert.ok(await subjects.getByRole('button').count() > firstCount);
+  console.log('Verified cross-faculty shared subject, restricted and university-wide results, keyboard selection and profile return.');
+  return searchURL;
+}
+try {
+  for (const [role, paths] of Object.entries(routes)) {
+    if (engine !== chromium && role !== 'student') continue;
+    const context = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 960 } });
+    const page = await context.newPage();
+    await page.goto('/login');
+    const login = page.getByRole('button', { name: 'Sign in with demo Keycloak' });
+    await login.waitFor();
+    if (role === 'student') await page.screenshot({ path: join(output, 'login.png') });
+    await login.click();
+    await page.getByLabel(/username|email/i).waitFor();
+    assert.equal(new URL(page.url()).origin, 'http://127.0.0.1:8181');
+    await page.getByLabel(/username|email/i).fill('tutti-demo-' + role);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await page.getByRole('heading', { name: /Welcome,/ }).waitFor();
+    for (const [i, route] of paths.entries()) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      assert.equal(new URL(page.url()).pathname, new URL(route, origin).pathname);
+      assert.ok(await page.locator('main h1').count());
+      await page.screenshot({ path: join(output, role + '-' + i + '.png') });
+    }
+    let scopedSearch;
+    if (role === 'student' && process.argv[2] !== 'baseline') {
+      scopedSearch = await verifyAcademicBrowse(page);
+      await page.goto('/sessions');
+      const calendar = page.getByRole('link', {name:'Download calendar event'}).first();
+      await calendar.waitFor();
+      const download = page.waitForEvent('download');
+      await calendar.click();
+      await (await download).saveAs(join(output, 'participant.ics'));
+      await page.goto('/tutors/f6000000-0000-4000-8000-000000000012');
+      const view = page.getByLabel('Calendar view');
+      for (const mode of ['week','day']) {
+        await view.selectOption(mode);
+        assert.ok(await page.getByLabel('Calendar date').inputValue());
+        await page.screenshot({path:join(output,'calendar-'+mode+'.png')});
+      }
+      await page.goto('/tutors');
+      for (const theme of ['dark', 'light', 'system']) {
+        await page.getByLabel('Appearance').selectOption(theme);
+        await page.reload();
+        await page.getByRole('heading', { name: 'Find a tutor', exact: true }).waitFor();
+        await page.getByLabel('Faculty', {exact:true}).locator('option').nth(1).waitFor({state:'attached'});
+        assert.equal(await page.getByLabel('Appearance').inputValue(), theme);
+        for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+          await page.setViewportSize({ width, height: 900 });
+          assert.ok(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            theme + ' at ' + width,
+          );
+          if ([390, 1440].includes(width)) await page.screenshot({ path: join(output, theme + '-' + width + '.png') });
+        }
+      }
+    }
+    if (role === 'coordinator' && process.argv[2] !== 'baseline') {
+      await page.goto('/coordinator/tutors');
+      await page.getByRole('table',{name:'Tutors'}).waitFor();
+      for (const theme of ['light','dark']) {
+        await page.getByLabel('Appearance').selectOption(theme);
+        for (const width of [390,768,1024,1440,1920]) {
+          await page.setViewportSize({width,height:900});
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+          if (width === 390 || width === 1440)
+            await page.screenshot({path:join(output,'directory-'+theme+'-'+width+'.png')});
+        }
+      }
+      const report = await auditPage(page);
+      assert.deepEqual(report.violations.map(v=>v.id),[]);
+    }
+    if (process.argv[2] !== 'baseline') {
+      await page.goto(paths[0]);
+      await page.getByLabel('Appearance').selectOption('dark');
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForLoadState('networkidle');
+      const report = await auditPage(page);
+      for (const violation of report.violations) console.error(role, violation.id, violation.nodes.map(node=>node.target));
+      assert.equal(report.violations.length, 0);
+    }
+    if (scopedSearch) {
+      // Scan a fresh, directly restored results page with a stable phone viewport.
+      const phone = await context.newPage();
+      await phone.setViewportSize({width:390,height:844});
+      await phone.goto(scopedSearch);
+      await phone.locator('.market-results h3 a').first().waitFor();
+      for (const theme of ['light','dark']) {
+        await phone.getByLabel('Appearance').selectOption(theme);
+        const report = await auditPage(phone);
+        assert.deepEqual(report.violations.map(v=>v.id),[]);
+      }
+      await phone.close();
+    }
+    await context.close();
+    console.log('Verified routes for ' + role);
+  }
+} catch (error) {
+  process.exitCode = 1;
+  // Limit diagnostics to the test location and assertion. Login calls can contain credentials.
+  const frame = String(error.stack).split('\n').find(line => line.includes('rebuild-review.mjs:'));
+  console.error('Visual review failed.',error.name,frame?.trim());
+  if (error instanceof assert.AssertionError) console.error(error.message);
+
+} finally {
+  await browser.close();
+}

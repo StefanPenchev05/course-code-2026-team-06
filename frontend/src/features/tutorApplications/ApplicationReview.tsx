@@ -244,7 +244,7 @@ export function ApplicationReview({ id }: { id: string }) {
           </>
         )}
       </dl>
-      <p className="muted">Grades are private. Only coordinators can see them; students see an approval badge.</p>
+      <p className="muted">The applicant declared this grade. Confirm the academic evidence through your faculty’s approved review process before deciding.</p>
 
       <h2>Why they want to tutor this subject</h2>
       <p className="preserve-lines">{application.description}</p>

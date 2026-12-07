@@ -100,7 +100,7 @@ describe('tutor applications (tutor_application.changed)', () => {
 
   it('shows the decision to the applicant and offers the form again', async () => {
     let mine = [application()];
-    mockApi({ 'GET /api/v1/auth/me': () => json(200, verifiedStudent), 'GET /api/v1/tutor-applications/me': () => page(mine) });
+    mockApi({ 'GET /api/v1/auth/me': () => json(200, {...verifiedStudent, program_id:'test-program'}), 'GET /api/v1/programs/test-program/subjects': () => page([]), 'GET /api/v1/tutor-applications/me': () => page(mine) });
     renderAt('/tutor-applications');
     expect(await screen.findByText('You have an application waiting for review')).toBeInTheDocument();
     const ws = await connected();

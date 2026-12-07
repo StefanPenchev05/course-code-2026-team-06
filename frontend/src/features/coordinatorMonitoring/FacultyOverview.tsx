@@ -60,6 +60,13 @@ export function FacultyOverview() {
           ['Active tutors', statistics.active_tutors],
         ]}
       />
+      {statistics.completed_sessions > 0 && (
+        <div className="feedback-coverage">
+          <label htmlFor="faculty-feedback">Completed sessions with feedback</label>
+          <meter id="faculty-feedback" min={0} max={statistics.completed_sessions} value={statistics.rating_count} />
+          <span>{statistics.rating_count} of {statistics.completed_sessions}</span>
+        </div>
+      )}
       <p className="muted">
         Active tutors can be booked right now. Totals count sessions of your faculty that are completed; no-shows are left out.
       </p>
