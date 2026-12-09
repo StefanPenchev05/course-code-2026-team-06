@@ -1,3 +1,4 @@
+
 {
   "realm": "tutti-demo",
   "displayName": "Tutti — synthetic university demo",
@@ -12,7 +13,7 @@
   "clients": [
     {
       "clientId": "tutti-backend",
-      "name": "Tutti Go backend (planned integration)",
+      "name": "Tutti Go backend",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -23,8 +24,16 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": ["http://localhost:8080/api/v1/auth/oidc/callback", "http://localhost:5173/api/v1/auth/oidc/callback"],
-      "webOrigins": ["http://localhost:8080", "http://localhost:5173"],
+      "redirectUris": [
+        "http://localhost:8080/api/v1/auth/oidc/callback",
+        "http://localhost:5173/api/v1/auth/oidc/callback",
+        "http://127.0.0.1:5175/api/v1/auth/oidc/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:8080",
+        "http://localhost:5173",
+        "http://127.0.0.1:5175"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "oauth2.device.authorization.grant.enabled": "false",
@@ -32,7 +41,10 @@
         "standard.token.exchange.enabled": "false",
         "oauth2.jwt.authorization.grant.enabled": "false"
       },
-      "defaultClientScopes": ["profile", "email"],
+      "defaultClientScopes": [
+        "profile",
+        "email"
+      ],
       "optionalClientScopes": []
     }
   ]

@@ -1,0 +1,23 @@
+FROM golang:1.26-alpine
+
+RUN apk add --no-cache \
+    python3 \
+    postgresql-client
+
+RUN go install -tags postgres \
+    github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.3
+
+WORKDIR /app
+
+COPY backend/go.mod backend/go.sum ./backend/
+
+RUN cd backend && go mod download
+
+COPY backend ./backend
+
+COPY infra/demo.py \
+     infra/marketplace.sql \
+     infra/docker-init.py \
+     ./infra/
+
+CMD ["python3", "infra/docker-init.py"]

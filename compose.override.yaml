@@ -1,0 +1,179 @@
+name: tutti-docker-dev
+
+x-demo-env: &demo-env
+  APP_ENV: development
+  DATABASE_URL: postgres://tutti:tutti_dev@127.0.0.1:5432/tutti_demo?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+
+  PUBLIC_ORIGIN: http://127.0.0.1:5175
+  HTTP_ADDR: 127.0.0.1:18180
+
+  DEVELOPMENT_PASSWORD_AUTH: "false"
+  UNIVERSITY_EMAIL_DOMAINS: example.test
+
+  OIDC_ENABLED: "true"
+  OIDC_ISSUER_URL: http://127.0.0.1:8182/realms/tutti-demo
+  OIDC_CLIENT_ID: tutti-backend
+  OIDC_CLIENT_SECRET: tutti-local-demo-client
+  OIDC_REDIRECT_URL: http://127.0.0.1:5175/api/v1/auth/oidc/callback
+
+  KEYCLOAK_ADMIN_USERNAME: admin
+  KEYCLOAK_ADMIN_PASSWORD: tutti-local-admin
+  DEMO_IDP_PASSWORD: tutti-local-student
+
+  REALTIME_NAMESPACE: tutti-docker-dev
+  REALTIME_MONITOR_ADDR: 127.0.0.1:19091
+
+  TUTTI_TRANSCRIPT_MODE: synthetic-delete-on-decision
+
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: tutti_demo
+      POSTGRES_USER: tutti
+      POSTGRES_PASSWORD: tutti_dev
+
+    ports: !override
+      - "127.0.0.1:5175:5175"
+      - "127.0.0.1:8182:8182"
+
+  redis:
+    ports: !reset []
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2-3
+
+    network_mode: service:postgres
+    ports: !reset []
+
+    command:
+      - start-dev
+      - --import-realm
+
+    environment:
+      KC_HTTP_PORT: "8182"
+      KC_HOSTNAME: http://127.0.0.1:8182
+      KC_HEALTH_ENABLED: "true"
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: tutti-local-admin
+
+      TUTTI_OIDC_CLIENT_SECRET: tutti-local-demo-client
+
+    volumes:
+      - keycloak_demo_data:/opt/keycloak/data
+      - ./infra/keycloak/realm:/opt/keycloak/data/import:ro
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000;
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3;
+          IFS= read -r status <&3;
+          [[ "$$status" == *' 200 '* ]]
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 30
+
+  init:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.init
+
+    network_mode: service:postgres
+
+    environment:
+      <<: *demo-env
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+
+    network_mode: service:postgres
+
+    command: ["/tutti-api"]
+
+    environment:
+      <<: *demo-env
+
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:19091/readyz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    build:
+      context: ./frontend
+
+    network_mode: service:postgres
+
+    environment:
+      TUTTI_VITE_PORT: "5175"
+      TUTTI_VITE_API_TARGET: http://127.0.0.1:18180
+      VITE_DEV_PASSWORD_LOGIN: "false"
+      VITE_SSO_DEMO: "true"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+
+    ports:
+      - "127.0.0.1:8027:8025"
+
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  worker:
+    profiles: !override []
+
+    network_mode: service:mailpit
+
+    environment:
+      DATABASE_URL: postgres://tutti:tutti_dev@postgres:5432/tutti_demo?sslmode=disable
+
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "1025"
+      SMTP_FROM: tutti@example.test
+      SMTP_TLS_MODE: plain
+
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+
+volumes:
+  keycloak_demo_data:
