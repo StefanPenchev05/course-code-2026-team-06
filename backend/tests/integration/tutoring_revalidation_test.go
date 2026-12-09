@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	identitydomain "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/identity/domain"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/pdf"
 	"sync"
 	"testing"
 	"time"
@@ -226,11 +227,12 @@ func (f *bookingFixture) testProgramRevalidation(t *testing.T) {
 	}
 	f.request(t, 422, bookingStudent, 204*time.Hour, bookingOffer, bookingSlot)
 	actor := identitydomain.Principal{ID: tutor, Student: true, ProgramID: fixture(403), Verification: identitydomain.Approved}
-	app, err := service.Apply(f.ctx, actor, tutoring.Submission{SubjectID: fixture(405), Grade: 1850, Description: "Explicit reapproval"})
+	service.EnableSyntheticTranscripts(pdf.New(), catalogpg.New(f.db))
+	app, err := service.Apply(f.ctx, actor, tutoring.Submission{SubjectID: fixture(405), Grade: 1850, Description: "Explicit reapproval", Document: integrationPDF()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := service.Review(f.ctx, identitydomain.Principal{ID: fixture(bookingCoordinator), CoordinatorFaculty: fixture(401)}, app, tutordomain.Approved, ""); err != nil {
+	if err := service.Review(f.ctx, identitydomain.Principal{ID: fixture(bookingCoordinator), CoordinatorFaculty: fixture(401)}, app, tutordomain.Approved, "Verified independently"); err != nil {
 		t.Fatal(err)
 	}
 	offer, err := service.GetApprovedOffering(f.ctx, tutor, fixture(405))

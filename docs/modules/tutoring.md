@@ -29,23 +29,26 @@ All paths start with `/api/v1`. Every endpoint requires a session cookie. All wr
 | `GET /tutors/me` | Verified student. Shows their tutor profile and its approved offerings, including inactive ones. |
 | `GET /tutors/{id}` | Verified student. Shows an eligible tutor profile and active approved offerings. |
 
-Example application body:
+### Transcript evidence (C3)
 
-```json
-{
-  "subject_id": "00000000-0000-0000-0000-000000000221",
-  "grade": 17.50,
-  "description": "I can help students understand algorithms."
-}
-```
+Send one `multipart/form-data` request with `subject_id`, decimal text `grade`, `description` and a single file part named `transcript`. The client reads the 5 MiB limit from the public policy. Invalid files and oversized uploads return 422, malformed multipart returns 400 and obsolete JSON submissions return 415. A disabled or busy parser or missing dependency returns 503. Successful creation returns 201 with `application_id`, `status: PENDING` and a `transcript` summary. See the [API contract](../openapi/tutoring-lifecycle.yaml).
 
-Example 201 response:
+The HTTP adapter bounds the entire request and every part, rejects duplicates, and discards the original filename. A recognizable PDF begins with a PDF version line and contains an indirect object declaration. A header alone fails validation. Beyond that boundary a damaged, encrypted or scanned PDF can proceed to manual review. The domain represents grades as exact hundredths. The application asks Catalog for the canonical subject and program membership before invoking the extraction port, then rechecks live eligibility under the existing transaction locks.
 
-```json
-{"application_id":"62aa3b94-9ed4-4dca-9759-9c1eedf9f7d3","status":"PENDING"}
-```
+The infrastructure adapter uses local BSD-licensed pypdf in a one-shot Python process with private pipes. It decodes the text layer in layout order. Four uploads and two parsers can run per API instance. The parser has a 256 MiB memory cap, a five-second wall-time budget, a four-second CPU budget, a 40-page cap and a 256 KiB output limit. Linux uses resource limits and Windows uses a Job Object. Request cancellation terminates the command. No transcript text is stored or sent to external services. [pypdf release and license](https://pypi.org/project/pypdf/7.3.1/)
 
-Grades must be JSON numbers from 15.00 through 20.00 in ordinary decimal notation, with at most two decimal places. The backend stores exact hundredths. Coordinator details return the grade as a decimal string such as `"17.50"`. Student application views, tutor profiles, and search results omit grade and qualification IDs. Profile and search results include name and descriptions but omit email, student number, and review details.
+Each supported row contains the exact course code, the catalog name or both, followed by one 0–20 grade. The parser supports space-separated and pipe-separated rows, NFC, case and whitespace normalization, decimal points and commas, and an optional /20 suffix. Exact code matches take precedence. Name-only rows require a unique name in the applicant's program. Code prefixes, unrelated numbers, unsupported scales, unstructured text and conflicting rows cannot establish a grade. Multi-line or multi-column institutional layouts may require manual verification. OCR and retake selection are outside this format.
+
+| Finding | Evidence and review |
+|---|---|
+| MATCH | Selected grade equals the declaration. Coordinator approval is still required. |
+| MISMATCH | Both exact grades are shown. A below-threshold extraction can be recorded. |
+| SUBJECT_NOT_FOUND | Readable document with no identifiable selected subject. |
+| UNREADABLE | No reliable numeric grade, including scans, conflicting grades and unsupported documents. |
+
+Only the applicant and authorized application-faculty coordinator can read the private extraction. The coordinator queue shows the finding without grades. The coordinator detail includes declared and extracted grades, upload and processing metadata, and the final verification. `GET /coordinator/tutor-applications/{id}/transcript` supplies an uncached attachment to the authorized coordinator while pending. Foreign faculty receives 404, students receive 403 and logged-out callers receive 401.
+
+On approval send optional JSON fields `verification_note` and `verified_grade`. Any non-match requires a trimmed 1–2000-byte note. Omitting the verified grade confirms the declared grade. A different independently verified eligible grade can be recorded without changing the declaration. A below-minimum verified grade returns 422. Rejection requires a reason. The demo removes the raw bytes in the decision transaction alongside history, offering and notification writes. The summary remains private and immutable. Historical applications without evidence use the original review. Download authorization and retention are checked in one PostgreSQL snapshot. A valid transfer that began before the decision can finish. Subsequent requests return 404. Search, profiles, email and real-time events contain no transcript grades, notes or documents. The [technical demo guide](../guides/transcript-verification.md) lists accounts, fixtures and replay steps.
 
 Application lists and discovery return `{"data":[...],"pagination":{"limit":25,"offset":0,"has_more":false}}`. The default limit is 25, maximum 100, and offset can be up to 100,000. Application lists order by newest submission and then ID. The coordinator queue accepts `status=PENDING|APPROVED|REJECTED` and defaults to pending. Discovery accepts `faculty_id`, `program_id`, and `level=BACHELOR|MASTER` and sorts by tutor name and ID. Faculty and program filters apply to tutors. The requesting student's faculty does not filter candidates.
 

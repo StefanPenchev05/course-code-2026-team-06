@@ -52,6 +52,7 @@ def settings():
 def main(action):
     env = settings()
     demo.PROJECT, demo.ISSUER, demo.COMPOSE = PROJECT, ISSUER, COMPOSE
+    env["TUTTI_TRANSCRIPT_MODE"] = "synthetic-delete-on-decision"
     if action == "setup":
         directory = Path(env["REBUILD_REALM_DIR"])
         directory.mkdir(exist_ok=True)
@@ -64,7 +65,23 @@ def main(action):
         demo.run(["go", "-C", "backend", "run", "./cmd/seed-demo", "--local-demo", "--sso-only"], env)
         demo.bind_demo_accounts(env)
         demo.run(COMPOSE + ["up", "-d", "--build", "--wait", "worker"], env)
+    elif action == "transcripts":
+        demo.verify_project(env)
+        demo.run(["migrate", "-path", "backend/migrations", "-database", env["DATABASE_URL"], "up"], env, capture=True)
+        people = [("match", 101), ("mismatch", 110), ("missing", 119), ("scan", 128), ("upload", 137), ("second", 146),
+                  ("check-match", 65), ("check-mismatch", 74), ("check-scan", 83)]
+        accounts = []
+        for label, n in people:
+            local_id = UUID(hex=md5(f"rebuild:person:{n}".encode(), usedforsecurity=False).hexdigest())
+            accounts.append((f"tutti-demo-c3-{label}", f"peer{n}@example.test", "Tutti Demo", label.title(), str(local_id)))
+        query = "SELECT coalesce(json_object_agg(user_id,subject),'{}') FROM oidc_identities WHERE issuer=:'issuer';"
+        rows = demo.run(COMPOSE + ["exec", "-T", "postgres", "psql", "-XAt", "-U", "tutti", "-d", "tutti_demo",
+                                   "-v", "ON_ERROR_STOP=1", "-v", "issuer="+ISSUER], env, capture=True, input_data=query)
+        demo.bind_demo_accounts(env, accounts, existing=json.loads(rows))
     elif action == "api":
+        portable = BASE.parent / "tools/transcripts/Scripts/python.exe"
+        if os.name == "nt" and portable.is_file():
+            env.setdefault("TUTTI_TRANSCRIPT_PYTHON", str(portable))
         demo.run(["go", "-C", "backend", "run", "./cmd/api"], env)
     elif action == "web":
         public = os.environ | {k: v for k, v in env.items() if k.startswith(("TUTTI_VITE_", "VITE_"))}
@@ -92,7 +109,7 @@ def main(action):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("setup", "api", "web", "large"):
-        sys.exit("Usage: rebuild.py setup|api|web|large")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("setup", "api", "web", "large", "transcripts"):
+        sys.exit("Usage: rebuild.py setup|api|web|large|transcripts")
     main(sys.argv[1])
 

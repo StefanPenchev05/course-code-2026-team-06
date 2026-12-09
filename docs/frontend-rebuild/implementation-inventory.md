@@ -20,7 +20,7 @@ The existing React route guards, feature API clients, policy provider, and authe
 
 The baseline passed 316 frontend tests. The baseline screenshot set covers all four account types. The original interface exposed most workflows through lists, with limited visual hierarchy and no theme control. Preserve the existing loading, error, empty, retry and live-refresh paths.
 
-See [requirements traceability](../requirements/requirements-traceability.md) and [decisions D01–D19](../requirements/requirements-decisions.md). U01 remains open on start-time alignment, U02 on institutional SSO, U03 on academic evidence and U04 on retention. FR24 is optional and FR25–27 are excluded.
+See [requirements traceability](../requirements/requirements-traceability.md) and [decisions D01–D20](../requirements/requirements-decisions.md). U01 remains open on start-time alignment, U02 on institutional SSO, U03 on academic evidence and U04 on retention. FR24 is optional and FR25–27 are excluded.
 
 
 ## Contracts, invalidation and failure states

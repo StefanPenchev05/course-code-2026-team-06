@@ -8,6 +8,17 @@
 **Basis:** Deliverable 1 and Team 6 architecture documentation, database v0.2, and decisions agreed in the conversation through 16 November 2026.  
 **Companion:** [v0.2 DBML](tutti-schema-v0.2.dbml) for baseline columns. The [v0.3 SQL migrations](../../backend/migrations/) implement the approved changes.
 
+## C3 evidence extension
+
+```mermaid
+erDiagram
+    tutor_applications ||--o| tutor_application_transcripts : "has private evidence"
+    tutor_applications ||--|| tutor_qualifications : "records declared grade"
+    tutor_applications ||--|{ application_status_history : "records decisions"
+```
+
+Migration 23 adds optional evidence for historical compatibility. All new API submissions require it. See [Tutoring](../modules/tutoring.md).
+
 ## What changed since v0.2
 
 1. **No-show adjudication is defined.** Either participant reports the other after the scheduled session ends and within **7 days**. A claim enters `attendance_reports(PENDING)`. Only the **tutor's faculty coordinator** can confirm or reject it, with a resolution note. A confirmed no-show may move the session to `NO_SHOW` and inserts a single `user_violations` row for the absent participant. Rejected or pending claims never create violations. A tutor-marked `COMPLETED` session may be challenged and corrected, with status history retained; feedback from a corrected no-show is excluded from public averages.

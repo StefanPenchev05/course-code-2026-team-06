@@ -1,3 +1,4 @@
+import { resultLabels } from './transcriptLabels';
 import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
@@ -68,6 +69,7 @@ export function ApplicationQueue({ status }: { status: ApplicationStatus }) {
             <dl className="details">
               <dt>Applicant ref.</dt>
               <dd>{applicantReference(application.student_id)}</dd>
+              <dt>Transcript</dt><dd>{application.extraction_result ? resultLabels[application.extraction_result] : 'No transcript evidence recorded'}</dd>
               <dt>Submitted</dt>
               <dd>{formatDateTime(application.submitted_at)}</dd>
               {application.reviewed_at && (

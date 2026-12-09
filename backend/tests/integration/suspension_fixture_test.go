@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/pdf"
 	"log/slog"
 	"net/http"
 	"os"
@@ -110,6 +111,7 @@ func newSuspensionFixture(t *testing.T) *suspensionFixture {
 	feedbackService := feedback.New(feedbackpg.New(db, feedbackpg.Dependencies{Student: identitypg.LockStudent, Session: schedulingpg.LockStudentSession}), f.service)
 	feedbackhttp.New(feedbackService, logger).RegisterRoutes(mux, auth)
 	tutoringService := tutoring.New(tutoringpg.New(db, tutoringpg.Dependencies{Catalog: academic, LockStudent: identitypg.LockStudent, LockCoordinatorFaculty: identitypg.LockCoordinatorFaculty}), catalog.New(catalogpg.New(db)), feedbackService)
+	tutoringService.EnableSyntheticTranscripts(pdf.New(), catalogpg.New(db))
 	tutoringhttp.New(tutoringService, logger).RegisterRoutes(mux, auth)
 	schedulinghttp.New(scheduling.New(schedulingpg.New(db, identitypg.LockStudent), tutoringService, now), logger).RegisterRoutes(mux, auth)
 	coordhttp.NewSuspension(coord.NewSuspension(coordpg.NewSuspension(db, coordpg.SuspensionDependencies{Accounts: identitypg.SuspensionAccounts, Catalog: academic, Sessions: schedulingpg.SuspensionSessions}), now), logger).RegisterRoutes(mux, auth)

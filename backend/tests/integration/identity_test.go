@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -45,9 +46,24 @@ func (a api) request(method, path, from string, data any, cookie *http.Cookie) *
 	if data != nil {
 		body, _ = json.Marshal(data)
 	}
+	contentType := "application/json"
+	if path == "/tutor-applications" && method == "POST" {
+		if form, ok := data.(map[string]any); ok {
+			var buf bytes.Buffer
+			w := multipart.NewWriter(&buf)
+			for k, v := range form {
+				_ = w.WriteField(k, fmt.Sprint(v))
+			}
+			part, _ := w.CreateFormFile("transcript", "transcript.pdf")
+			part.Write(integrationPDF())
+			w.Close()
+			body = buf.Bytes()
+			contentType = w.FormDataContentType()
+		}
+	}
 	r := httptest.NewRequest(method, origin+"/api/v1"+path, bytes.NewReader(body))
 	if data != nil {
-		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Content-Type", contentType)
 	}
 	if from != "" {
 		r.Header.Set("Origin", from)

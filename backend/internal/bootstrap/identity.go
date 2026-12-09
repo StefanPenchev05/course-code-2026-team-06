@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	transcriptpdf "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/pdf"
 	"log/slog"
 	"net"
 	"net/http"
@@ -183,6 +184,9 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	}), bookingService)
 	feedbackhttp.New(feedbackService, logger).RegisterRoutes(mux, identity)
 	tutoringService := tutoring.New(tutoringRepo, catalogService, feedbackService)
+	if os.Getenv("APP_ENV") == "development" && os.Getenv("TUTTI_TRANSCRIPT_MODE") == "synthetic-delete-on-decision" {
+		tutoringService.EnableSyntheticTranscripts(transcriptpdf.New(), catalogpostgres.New(pool))
+	}
 	tutoringhttp.New(tutoringService, logger).RegisterRoutes(mux, identity)
 	schedulingService := scheduling.New(schedulingpg.New(pool, postgres.LockStudent), tutoringService, time.Now)
 	schedulinghttp.New(schedulingService, logger).RegisterRoutes(mux, identity)

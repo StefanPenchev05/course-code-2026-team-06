@@ -1718,3 +1718,17 @@ time,
 .board-now span {
   background: var(--color-surface);
 }
+
+.transcript-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.transcript-comparison dt { font-weight: 500; }
+.transcript-comparison dd {
+  margin: .25rem 0 0;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}

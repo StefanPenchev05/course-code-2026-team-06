@@ -1,3 +1,4 @@
+import { transcript } from './transcripts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { approvedTutorWithFreeTime, bookWindow, loggedIn, newStudent, registerViaApi, verifiedStudent, type Student } from './backend';
@@ -114,7 +115,7 @@ test('every screen passes automated accessibility checks and fits a phone screen
   const applicant = await verifiedStudent('a11y-applicant');
   const applicantApi = await loggedIn(applicant.email, applicant.password);
   expect(
-    (await applicantApi.post('/api/v1/tutor-applications', { data: { subject_id: testCatalog().subjectId, grade: 17, description: 'Pending.' } })).status(),
+    (await applicantApi.post('/api/v1/tutor-applications', { multipart: {transcript:transcript(17), subject_id: testCatalog().subjectId, grade: 17, description: 'Pending.' } })).status(),
   ).toBe(201);
   await applicantApi.dispose();
   await registerViaApi(newStudent('a11y-pending')); // waits in the coordinator's verification queue

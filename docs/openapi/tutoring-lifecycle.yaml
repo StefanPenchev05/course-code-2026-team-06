@@ -1231,16 +1231,18 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
               type: object
               properties:
                 subject_id: {type: string, format: uuid}
-                grade: {type: number, minimum: 15, maximum: 20, multipleOf: 0.01}
+                grade: {type: string, description: 'Exact decimal from 15.00 through 20.00'}
+                transcript: {type: string, format: binary, description: 'One recognizable PDF, maximum 5242880 bytes'}
                 description: {type: string}
               required:
               - subject_id
               - grade
+              - transcript
               - description
       responses:
         '201':
@@ -1250,19 +1252,21 @@ paths:
               schema:
                 type: object
                 properties:
+                  transcript: {$ref: '#/components/schemas/Transcript'}
                   application_id: {type: string, format: uuid}
                   status:
                     type: string
                     enum:
                     - PENDING
                 required:
+                - transcript
                 - application_id
                 - status
         '400': {$ref: '#/components/responses/HTTP400'}
         '401': {$ref: '#/components/responses/HTTP401'}
         '403': {$ref: '#/components/responses/HTTP403'}
         '409': {$ref: '#/components/responses/HTTP409'}
-        '413': {$ref: '#/components/responses/HTTP413'}
+        '503': {description: 'Processing unavailable, busy or disabled'}
         '415': {$ref: '#/components/responses/HTTP415'}
         '422': {$ref: '#/components/responses/HTTP422'}
         '500': {$ref: '#/components/responses/HTTP500'}
@@ -1373,6 +1377,8 @@ paths:
                     - type: object
                       properties:
                         grade: {type: string}
+                        verified_grade: {type: string}
+                        verification_note: {type: string}
                         description: {type: string}
                       required:
                       - grade
@@ -1385,6 +1391,27 @@ paths:
         '404': {$ref: '#/components/responses/HTTP404'}
         '422': {$ref: '#/components/responses/HTTP422'}
         '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/coordinator/tutor-applications/{id}/transcript:
+    get:
+      summary: Download a retained transcript as an attachment
+      description: Requires current authority over the application faculty. An out-of-scope, legacy or decided application returns 404.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      responses:
+        '200':
+          description: Private original PDF
+          headers:
+            Cache-Control: {schema: {type: string, enum: [no-store]}}
+            Content-Disposition: {schema: {type: string}}
+            X-Content-Type-Options: {schema: {type: string, enum: [nosniff]}}
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
   /api/v1/coordinator/tutor-applications/{id}/approve:
     post:
       summary: Approve one tutor offering
@@ -1392,7 +1419,19 @@ paths:
       parameters:
       - {$ref: '#/components/parameters/Identifier'}
       - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                verification_note: {type: string, maxLength: 2000, description: 'Required for non-match evidence. Maximum 2000 UTF-8 bytes.'}
+                verified_grade: {type: string, description: 'Independently confirmed eligible grade. Omit to confirm the declared grade.'}
       responses:
+        '503': {description: Evidence retention mode unavailable}
+        '415': {$ref: '#/components/responses/HTTP415'}
+        '413': {$ref: '#/components/responses/HTTP413'}
         '204': {description: No content}
         '400': {$ref: '#/components/responses/HTTP400'}
         '401': {$ref: '#/components/responses/HTTP401'}
@@ -1994,9 +2033,26 @@ components:
           id: {type: string, format: uuid}
         required:
         - id
+    TranscriptResult:
+      type: string
+      enum: [MATCH, MISMATCH, SUBJECT_NOT_FOUND, UNREADABLE]
+    Transcript:
+      type: object
+      required: [extraction_result, extracted_grade, file_available, file_size_bytes]
+      properties:
+        extraction_result: {$ref: '#/components/schemas/TranscriptResult'}
+        extracted_grade: {type: string, nullable: true, description: Exact hundredths on the 0–20 scale}
+        file_available: {type: boolean}
+        file_size_bytes: {type: integer, minimum: 1, maximum: 5242880}
+        uploaded_at: {type: string, format: date-time}
+        processed_at: {type: string, format: date-time}
+        file_deleted_at: {type: string, format: date-time}
     Application:
       type: object
+      description: Historical applications omit transcript evidence. The coordinator queue includes only the result for triage.
       properties:
+        extraction_result: {$ref: '#/components/schemas/TranscriptResult'}
+        transcript: {$ref: '#/components/schemas/Transcript'}
         id: {type: string, format: uuid}
         student_id: {type: string, format: uuid}
         subject_id: {type: string, format: uuid}

@@ -3,6 +3,7 @@ package integration_test
 import (
 	"context"
 	"errors"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/pdf"
 	"log/slog"
 	"net/http"
 	"os"
@@ -29,6 +30,13 @@ import (
 	tutorhttp "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/interfaces/http"
 )
 
+func integrationPDF() []byte {
+	b, err := os.ReadFile("../fixtures/transcripts/integration.pdf")
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
 func TestTutoringAPI(t *testing.T) {
 	dsn, redisURL := os.Getenv("TUTTI_TEST_DATABASE_URL"), os.Getenv("TUTTI_TEST_REDIS_URL")
 	if dsn == "" || redisURL == "" {
@@ -61,6 +69,7 @@ func TestTutoringAPI(t *testing.T) {
 		LockStudent: identitypg.LockStudent, LockCoordinatorFaculty: identitypg.LockCoordinatorFaculty,
 	})
 	service := tutoring.New(repo, catalog.New(catalogpg.New(db)), feedback.New(feedbackpg.New(db, feedbackpg.Dependencies{}), nil))
+	service.EnableSyntheticTranscripts(pdf.New(), catalogpg.New(db))
 	mux := http.NewServeMux()
 	auth := identityhttp.New(idService, origin, true, slog.Default())
 	auth.RegisterRoutes(mux)
@@ -140,8 +149,25 @@ func TestTutoringAPI(t *testing.T) {
 	a.call(t, 422, "POST", "/tutor-applications", payload(subjectA, 14.99), cookies[tutor])
 	a.call(t, 422, "POST", "/tutor-applications", payload(subjectA, 20.01), cookies[tutor])
 	a.call(t, 422, "POST", "/tutor-applications", payload(subjectA, 17.505), cookies[tutor])
+	// Database failure in evidence insertion must roll back qualification and application.
+	exec(`CREATE FUNCTION refuse_transcript_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture failure'; END $$;
+  CREATE TRIGGER refuse_transcript_test BEFORE INSERT ON tutor_application_transcripts FOR EACH ROW EXECUTE FUNCTION refuse_transcript_test()`)
+	a.call(t, 500, "POST", "/tutor-applications", payload(subjectA, 17.50), cookies[tutor])
+	count(0, "SELECT count(*) FROM tutor_applications WHERE student_id=$1", tutor)
+	exec("DROP TRIGGER refuse_transcript_test ON tutor_application_transcripts; DROP FUNCTION refuse_transcript_test()")
 	first := apply(subjectA)
 	reviewPath := "/coordinator/tutor-applications/"
+	download := reviewPath + first + "/transcript"
+	a.call(t, 401, "GET", download, nil, nil)
+	expired := *cookies[coordA]
+	expired.Value = "expired-fixture"
+	a.call(t, 401, "GET", download, nil, &expired)
+	a.call(t, 403, "GET", download, nil, cookies[tutor])
+	a.call(t, 404, "GET", download, nil, cookies[coordB])
+	doc := a.call(t, 200, "GET", download, nil, cookies[coordA])
+	if doc.Header().Get("Content-Type") != "application/pdf" || doc.Header().Get("Cache-Control") != "no-store" || doc.Body.String() != string(integrationPDF()) {
+		t.Fatal("invalid transcript download")
+	}
 	search(subjectA, 0, "")
 	a.call(t, 404, "GET", "/tutors/"+tutor, nil, cookies[learner])
 	a.call(t, 409, "POST", "/tutor-applications", payload(subjectB, 18), cookies[tutor])
@@ -171,6 +197,7 @@ func TestTutoringAPI(t *testing.T) {
 	count(0, "SELECT count(*) FROM tutor_profiles WHERE student_id=$1", tutor)
 	count(0, "SELECT count(*) FROM tutor_offerings WHERE tutor_id=$1", tutor)
 	count(1, "SELECT count(*) FROM application_status_history WHERE application_id=$1", first)
+	a.call(t, 200, "GET", download, nil, cookies[coordA])
 	// A forced outbox conflict occurs after the profile, offering and history writes.
 	key := "tutor-application-decision:" + first
 	exec(`INSERT INTO notifications (recipient_user_id,type,subject,body,deduplication_key)
@@ -183,6 +210,8 @@ func TestTutoringAPI(t *testing.T) {
 	exec("DELETE FROM notifications WHERE recipient_user_id=$1 AND deduplication_key=$2", tutor, key)
 	a.call(t, 204, "POST", reviewPath+first+"/approve", nil, cookies[coordA])
 	a.call(t, 409, "POST", reviewPath+first+"/approve", nil, cookies[coordA])
+	a.call(t, 404, "GET", download, nil, cookies[coordA])
+	count(1, "SELECT count(*) FROM tutor_application_transcripts WHERE application_id=$1 AND file_deleted_at IS NOT NULL AND pdf_content IS NULL AND extracted_grade=17.50 AND verified_grade=17.50", first)
 	a.call(t, 409, "POST", "/tutor-applications", payload(subjectA, 17.5), cookies[tutor])
 	count(1, "SELECT count(*) FROM tutor_offerings o JOIN tutor_qualifications q ON q.id=o.qualification_id WHERE q.application_id=$1 AND o.is_active", first)
 	count(1, "SELECT count(*) FROM notifications WHERE application_id=$1 AND type='APPLICATION_APPROVED' AND email_status='PENDING' AND recipient_user_id=$2", first, tutor)
@@ -204,8 +233,17 @@ func TestTutoringAPI(t *testing.T) {
 			results <- a.request("POST", reviewPath+second+"/"+decision, origin, body, cookies[coordA]).Code
 		}()
 	}
+	downloadRace := make(chan int, 1)
+	go func() {
+		<-start
+		downloadRace <- a.request("GET", reviewPath+second+"/transcript", origin, nil, cookies[coordA]).Code
+	}()
 	close(start)
 	x, y := <-results, <-results
+	if got := <-downloadRace; got != 200 && got != 404 {
+		t.Fatalf("download raced decision: %d", got)
+	}
+	a.call(t, 404, "GET", reviewPath+second+"/transcript", nil, cookies[coordA])
 	if !((x == 204 && y == 409) || (x == 409 && y == 204)) {
 		t.Fatalf("concurrent decisions: %d, %d", x, y)
 	}
@@ -307,6 +345,8 @@ func TestTutoringAPI(t *testing.T) {
 	t.Run("transactional offering revalidation", func(t *testing.T) { testOfferingRevalidation(t, ctx, db, service, tutor, pending) })
 	exec("UPDATE users SET is_suspended=true,suspended_at=now(),suspended_by_coordinator_id=$2,suspension_reason='fixture' WHERE id=$1", tutor, coordA)
 	search(subjectA, 0, "")
+	a.call(t, 403, "GET", "/tutor-applications/"+first, nil, cookies[tutor])
+	a.call(t, 403, "GET", download, nil, cookies[tutor])
 	a.call(t, 404, "GET", "/tutors/"+tutor, nil, cookies[learner])
 	a.call(t, 403, "POST", "/tutor-applications", payload(subjectA, 17.5), cookies[tutor])
 }

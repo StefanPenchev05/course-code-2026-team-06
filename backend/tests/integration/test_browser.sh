@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export TUTTI_TRANSCRIPT_MODE=synthetic-delete-on-decision
 cd "$(dirname "$0")/../../.."
 
 : "${E2E_DATABASE_URL:?E2E_DATABASE_URL must point to the disposable tutti_e2e database}"

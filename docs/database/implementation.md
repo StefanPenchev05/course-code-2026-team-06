@@ -304,3 +304,7 @@ sponsor. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE` of reports, which
 are snapshots handed to sponsors. The down migration refuses while reports
 exist, since it would drop each report's semester; it is not a retention
 mechanism. See [sponsor reports](../modules/coordination.md#sponsor-reports-and-acknowledgement-fr21--fr22--nfr5-issue-45).
+
+## C3 transcript evidence
+
+Migration 23 links a single evidence record to the application and its actual applicant by composite foreign key. PostgreSQL BYTEA keeps PDF storage, the immutable qualification, history and outbox in one transaction. Terminal records retain the finding, selected extracted grade, file size, upload, processing and removal timestamps, and any manual verification. The original filename and extracted text are discarded. Removing the active BYTEA does not erase backups, WAL or historical snapshots. The down migration refuses to destroy existing evidence. Production handling, backup retention and any exception or hold require university and DPO approval under U03/U04. See the [technical demonstration guide](../guides/transcript-verification.md).

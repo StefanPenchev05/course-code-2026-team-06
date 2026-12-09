@@ -414,19 +414,42 @@ def main():
         check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
         run(*migrate, "down", "1")
         run(*migrate, "up", "1")
+        # Upgrade populated pre-C3 data. A foreign uploader, mismatched nullable
+        # grade, duplicate record or destructive rollback must fail in PostgreSQL.
+        run(*migrate, "up", "3")  # 22
+        legacy = output(*psql, "-Atc", "SELECT count(*) FROM tutor_applications")
+        if int(legacy) < 1:
+            raise RuntimeError("empty legacy qualification fixture")
+        run(*migrate, "up", "1")
+        if output(*psql, "-Atc", "SELECT count(*) FROM tutor_application_transcripts") != "0" or output(*psql, "-Atc", "SELECT count(*) FROM tutor_applications") != legacy:
+            raise RuntimeError("upgrade fabricated evidence or changed legacy applications")
+        insert = """INSERT INTO tutor_application_transcripts(application_id,uploaded_by_user_id,file_size_bytes,pdf_content,extraction_result,extracted_grade)
+                    SELECT id,student_id,1,'x'::bytea,'MATCH',17.5 FROM tutor_applications ORDER BY id LIMIT 1;"""
+        down = (MIGRATIONS / "000023_transcript_evidence.down.sql").read_text()
+        for statement, diagnostic in [
+            (insert + insert, "23505"),
+            (insert.replace("student_id,1", "gen_random_uuid(),1"), "23503"),
+            (insert.replace("'MATCH',17.5", "'MATCH',NULL"), "23514"),
+            (insert.replace("'MATCH',17.5", "'UNREADABLE',17.5"), "23514"),
+            (insert.replace("'MATCH',17.5", "'MISMATCH',20.5"), "23514"),
+            (insert + down, "cannot roll back while transcript evidence exists"),
+        ]:
+            attempt = subprocess.run([*psql, "-v", "VERBOSITY=verbose", "-c", "BEGIN;" + statement], text=True, capture_output=True, timeout=30)
+            if attempt.returncode == 0 or diagnostic not in attempt.stderr:
+                raise RuntimeError("unexpected transcript integrity result: " + attempt.stderr)
+        run(*migrate, "down", "4")  # restore 19 before the existing full rollback
         # Only this disposable runner generated these ephemeral invalidations.
         run(*psql, "-q", "-c", "DELETE FROM realtime_events")
         run(*psql, "-q", "-c", "DROP SCHEMA tutti_test CASCADE", stderr=subprocess.DEVNULL)
         run(*migrate, "down", "-all")
         check_tables(psql, set())
         run(*migrate, "up")
-        check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
-        # Migrations 20-22 (cancellation window, reminder index, sponsor report
-        # snapshots) add no tables and roll back cleanly on an empty schema.
-        run(*migrate, "down", "3")
+        check_tables(psql, EXPECTED_TABLES | {"tutor_application_transcripts", "tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
+        # Roll back the transcript table and the three preceding migrations on an empty schema.
+        run(*migrate, "down", "4")
         run(*migrate, "up")
-        check_tables(psql, EXPECTED_TABLES | {"tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
-        print("PASS: all 36 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 and 20-22 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
+        check_tables(psql, EXPECTED_TABLES | {"tutor_application_transcripts", "tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
+        print("PASS: all 37 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 and 20-23 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
     except Exception:
         run("docker", "logs", "--tail", "20", container)
         raise

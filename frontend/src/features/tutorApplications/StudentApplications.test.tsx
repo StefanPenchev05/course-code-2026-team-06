@@ -28,6 +28,7 @@ const DESCRIPTION_LABEL = 'Why do you want to tutor this subject?';
 
 async function chooseAlgorithms(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
+  await user.upload(screen.getByLabelText('Academic transcript'), new File(['%PDF'], 'demo.pdf', { type: 'application/pdf' }));
 }
 
 function posts(calls: MockCall[]) {
@@ -37,13 +38,16 @@ function posts(calls: MockCall[]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('tutor applications: student', () => {
-  it('applies for a subject with the grade as a number, then shows it as pending', async () => {
+  it('applies for a subject with the PDF and decimal form fields, then shows it as pending', async () => {
     let applied = false;
+    let complete!: () => void;
+    const processing = new Promise<void>(resolve => { complete = resolve; });
     const { calls } = mockApi({
       'GET /api/v1/auth/me': () => json(200, student),
       'GET /api/v1/tutor-applications/me': () => json(200, page(applied ? [application()] : [])),
       [PROGRAM_SUBJECTS]: () => json(200, page([algorithms, databases])),
-      'POST /api/v1/tutor-applications': () => {
+      'POST /api/v1/tutor-applications': async () => {
+        await processing;
         applied = true;
         return json(201, { application_id: '66666666-6666-6666-6666-666666666666', status: 'PENDING' });
       },
@@ -57,10 +61,16 @@ describe('tutor applications: student', () => {
     await user.type(screen.getByLabelText(DESCRIPTION_LABEL), '  I enjoy explaining recursion.  ');
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
+    const busy = screen.getByRole('button', {name:'Uploading and processing transcript…'});
+    expect(busy).toBeDisabled();
+    await user.click(busy);
+    expect(posts(calls)).toHaveLength(1);
+    complete();
     expect(await screen.findByText('Application sent')).toBeInTheDocument();
-    expect(posts(calls)[0].body).toEqual({
+    expect(Object.fromEntries((posts(calls)[0].body as FormData).entries())).toEqual({
+      transcript: expect.any(File),
       subject_id: algorithms.id,
-      grade: 17.5,
+      grade: '17.5',
       description: 'I enjoy explaining recursion.',
     });
     expect(calls.some((call) => call.url.startsWith(`/api/v1/programs/${PROGRAM_ID}/subjects`))).toBe(true);
@@ -119,12 +129,13 @@ describe('tutor applications: student', () => {
     renderApp('/tutor-applications');
     const user = userEvent.setup();
 
-    await chooseAlgorithms(user);
+    await user.click(await screen.findByRole('button', {name:/Algorithms/}));
     await user.type(screen.getByLabelText(GRADE_LABEL), '14.5');
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(screen.getByLabelText(GRADE_LABEL)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Enter a grade from 15 to 20 with at most two decimals, for example 17.5.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a transcript PDF.')).toBeVisible();
     expect(screen.getByText('Tell the coordinator why you want to tutor this subject.')).toBeInTheDocument();
     expect(posts(calls)).toHaveLength(0);
   });

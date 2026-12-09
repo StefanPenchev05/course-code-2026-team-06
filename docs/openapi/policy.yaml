@@ -49,6 +49,7 @@ paths:
                         no_show_report_hours: 168
                         flag_violations: 2
                       tutoring:
+                        transcript_max_bytes: 5242880
                         min_grade: 15
                         max_grade: 20
                       feedback:
@@ -145,9 +146,11 @@ components:
           description: FR11. The accepted grade range, out of 20, with at most two decimals.
           additionalProperties: false
           required:
+          - transcript_max_bytes
           - min_grade
           - max_grade
           properties:
+            transcript_max_bytes: {type: integer, minimum: 1}
             min_grade: {type: integer, minimum: 10, maximum: 20}
             max_grade: {type: integer, minimum: 10, maximum: 20}
         feedback:

@@ -35,6 +35,12 @@ jobs:
           go-version: stable
           cache-dependency-path: backend/go.sum
 
+      - name: Install local transcript reader
+        run: |
+          python3 -m venv "$RUNNER_TEMP/transcript"
+          "$RUNNER_TEMP/transcript/bin/pip" install -r backend/internal/tutoring/infrastructure/pdf/requirements.txt
+          echo "TUTTI_TRANSCRIPT_PYTHON=$RUNNER_TEMP/transcript/bin/python" >> "$GITHUB_ENV"
+
       - name: Check formatting
         working-directory: backend
         run: |

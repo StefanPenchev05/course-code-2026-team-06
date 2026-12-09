@@ -149,7 +149,7 @@ func (f *suspensionFixture) testAuditHistory(t *testing.T) {
 		f.a.call(t, 201, "POST", "/tutor-applications", map[string]any{"subject_id": fixture(5121), "grade": 17.5, "description": "Audit application"}, f.cookie[suspOtherStudent])
 		f.exec(t, `INSERT INTO tutor_offering_deactivations(offering_id,qualification_id,faculty_id,program_id,actor_kind,changed_at,reason)
    SELECT id,qualification_id,$1,$2,'SYSTEM',now(),'Append-only fixture' FROM tutor_offerings WHERE id=$3`, fixture(5101), fixture(5111), fixture(5321))
-		tables := []string{"session_status_history", "application_status_history", "issue_status_history", "user_suspension_history", "user_violations", "user_semester_flags", "tutor_qualifications", "tutor_offering_deactivations", "student_verifications", "tutor_applications", "attendance_reports", "issue_reports"}
+		tables := []string{"tutor_application_transcripts", "session_status_history", "application_status_history", "issue_status_history", "user_suspension_history", "user_violations", "user_semester_flags", "tutor_qualifications", "tutor_offering_deactivations", "student_verifications", "tutor_applications", "attendance_reports", "issue_reports"}
 		f.exec(t, "CREATE ROLE tutti_audit_test NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION; GRANT USAGE ON SCHEMA public TO tutti_audit_test; GRANT SELECT,INSERT,UPDATE,DELETE,TRUNCATE ON ALL TABLES IN SCHEMA public TO tutti_audit_test")
 		defer f.exec(t, "DROP OWNED BY tutti_audit_test; DROP ROLE tutti_audit_test")
 		before := f.snapshot(t, tables...)
@@ -158,7 +158,11 @@ func (f *suspensionFixture) testAuditHistory(t *testing.T) {
 			if err := f.db.QueryRow(f.ctx, "SELECT count(*) FROM "+table).Scan(&count); err != nil || count == 0 {
 				t.Fatal("empty mutation fixture", table, err)
 			}
-			for _, sql := range []string{"UPDATE " + table + " SET id=id", "DELETE FROM " + table, "TRUNCATE " + table + " CASCADE"} {
+			key := "id"
+			if table == "tutor_application_transcripts" {
+				key = "application_id"
+			}
+			for _, sql := range []string{"UPDATE " + table + " SET " + key + "=" + key, "DELETE FROM " + table, "TRUNCATE " + table + " CASCADE"} {
 				tx, err := f.db.Begin(f.ctx)
 				if err != nil {
 					t.Fatal(err)

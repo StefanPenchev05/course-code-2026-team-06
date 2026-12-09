@@ -3,7 +3,10 @@ import { ApiError } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, ConfirmAction, PageLoader, TextArea } from '../../shared/ui';
+import { Alert, Button, ConfirmAction, PageLoader, TextArea, TextField } from '../../shared/ui';
+import { TranscriptEvidence } from './TranscriptEvidence';
+import { byteLength } from './validation';
+import { API_BASE } from '../../shared/api/client';
 import { applicationsApi } from './api';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
 import { applicantReference, formatDateTime } from './format';
@@ -26,9 +29,16 @@ function loadErrorMessage(error: unknown): string {
 }
 
 function decisionErrorMessage(error: unknown, decision: Decision): string {
-  if (decision === 'approve' && error instanceof ApiError && error.status === 422 && error.message.includes('current program')) {
+  if (
+    decision === 'approve' &&
+    error instanceof ApiError &&
+    error.status === 422 &&
+    error.message.includes('current program')
+  ) {
     return "The student's current study program no longer includes this subject, so it can't be approved. Reject it with a reason instead.";
   }
+  if (decision === 'approve' && error instanceof ApiError && error.status === 422)
+    return 'Check the verified grade and verification note. Approval requires an eligible grade.';
   return errorMessage(error, {
     404: 'This application is no longer available to you. The student may have moved to another faculty.',
     409: 'This application was already decided, or the student has moved to another faculty. The page now shows its current state.',
@@ -36,12 +46,17 @@ function decisionErrorMessage(error: unknown, decision: Decision): string {
 }
 
 interface DecisionPanelProps {
-  onApprove: () => Promise<void>;
+  application: ApplicationReviewDetail;
+  onApprove: (note?: string, grade?: string) => Promise<void>;
   onReject: (reason: string) => Promise<void>;
 }
 
 /** Approve (asks once, via ConfirmAction) or reject (with a required reason the student will see). */
-function DecisionPanel({ onApprove, onReject }: DecisionPanelProps) {
+function DecisionPanel({ onApprove, onReject, application }: DecisionPanelProps) {
+  const [note, setNote] = useState('');
+  const [grade, setGrade] = useState('');
+  const [noteError, setNoteError] = useState('');
+  const needsNote = Boolean(application.transcript && application.transcript.extraction_result !== 'MATCH');
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>(undefined);
@@ -71,7 +86,7 @@ function DecisionPanel({ onApprove, onReject }: DecisionPanelProps) {
       <form ref={formRef} noValidate className="form" onSubmit={(event) => void handleReject(event)}>
         <TextArea
           label="Reason for rejecting"
-          hint="The student sees this reason in Tutti and in the decision email."
+          hint="The student can read this reason in Tutti."
           name="rejection-reason"
           rows={4}
           autoFocus
@@ -92,16 +107,44 @@ function DecisionPanel({ onApprove, onReject }: DecisionPanelProps) {
   }
 
   return (
-    <div className="button-row">
-      <ConfirmAction
-        label="Approve"
-        question="Approve this application? The subject is added to the student's tutor profile."
-        confirmLabel="Yes, approve"
-        onConfirm={onApprove}
-      />
-      <Button variant="outline" onClick={() => setRejecting(true)}>
-        Reject
-      </Button>
+    <div className="form">
+      {application.transcript && (
+        <>
+          <TextArea
+            label={needsNote ? 'Verification note (required for approval)' : 'Verification note (optional)'}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            error={noteError}
+            hint="Record how you verified the selected subject and its eligible grade."
+          />
+          <TextField
+            label="Independently verified grade"
+            inputMode="decimal"
+            value={grade}
+            onChange={(event) => setGrade(event.target.value)}
+            placeholder={application.grade}
+            hint={`Leave blank to confirm the declared grade of ${application.grade} / 20. Reject if the verified grade is below the eligibility threshold.`}
+          />
+        </>
+      )}
+      <div className="button-row">
+        <ConfirmAction
+          label="Approve"
+          question="Approve this application? The subject is added to the student's tutor profile."
+          confirmLabel="Yes, approve"
+          onConfirm={async () => {
+            if ((needsNote && !note.trim()) || byteLength(note.trim()) > 2000) {
+              setNoteError('Enter a verification note of 1–2000 bytes.');
+              throw new Error('Verification note required');
+            }
+            setNoteError('');
+            await onApprove(note.trim(), grade.trim().replace(',', '.'));
+          }}
+        />
+        <Button variant="outline" onClick={() => setRejecting(true)}>
+          Reject
+        </Button>
+      </div>
     </div>
   );
 }
@@ -156,10 +199,10 @@ export function ApplicationReview({ id }: { id: string }) {
   }
 
   /** Sends the decision. Throws on failure so the panel keeps the choice open. */
-  async function decide(decision: Decision, reason: string): Promise<void> {
+  async function decide(decision: Decision, reason: string, grade?: string): Promise<void> {
     setDecisionError(null);
     try {
-      if (decision === 'approve') await applicationsApi.approve(id);
+      if (decision === 'approve') await applicationsApi.approve(id, reason, grade);
       else await applicationsApi.reject(id, reason);
     } catch (error) {
       setDecisionError(decisionErrorMessage(error, decision));
@@ -171,7 +214,7 @@ export function ApplicationReview({ id }: { id: string }) {
     setSuccess(
       decision === 'approve'
         ? "Application approved. The subject was added to the student's tutor profile, and they will get an email."
-        : 'Application rejected. The student will get an email with your reason.',
+        : 'Application rejected. The student can read your reason in Tutti.',
     );
     setVersion((current) => current + 1);
   }
@@ -235,8 +278,7 @@ export function ApplicationReview({ id }: { id: string }) {
             <dd>{formatDateTime(application.reviewed_at)}</dd>
           </>
         )}
-        <dt>Grade</dt>
-        <dd>{application.grade} / 20</dd>
+
         {application.rejection_reason && (
           <>
             <dt>Rejection reason</dt>
@@ -244,7 +286,43 @@ export function ApplicationReview({ id }: { id: string }) {
           </>
         )}
       </dl>
-      <p className="muted">The applicant declared this grade. Confirm the academic evidence through your faculty’s approved review process before deciding.</p>
+      <h2>Academic evidence</h2>
+      <dl className="transcript-comparison">
+        <div>
+          <dt>Declared grade</dt>
+          <dd>{application.grade} / 20</dd>
+        </div>
+        {application.transcript && (
+          <div>
+            <dt>Extracted grade</dt>
+            <dd>
+              {application.transcript.extracted_grade === null
+                ? 'Requires manual verification'
+                : application.transcript.extracted_grade + ' / 20'}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <TranscriptEvidence evidence={application.transcript} showGrade={false} />
+      {application.transcript?.uploaded_at && (
+        <p className="muted">
+          Uploaded {formatDateTime(application.transcript.uploaded_at)} ·{' '}
+          {Math.ceil(application.transcript.file_size_bytes / 1024)} KiB
+        </p>
+      )}
+      {application.transcript?.file_available && (
+        <a href={API_BASE + '/coordinator/tutor-applications/' + encodeURIComponent(id) + '/transcript'} download>
+          Download original PDF
+        </a>
+      )}
+      {application.verified_grade && <p>Verified grade · {application.verified_grade} / 20</p>}
+      {application.verification_note && (
+        <p className="preserve-lines">Verification note · {application.verification_note}</p>
+      )}
+      <p className="muted">
+        The applicant declared this grade. Confirm the academic evidence through your faculty’s approved review process
+        before deciding.
+      </p>
 
       <h2>Why they want to tutor this subject</h2>
       <p className="preserve-lines">{application.description}</p>
@@ -252,7 +330,11 @@ export function ApplicationReview({ id }: { id: string }) {
       {application.status === 'PENDING' && !success && (
         <section aria-labelledby="decision-heading">
           <h2 id="decision-heading">Decision</h2>
-          <DecisionPanel onApprove={() => decide('approve', '')} onReject={(reason) => decide('reject', reason)} />
+          <DecisionPanel
+            application={application}
+            onApprove={(note, grade) => decide('approve', note || '', grade)}
+            onReject={(reason) => decide('reject', reason)}
+          />
         </section>
       )}
     </>

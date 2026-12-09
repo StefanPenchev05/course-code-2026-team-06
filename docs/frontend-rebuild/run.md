@@ -53,6 +53,8 @@ python infra/rebuild.py setup
 python infra/rebuild.py large
 ```
 
+For the synthetic transcript upload and coordinator verification workflow, follow the [C3 demo guide](../guides/transcript-verification.md). It covers the parser dependency, additional identities, PDFs and the Keycloak browser check.
+
 Run `npm --prefix frontend ci` once before starting Vite on a fresh machine. Start `python infra/rebuild.py api` and `python infra/rebuild.py web` in separate terminals. Linux uses the same arguments with `python3`. Setup starts the worker. Large seeds synthetic academic records and binds the extra identities. To create or verify the booking, suspension and report scenarios on a fresh large demo, install Playwright Chromium with `npx --prefix frontend playwright install chromium` and run `node frontend/tests/rebuild-scenarios.mjs` after both servers are ready. The current running environment already contains these scenarios.
 
 | Service | Rebuild address |

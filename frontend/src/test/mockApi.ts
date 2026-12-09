@@ -32,7 +32,7 @@ export function mockApi(routes: Record<string, Responder>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = (init?.method ?? 'GET').toUpperCase();
-    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : init?.body;
     const call = { method, url, body };
     calls.push(call);
     const responder = routes[`${method} ${url.split('?')[0]}`] ?? DEFAULT_ROUTES[`${method} ${url.split('?')[0]}`];

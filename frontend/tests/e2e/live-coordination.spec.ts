@@ -1,3 +1,4 @@
+import { transcript } from './transcripts';
 import { expect, test } from '@playwright/test';
 import { loggedIn, verifiedStudent } from './backend';
 import { testCatalog } from './env';
@@ -36,7 +37,7 @@ test('a tutor application and its decision appear live for another coordinator b
   // 1. The student applies (the real POST /tutor-applications the form sends).
   const studentApi = await loggedIn(student.email, student.password);
   const applied = await studentApi.post('/api/v1/tutor-applications', {
-    data: { subject_id: catalog.subjectId, grade: 17.5, description: 'Live: please review me.' },
+    multipart: { transcript:transcript(17.5), subject_id: catalog.subjectId, grade: 17.5, description: 'Live: please review me.' },
   });
   expect(applied.status(), `application: ${await applied.text()}`).toBe(201);
   const { application_id: applicationId } = (await applied.json()) as { application_id: string };
@@ -157,6 +158,7 @@ test('an applicant submits private qualification evidence and sees a coordinator
     await openAs(applicant, student, '/tutor-applications');
     await applicant.getByRole('button', { name: new RegExp(catalog.subjectName) }).click();
     await applicant.getByLabel('Your grade in this subject (out of 20)').fill('17.5');
+    await applicant.getByLabel('Academic transcript').setInputFiles(transcript(16.5));
     await applicant.getByLabel('Why do you want to tutor this subject?').fill('I can explain the main topics.');
     const sent = applicant.waitForResponse((res) => res.request().method() === 'POST' && res.url().endsWith('/api/v1/tutor-applications'));
     await applicant.getByRole('button', { name: 'Submit application' }).click();
@@ -165,7 +167,11 @@ test('an applicant submits private qualification evidence and sees a coordinator
     const reviewer = await reviewerContext.newPage();
     const path = `/coordinator/tutor-applications/${id}`;
     await openAs(reviewer, { email: catalog.coordinatorEmail, password: catalog.coordinatorPassword }, path);
-    await expect(reviewer.getByText('17.50')).toBeVisible();
+    await expect(reviewer.getByText('Grade differs')).toBeVisible();
+    await expect(reviewer.getByText('17.50 / 20', {exact:true})).toBeVisible();
+    await expect(reviewer.getByText('16.50 / 20', {exact:true})).toBeVisible();
+    expect((await reviewer.request.get('/api/v1'+path+'/transcript')).status()).toBe(200);
+    expect((await reviewer.request.post('/api/v1'+path+'/approve',{headers:{Origin:new URL(reviewer.url()).origin}})).status()).toBe(422);
     const applicantView = await applicant.request.get(`/api/v1/tutor-applications/${id}`);
     expect((await applicantView.json()).data.grade).toBeUndefined();
     const reason = 'E2E: the grade did not refer to this subject.';
@@ -174,6 +180,8 @@ test('an applicant submits private qualification evidence and sees a coordinator
     await reviewer.getByRole('button', { name: 'Reject application' }).click();
     await expect(reviewer.getByText(/^Application rejected/)).toBeVisible();
     await expect(applicant.getByText(reason)).toBeVisible({ timeout: 20_000 });
+    await expect(reviewer.getByText("Original transcript no longer retained.")).toBeVisible();
+    expect((await reviewer.request.get("/api/v1"+path+"/transcript")).status()).toBe(404);
   } finally {
     await Promise.all([applicantContext.close(), reviewerContext.close()]);
   }
