@@ -4,7 +4,7 @@ Open **http://127.0.0.1:5174/login** and choose **Sign in with demo Keycloak**. 
 
 ## Try academic discovery
 
-Sign in as `tutti-demo-student` and open **Find a tutor**. Select **Arts and Society**, **Bachelor**, **Communication**, then **Demo Software Engineering**. The results show eligible tutors from that program. Open a tutor and use **Back to search** to restore the selection. On a phone, **Edit academic filters** reopens the controls.
+Sign in as `tutti-demo-student` and open **Find a tutor**. Select **Arts and Society**, **Bachelor**, **Communication**, then **Demo Software Engineering**. The results show eligible tutors from that program. Open a tutor and use **Back to search** to restore the selection. On a phone, **Edit academic filters** opens the selected context in a drawer. Choose **Done** or press Escape to return to the results with keyboard focus on the same button.
 
 Choose **Search by subject** and enter `TUTTI-DEMO` to see eligible tutors across faculties for the same subject. A coordinator's tutor directory uses the coordinator's assigned faculty. A tutor application lists the applicant's own program subjects.
 

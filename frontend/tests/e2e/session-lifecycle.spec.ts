@@ -103,7 +103,7 @@ test('onsite acceptance validates the room and tutor cancellation reaches the st
     await ownCard.getByRole('button', { name: /^Cancel / }).click();
     await ownCard.getByRole('button', { name: 'Cancel the session' }).click();
     await expect(ownCard.getByText('Give a reason; the other person sees it.')).toBeVisible();
-    await ownCard.getByLabel('Reason for cancelling').fill('The room is unavailable.');
+    await ownCard.getByLabel('Reason for cancellation').fill('The room is unavailable.');
     await ownCard.getByRole('button', { name: 'Cancel the session' }).click();
     await expect(ownCard).toHaveCount(0);
     await page.getByRole('button', { name: 'All sessions' }).click();

@@ -8,6 +8,13 @@ import {
   GraduationCap,
   House,
   LayoutDashboard,
+  BadgeCheck,
+  ClipboardList,
+  Flag,
+  Inbox,
+  Users,
+  FileChartColumn,
+  LifeBuoy,
   LogOut,
   Menu,
   Search,
@@ -24,6 +31,9 @@ import { RealtimeNotice } from './RealtimeNotice';
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const faculty = !!user && hasRole(user, 'coordinator');
+  const teaching = !!user && hasRole(user, 'tutor');
+  const layout = faculty ? 'faculty-shell' : teaching ? 'teaching-shell' : 'learner-shell';
   const menuButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -38,27 +48,44 @@ export function AppLayout() {
     }
   }
   return (
-    <div className={'app' + (user ? ' signed-in' : '')}>
+    <div className={'app' + (user ? ' signed-in ' + layout : ' guest-shell')}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <header className="masthead">
         <Link to="/" className="wordmark" aria-label="Tutti">
-          <BookOpen aria-hidden="true" size={27} />
+          <BookOpen aria-hidden="true" size={25} strokeWidth={1.6} />
           Tutti
         </Link>
         <span className="masthead-context">University peer tutoring</span>
         <div className="masthead-actions">
           <Appearance />
-          {user && <details className="account-summary">
-            <summary aria-label="Account details"><UserRound size={19} aria-hidden="true" /><span>Account</span></summary>
-            <div><strong>{user.name}</strong><span>{hasRole(user,'coordinator') ? 'Faculty coordinator' : hasRole(user,'tutor') ? 'Student and tutor' : 'Student'}</span></div>
-          </details>}
+          {user && (
+            <details className="account-summary">
+              <summary aria-label="Account details">
+                <UserRound size={19} aria-hidden="true" />
+                <span>Account</span>
+              </summary>
+              <div>
+                <strong>{user.name}</strong>
+                <span>
+                  {hasRole(user, 'coordinator')
+                    ? 'Faculty coordinator'
+                    : hasRole(user, 'tutor')
+                      ? 'Student and tutor'
+                      : 'Student'}
+                </span>
+              </div>
+            </details>
+          )}
           {user && (
             <button
               ref={menuButton}
               className="mobile-menu"
               aria-label={open ? 'Close navigation' : 'Open navigation'}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setOpen(false);
+              }}
               aria-expanded={open}
               aria-controls="app-navigation"
               onClick={() => setOpen(!open)}
@@ -83,10 +110,10 @@ export function AppLayout() {
             if ((event.target as Element).closest('a')) setOpen(false);
           }}
         >
-          <span className="nav-label">Workspace</span>
+          <span className="nav-label">{faculty ? 'Workspace' : 'Learning'}</span>
           <NavLink end to="/">
             <House />
-            Home
+            Overview
           </NavLink>
           {user.verified_student && (
             <>
@@ -98,33 +125,73 @@ export function AppLayout() {
                 <CalendarDays />
                 My sessions
               </NavLink>
+              <NavLink to="/tutor-applications">
+                <BadgeCheck />
+                Become a tutor
+              </NavLink>
             </>
           )}
           {hasRole(user, 'tutor') && (
             <>
-              <span className="nav-label">Tutor studio</span>
+              <span className="nav-label">Teaching workspace</span>
               <NavLink end to="/tutor">
                 <GraduationCap />
                 Teaching
               </NavLink>
               <NavLink to="/tutor/availability">
                 <Compass />
-                My availability
+                Availability
               </NavLink>
               <NavLink to="/tutor/activity">
                 <ChartNoAxesColumn />
-                My activity
+                Teaching activity
               </NavLink>
             </>
           )}
           {hasRole(user, 'coordinator') && (
             <>
               <span className="nav-label">Faculty</span>
-              <NavLink to="/coordinator">
+              <NavLink end to="/coordinator">
                 <LayoutDashboard />
-                Coordinator
+                Faculty overview
+              </NavLink>
+              <NavLink to="/coordinator/tutors">
+                <Users />
+                Tutor directory
+              </NavLink>
+              <span className="nav-label">Review</span>
+              <NavLink to="/coordinator/verifications">
+                <ClipboardList />
+                Student verification
+              </NavLink>
+              <NavLink to="/coordinator/tutor-applications">
+                <BadgeCheck />
+                Tutor applications
+              </NavLink>
+              <NavLink to="/coordinator/no-show-reports">
+                <CalendarDays />
+                Attendance reports
+              </NavLink>
+              <NavLink to="/coordinator/issues">
+                <Inbox />
+                Issue reports
+              </NavLink>
+              <span className="nav-label">Administration</span>
+              <NavLink to="/coordinator/flags">
+                <Flag />
+                Flagged users
+              </NavLink>
+              <NavLink to="/coordinator/sponsor-reports">
+                <FileChartColumn />
+                Sponsor reports
               </NavLink>
             </>
+          )}
+          {user.verified_student && (
+            <NavLink className="help-link" to="/report">
+              <LifeBuoy />
+              Report a problem
+            </NavLink>
           )}
           <button className="logout" disabled={busy} onClick={() => void signOut()}>
             <LogOut size={18} />
@@ -137,7 +204,7 @@ export function AppLayout() {
           {import.meta.env.DEV && devPasswordLogin() && <NavLink to="/register">Register</NavLink>}
         </nav>
       )}
-      <div className={user && hasRole(user,'coordinator') ? 'workspace faculty-workspace' : 'workspace'}>
+      <div className={user && hasRole(user, 'coordinator') ? 'workspace faculty-workspace' : 'workspace'}>
         <RealtimeNotice />
         <main className="app-main" id="main" tabIndex={-1}>
           <Outlet />

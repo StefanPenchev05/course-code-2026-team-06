@@ -49,7 +49,7 @@ test('booking, accepting and cancelling show up live in the other person’s bro
   await studentPage.getByRole('button', { name: /^Book / }).first().click();
   const form = studentPage.getByRole('region', { name: /^Book / });
   await form.getByLabel('What do you need help with?').fill('Live: first request.');
-  await form.getByRole('button', { name: 'Send request' }).click();
+  await form.getByRole('button', { name: 'Request a session' }).click();
   await expect(studentPage.getByText('Request sent')).toBeVisible();
 
   await expect(tutorPage.getByRole('heading', { name: 'Requests waiting for you (1)' })).toBeVisible({ timeout: 20_000 });
@@ -58,7 +58,7 @@ test('booking, accepting and cancelling show up live in the other person’s bro
   // 2. The student watches My sessions; the tutor accepts; the student's card updates by itself.
   await studentPage.getByRole('link', { name: 'My sessions' }).first().click();
   const studentCard = studentPage.getByRole('listitem').filter({ hasText: 'Live: first request.' });
-  await expect(studentCard.getByText('Waiting for the tutor')).toBeVisible();
+  await expect(studentCard.getByText('Waiting for tutor')).toBeVisible();
   await markPage(studentPage);
 
   const request = tutorPage.getByRole('listitem').filter({ hasText: 'Live: first request.' });
@@ -86,7 +86,7 @@ test('booking, accepting and cancelling show up live in the other person’s bro
   const secondCard = studentPage.getByRole('listitem').filter({ hasText: 'Live: second request.' });
   await expect(secondCard).toBeVisible({ timeout: 20_000 });
   await secondCard.getByRole('button', { name: /^Cancel session/ }).click();
-  await secondCard.getByLabel('Reason for cancelling').fill('Found another time.');
+  await secondCard.getByLabel('Reason for cancellation').fill('Found another time.');
   await secondCard.getByRole('button', { name: 'Cancel the session' }).click();
 
   await expect(tutorPage.getByRole('listitem').filter({ hasText: 'Live: second request.' })).toHaveCount(0, { timeout: 20_000 });

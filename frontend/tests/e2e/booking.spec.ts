@@ -22,7 +22,7 @@ async function openProfileFromSearch(page: Page, tutor: Student) {
   await page.getByRole('button', { name: 'Search by subject' }).click();
   await page.getByLabel('Subject', {exact:true}).fill(testCatalog().subjectCode);
   await page.getByRole('list', { name: 'Matching subjects' }).getByRole('button', { name: new RegExp(subjectName) }).click();
-  await page.getByRole('link', { name: tutor.name }).click();
+  await page.getByRole('link', { name: tutor.name, exact:true }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
 }
 
@@ -33,7 +33,7 @@ async function bookFirstFreeTime(page: Page, description: string) {
   await form.getByLabel('Purpose').selectOption('EXAM_PREPARATION'); // 2
   await form.getByLabel('Length').selectOption('60');
   await form.getByLabel('What do you need help with?').fill(description);
-  await form.getByRole('button', { name: 'Send request' }).click(); // 3
+  await form.getByRole('button', { name: 'Request a session' }).click(); // 3
   return form;
 }
 
@@ -54,7 +54,7 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   // My sessions: status and role.
   await page.getByRole('link', { name: 'My sessions' }).first().click();
   const card = page.getByRole('listitem').filter({ hasText: 'Please help me with past exam questions.' });
-  await expect(card.getByText('Waiting for the tutor')).toBeVisible();
+  await expect(card.getByText('Waiting for tutor')).toBeVisible();
   await expect(card.getByText('You are the student')).toBeVisible();
   await expect(card.getByText(/60 min · Online or on site|60 min · Online/)).toBeVisible();
 
@@ -75,7 +75,7 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   await expect(card.getByText('This is a late cancellation')).toHaveCount(0); // three days ahead: not late
   await card.getByRole('button', { name: 'Cancel the session' }).click();
   await expect(card.getByText('Give a reason; the other person sees it.')).toBeVisible();
-  await card.getByLabel('Reason for cancelling').fill('My exam was moved.');
+  await card.getByLabel('Reason for cancellation').fill('My exam was moved.');
   await card.getByRole('button', { name: 'Cancel the session' }).click();
   await expect(card).toHaveCount(0); // leaves the "requested and confirmed" list
 

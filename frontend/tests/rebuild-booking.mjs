@@ -82,7 +82,7 @@ async function main() {
   ok('pending account is restricted');
   stage = 'coordinator navigation';
   await coordinator.getByRole('link', { name: 'Coordinator tools', exact: true }).click();
-  await coordinator.getByRole('heading', { name: 'Coordinator', exact: true }).waitFor();
+  await coordinator.getByRole('heading', { name: 'Faculty overview', exact: true }).waitFor();
   await coordinator.getByText('Approved tutors', { exact: true }).waitFor();
   await coordinator.getByRole('link', { name: 'Student registrations', exact: true }).click();
   await coordinator.getByRole('heading', { name: 'Student registrations', exact: true }).waitFor();
@@ -132,7 +132,7 @@ async function main() {
   submitted = true;
   const [booked] = await Promise.all([
     responseAfter(student, '/api/v1/sessions'),
-    form.getByRole('button', { name: 'Send request', exact: true }).click(),
+    form.getByRole('button', { name: 'Request a session', exact: true }).click(),
   ]);
   assert.equal(booked.status(), 201);
   const booking = (await booked.json()).data;
@@ -155,7 +155,7 @@ async function main() {
     .getByRole('link', { name: 'My sessions', exact: true })
     .click();
   const mine = student.getByRole('listitem').filter({ hasText: description });
-  await mine.getByText('Waiting for the tutor', { exact: true }).waitFor();
+  await mine.getByText('Waiting for tutor', { exact: true }).waitFor();
   await student.locator('html[data-live="open"]').waitFor({ state: 'attached' });
   await card.getByRole('button', { name: /^Accept / }).click();
   await card.getByLabel('Meeting link').fill('https://meeting.example.test/browser-verification');
@@ -169,7 +169,7 @@ async function main() {
   ok('tutor accepted through Teaching and the student saw confirmation live');
   stage = 'student cancellation';
   await mine.getByRole('button', { name: /^Cancel session/ }).click();
-  await mine.getByLabel('Reason for cancelling').fill(reason);
+  await mine.getByLabel('Reason for cancellation').fill(reason);
   const [cancellation] = await Promise.all([
     responseAfter(student, '/api/v1/sessions/' + sessionId + '/cancel'),
     mine.getByRole('button', { name: 'Cancel the session', exact: true }).click(),

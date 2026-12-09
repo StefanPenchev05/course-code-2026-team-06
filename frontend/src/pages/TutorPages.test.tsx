@@ -108,7 +108,8 @@ describe('TutorSearchPage', () => {
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
     const card = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('li')!;
-    expect(within(card).getByText('Algorithms · 4.5 ★ (8 ratings)')).toBeInTheDocument();
+    expect(within(card).getByText('Approved for Algorithms')).toBeInTheDocument();
+    expect(within(card).getByText('4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();
     expect(router.state.location.search).toBe(`?subject_id=${SUBJECT.id}`);

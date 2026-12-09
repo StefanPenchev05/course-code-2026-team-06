@@ -4,7 +4,7 @@ import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
 import { usePolicy } from '../../shared/policy';
 import { useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, LiveAnnouncement, Spinner } from '../../shared/ui';
+import { Alert, Button, LiveAnnouncement, ContentSkeleton } from '../../shared/ui';
 import { useAuth } from '../auth/AuthContext';
 import { AcademicFilters } from '../catalog/AcademicFilters';
 import { useAcademicSelection } from '../catalog/useAcademicSelection';
@@ -35,7 +35,7 @@ function TutorList({ programId, subjectId }: { programId: string; subjectId: str
   // Totals, ratings and newly approved tutors update in place; the filters stay (#93).
   useLiveRefresh(MONITORING_EVENTS, refresh);
 
-  if (state.status === 'loading') return <Spinner label="Loading tutors…" />;
+  if (state.status === 'loading') return <ContentSkeleton layout="table" label="Loading tutors…" />;
   if (state.status === 'error') {
     return (
       <Alert

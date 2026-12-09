@@ -2,7 +2,7 @@ import { WindowCalendar } from '../availability/WindowCalendar';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, Spinner } from '../../shared/ui';
+import { Alert, Button, ContentSkeleton } from '../../shared/ui';
 import { tutorsApi } from './api';
 import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import type { FreeSlot } from './types';
@@ -88,7 +88,7 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
         {range.format(from)} – {range.format(new Date(to.getTime() - 1))}, shown in your time zone ({timeZone}).
       </p>
 
-      {!current && <Spinner label="Loading free times…" />}
+      {!current && <ContentSkeleton layout="calendar" label="Loading free times…" />}
       {current?.status === 'error' && (
         <Alert
           action={

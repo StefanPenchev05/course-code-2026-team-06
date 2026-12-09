@@ -143,10 +143,10 @@ describe('One tutor', () => {
 
     await user.click(within(entry).getByRole('button', { name: 'Cancel the session' }));
     expect(within(entry).getByText('Give a reason; both participants can read it.')).toBeInTheDocument();
-    expect(within(entry).getByLabelText('Reason for cancelling')).toHaveFocus();
+    expect(within(entry).getByLabelText('Reason for cancellation')).toHaveFocus();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
-    await user.type(within(entry).getByLabelText('Reason for cancelling'), '  Not in line with faculty policy.  ');
+    await user.type(within(entry).getByLabelText('Reason for cancellation'), '  Not in line with faculty policy.  ');
     await user.click(within(entry).getByRole('button', { name: 'Cancel the session' }));
 
     expect(await screen.findByText('The session was cancelled. Both participants are notified and can read your reason.')).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe('One tutor', () => {
 
     const entry = await scheduleEntry('Algorithms');
     await user.click(within(entry).getByRole('button', { name: /^Cancel session: Algorithms/ }));
-    await user.type(within(entry).getByLabelText('Reason for cancelling'), 'Policy breach.');
+    await user.type(within(entry).getByLabelText('Reason for cancellation'), 'Policy breach.');
     await user.click(within(entry).getByRole('button', { name: 'Cancel the session' }));
 
     expect(await screen.findByText(/This session can no longer be cancelled\. .* The schedule was refreshed\./)).toBeInTheDocument();

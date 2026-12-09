@@ -19,7 +19,7 @@ export function TutorAvailabilityPage() {
 
   return (
     <section className="page">
-      <h1>My availability</h1>
+      <header className="overview-heading"><h1>My availability</h1><a className="button button--primary" href="#one-off-heading">Add time</a></header>
       <p>Students can book you only during these times, for any subject you are approved for.</p>
       <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
       <OneOffForm onAdded={changed} />

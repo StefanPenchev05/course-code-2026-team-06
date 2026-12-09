@@ -19,13 +19,12 @@ export function TutorSearchPage() {
         <div>
           <h1>Find a tutor</h1>
           <p>
-            Browse tutors by their faculty and study program, or search across faculties for a subject in your program.
+            Choose a faculty and program, or search for a subject across faculties.
           </p>
         </div>
-        <img src="/study.webp" alt="" width="210" height="120" />
       </header>
       <AcademicFilters selection={selection} />
-      {filters && <TutorResults key={JSON.stringify(filters)} filters={filters} />}
+      {filters && <TutorResults key={JSON.stringify(filters)} filters={filters} onClear={selection.reset} />}
     </section>
   );
 }

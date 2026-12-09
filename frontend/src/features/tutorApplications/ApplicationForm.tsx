@@ -104,7 +104,7 @@ function ApplicationFields({ onSubmitted, range }: { onSubmitted: (subject: Subj
           />
           <div>
             <Button type="submit" loading={submitting}>
-              Send application
+              Submit application
             </Button>
           </div>
         </form>

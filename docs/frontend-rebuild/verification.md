@@ -1,5 +1,22 @@
 # Frontend rebuild verification
 
+## Editorial interface review, 8 December 2026
+
+The student workspace uses a horizontal menu and a chronological agenda. Discovery shows approved tutors in aligned rows. At phone widths, the selected academic context stays visible while its controls open in a native dialog. Teaching keeps learning links available alongside requests, availability and activity. Faculty review and administration have a persistent grouped menu on desktop. Instrument Serif and Inter are served from `frontend/public/fonts`, alongside their OFL licenses.
+
+| Check | Result for this revision |
+| --- | --- |
+| ESLint, application and browser-test TypeScript, Vite production build | All passed. |
+| Vitest | 333 passed across 47 files using three workers. The new calendar case covers local midnight in Luxembourg, the Today control, the selected date and a week containing no listed times. |
+| Service-backed Chromium suite | 34 passed in 3.9 minutes on the isolated test database. Includes keyboard-only booking, conflict handling, live updates and reconnect, faculty isolation, attendance, suspension and reinstatement. The account detail absent from the general accessibility fixture was scanned after the lifecycle test created a flagged account. |
+| Seeded Chromium review | Actual provider sign-in for student, tutor, coordinator and pending accounts. Academic scope, navigation history, calendar export and views, theme persistence, mobile dialog dismissal and keyboard focus return passed. WCAG 2 A/AA and 2.1 A/AA axe scans reported no violations on the pages checked. |
+| Seeded WebKit review | Student discovery in scoped and university-wide modes, restored search, day/week calendars, calendar download, theme persistence, mobile filter dialog, focus return and automated accessibility checks passed. |
+| Seeded Firefox review on Windows | The student interactions, calendar export, theme persistence and overview scan passed. Axe crashed the page during the populated, mobile results scan. A fresh browser and a software-rendering retry reproduced it. Full Firefox accessibility coverage remains open. |
+| Responsive review | Both themes checked at 360, 390, 768, 1024, 1440 and 1920 CSS pixels on 18 signed-in routes. No document-level horizontal overflow was observed. Sign-in and representative role screenshots were inspected before and after the layout changes. |
+
+The local runtime holds screenshots in `screens/editorial-final` and `screens/editorial-refinement`. The latter includes the open mobile filter drawer, scoped results, calendar views and faculty directory. The responsive review used browser emulation. Physical devices and manual screen readers were outside this verification run. Go source, migrations, API contracts and demo records were outside the change set. Earlier load measurements below describe their original runs.
+
+
 Local Windows host with Docker Desktop, 7 December 2026. The application and nine synthetic provider identities run in the rebuild environment. Browser acceptance and load tests use separate disposable services. The original demonstration has its own identity, database and email capture. Both Vite processes use the current checkout.
 
 ## Interface and architecture

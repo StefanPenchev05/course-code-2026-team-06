@@ -37,7 +37,7 @@ export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, childr
       new Date(key + 'T12:00:00Z'),
     );
   return (
-    <div>
+    <div className="schedule-calendar">
       <div className="calendar-bar">
         <CalendarDays size={20} aria-hidden="true" />
         <label>
@@ -58,6 +58,11 @@ export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, childr
             >
               Earlier
             </button>
+            {today >= first && today <= last && (
+              <button type="button" className="button button--secondary" onClick={() => setSelected(today)}>
+                Today
+              </button>
+            )}
             <input
               aria-label="Calendar date"
               type="date"
@@ -77,6 +82,11 @@ export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, childr
           </>
         )}
       </div>
+      {view === 'week' && (
+        <p className="calendar-range" aria-live="polite">
+          {label(date)} – {label(dates[dates.length - 1])}
+        </p>
+      )}
       <div className={'day-list calendar-' + view}>
         {(view === 'agenda' ? groups.map((day) => day.key) : dates).map((key) => {
           const group = daysByKey.get(key);

@@ -2,7 +2,7 @@ import { WindowCalendar } from './WindowCalendar';
 import { useReservations } from './useReservations';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
-import { Alert, Button, ConfirmAction, Spinner } from '../../shared/ui';
+import { ContentSkeleton, Alert, Button, ConfirmAction, Spinner } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { availabilityApi } from './api';
 import { availabilityError } from './errors';
@@ -76,11 +76,12 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
       <p className="muted">The next {WEEKS} weeks, shown in your time zone ({timeZone}). Times students booked are included.</p>
       <label className="reservation-toggle"><input type="checkbox" checked={showReservations}
         onChange={event => setShowReservations(event.target.checked)} /> Show session reservations</label>
+      {showReservations && <p className="calendar-key"><span>Published time</span><span className="badge badge--requested">Requested</span><span className="badge badge--accepted">Confirmed</span></p>}
       {showReservations && !reservations.load && <Spinner label="Loading reservations…" />}
       {showReservations && reservations.load && 'error' in reservations.load &&
         <Alert action={<Button variant="secondary" onClick={reservations.refresh}>Retry</Button>}>Reservations could not be loaded.</Alert>}
       {notice?.reloadKey === reloadKey && <Alert kind="success">{notice.text}</Alert>}
-      {!current && <Spinner label="Loading your free times…" />}
+      {!current && <ContentSkeleton layout="calendar" label="Loading your free times…" />}
       {current?.status === 'error' && (
         <Alert
           action={

@@ -46,7 +46,7 @@ export function HomeSessions() {
   }, [revision]);
   return (
     <section className="home-sessions">
-      <h2>Session planner</h2>
+      <h2>Upcoming sessions</h2>
       {error ? (
         <Alert action={<button onClick={refresh}>Retry</button>}>Could not load your sessions.</Alert>
       ) : sessions === null ? (
@@ -66,13 +66,13 @@ export function HomeSessions() {
                 })}
               </time>
               <span className={'badge badge--' + s.status.toLowerCase()}>
-                {s.status === 'ACCEPTED' ? 'Confirmed' : 'Requested'}
+                {s.status === 'ACCEPTED' ? 'Confirmed' : s.viewer_role === 'TUTOR' ? 'Awaiting your response' : 'Waiting for tutor'}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p>You have no upcoming sessions.</p>
+        <p className="empty-note">You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.</p>
       )}
       <Link to="/sessions">View session history</Link>
     </section>

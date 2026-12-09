@@ -49,6 +49,7 @@ function SubjectInput({ programId, programContext = 'own', onSelect, error }: Pr
         label="Subject"
         name="subject"
         type="search"
+        placeholder="Search by subject name or code"
         autoComplete="off"
         maxLength={100}
         hint={

@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { SessionList, type SessionTab } from '../features/bookings/SessionList';
 
 const historyFilters = {
-  REQUESTED: 'Awaiting response', ACCEPTED: 'Confirmed', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+  REQUESTED: 'Waiting for tutor', ACCEPTED: 'Confirmed', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
   DECLINED: 'Declined', EXPIRED: 'Expired', NO_SHOW: 'No-show',
 };
 

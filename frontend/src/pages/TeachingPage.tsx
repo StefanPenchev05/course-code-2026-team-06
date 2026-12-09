@@ -5,12 +5,15 @@ import { TutorQueues } from '../features/bookings/TutorQueues';
 export function TeachingPage() {
   return (
     <section className="page">
-      <h1>Teaching</h1>
-      <p>
-        Students can book you during your <Link to="/tutor/availability">free times</Link>. Answer requests before their deadline, and mark
-        sessions as completed once they have taken place.
+      <header className="overview-heading">
+        <h1>Teaching</h1>
+        <Link className="button button--secondary" to="/tutor/availability">
+          Manage availability
+        </Link>
+      </header>
+      <p className="teaching-links">
+        <Link to="/tutor/activity">View teaching activity</Link>
       </p>
-      <div className="teaching-links"><Link to="/tutor/availability">Manage availability</Link><Link to="/tutor/activity">View teaching activity</Link></div>
       <TutorQueues />
     </section>
   );

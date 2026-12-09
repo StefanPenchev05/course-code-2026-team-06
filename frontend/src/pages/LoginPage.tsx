@@ -124,7 +124,7 @@ export function LoginPage() {
   const notice = ended ? ENDED_NOTICE[ended] : unfinished ? UNFINISHED_NOTICE : null;
 
   return (
-    <div className="login-shell"><aside className="login-art" aria-label="Peer tutoring"><p>Free tutoring from your university peers.</p><img src="/study.webp" alt="" width="600" height="400" style={{height:"auto"}} /></aside>
+    <div className="login-shell"><aside className="login-art" aria-label="Peer tutoring"><p>Learn with a peer.</p><span>Find a fellow student who teaches your subject.</span><img src="/study.webp" alt="" width="600" height="400" style={{height:"auto"}} /></aside>
     <section className="page page--narrow">
       <h1>Log in</h1>
       {notice && (
@@ -143,22 +143,11 @@ export function LoginPage() {
       <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
         {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
       </Button>
-      <h2>Good to know</h2>
-      <ul className="link-list">
-        <li>
-          Signing in works for Tutti accounts that are connected to a university account. If it doesn't finish, contact
-          the coordinator of your faculty.
-        </li>
-        <li>
-          Waiting for approval? You can still sign in and see the status of your registration. Booking tutors opens once a
-          coordinator approves it.
-        </li>
-        <li>
-          Faculty coordinators: your coordinator tools come from Tutti's records for your faculty, not from your university
-          account. If they're missing after you sign in, ask the Tutti administrators.
-        </li>
-        <li>Logging out of Tutti doesn't sign you out of your university account.</li>
-      </ul>
+      <details className="sign-in-help">
+        <summary>Account and enrollment</summary>
+        <p>Sign in to check your registration. Your faculty coordinator verifies your enrollment before you can request a session.</p>
+        <p>If your account is missing or your faculty tools are unavailable, contact your coordinator. Signing out of Tutti leaves your university session open.</p>
+      </details>
       {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
     </section></div>
   );

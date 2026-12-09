@@ -105,7 +105,7 @@ function ReportCard({ report, policy }: { report: SponsorReport; policy: Policy 
           </div>
         </dl>
       )}
-      {note && <p className="sponsor-report__note">{note}</p>}
+      {note && <p className="sponsor-report__note"><strong>Withheld for privacy</strong> · <span>{note}</span></p>}
     </li>
   );
 }

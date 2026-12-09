@@ -46,7 +46,7 @@ describe('Coordinator home', () => {
     });
     renderApp('/coordinator');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Coordinator' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Faculty overview' })).toBeInTheDocument();
     const value = async (label: string) => (await screen.findByText(label)).nextElementSibling;
     expect(await value('Approved tutors')).toHaveTextContent('5');
     expect(await value('Active tutors')).toHaveTextContent('4');
@@ -55,7 +55,7 @@ describe('Coordinator home', () => {
     expect(await value('Average rating')).toHaveTextContent('4.6 / 5');
     expect(await value('Ratings')).toHaveTextContent('9');
     expect(screen.getByRole('link', { name: 'Tutors' })).toHaveAttribute('href', '/coordinator/tutors');
-    expect(screen.getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
   });
 
   it('can try again when the totals fail to load', async () => {

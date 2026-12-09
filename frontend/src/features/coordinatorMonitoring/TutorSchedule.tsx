@@ -235,7 +235,7 @@ function PolicyCancelForm({ entry, onClose, onCancelled, onConflict }: PolicyCan
         late cancellation for either of them.
       </Alert>
       <TextArea
-        label="Reason for cancelling"
+        label="Reason for cancellation"
         name="reason"
         value={reason}
         onChange={(event) => {

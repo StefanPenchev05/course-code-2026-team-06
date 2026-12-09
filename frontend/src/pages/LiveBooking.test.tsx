@@ -152,7 +152,7 @@ describe('My sessions, live', () => {
     renderAt('/sessions');
     const ws = await connected();
     const card = (await screen.findByRole('heading', { name: 'Algorithms' })).closest('li')!;
-    expect(within(card).getByText('Waiting for the tutor')).toBeInTheDocument();
+    expect(within(card).getByText('Waiting for tutor')).toBeInTheDocument();
     await settle();
     const before = calls.filter((c) => c.url.startsWith('/api/v1/sessions/me')).length;
 

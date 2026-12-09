@@ -64,8 +64,7 @@ const desks = [
 export function CoordinatorHomePage() {
   return (
     <section className="page">
-      <h1>Coordinator</h1>
-      <p>Tutoring in your faculty at a glance.</p>
+      <h1>Faculty overview</h1>
       <FacultyOverview />
       <div className="faculty-desks">
         {desks.map((desk) => (

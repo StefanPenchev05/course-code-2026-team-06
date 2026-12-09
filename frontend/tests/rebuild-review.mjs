@@ -70,8 +70,16 @@ async function verifyAcademicBrowse(page) {
       if (width === 390) {
         const edit = page.getByRole('button',{name:'Edit academic filters'});
         await edit.click();
-        assert.ok(await program.isVisible());
-        await page.getByRole('button',{name:'Hide filter controls'}).click();
+        const drawer = page.getByRole('dialog',{name:'Academic filters'});
+        await drawer.waitFor();
+        await program.waitFor({state:'visible'});
+        await page.screenshot({path:join(output,'filter-drawer-'+theme+'.png'),animations:'disabled'});
+        const drawerAudit = await auditPage(page);
+        assert.deepEqual(drawerAudit.violations.map(v=>v.id),[]);
+        if(theme==='dark') await page.keyboard.press('Escape');
+        else await drawer.getByRole('button',{name:'Done'}).click();
+        await drawer.waitFor({state:'hidden'});
+        await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='Edit academic filters');
         assert.ok(!(await program.isVisible()));
 
       }
@@ -98,7 +106,7 @@ async function verifyAcademicBrowse(page) {
   const names = await namesShown();
   assert.ok(names.length > expected.length);
   assert.ok(expected.every(t => names.includes(t.name)));
-  await page.getByRole('button',{name:'Reset filters'}).click();
+  await page.getByRole('button',{name:'Clear filters'}).click();
   assert.ok(await program.isDisabled());
   await faculty.selectOption({label:'Arts and Society'});
   await page.getByLabel('Study level').selectOption('MASTER');
@@ -151,7 +159,7 @@ try {
     if (role === 'student' && process.argv[2] !== 'baseline') {
       scopedSearch = await verifyAcademicBrowse(page);
       await page.goto('/sessions');
-      const calendar = page.getByRole('link', {name:'Download calendar event'}).first();
+      const calendar = page.getByRole('link', {name:'Add to calendar'}).first();
       await calendar.waitFor();
       const download = page.waitForEvent('download');
       await calendar.click();

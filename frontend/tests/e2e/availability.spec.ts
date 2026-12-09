@@ -28,7 +28,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   await page.goto('/login');
   await logIn(page, tutor.email, tutor.password);
-  await page.getByRole('link', { name: 'My availability' }).first().click();
+  await page.getByRole('link', { name: 'Availability', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'My availability' })).toBeVisible();
   await expect(page.getByText('You have no weekly times.')).toBeVisible();
 

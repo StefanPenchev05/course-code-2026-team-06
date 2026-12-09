@@ -33,7 +33,11 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
   const byMe = session.cancelled_by_user_id && session.cancelled_by_user_id === (session.viewer_role === 'TUTOR' ? session.tutor_id : session.student_id);
 
   return (
-    <li className="card session">
+    <li className="card session agenda-entry">
+      <time className="agenda-date" dateTime={session.starts_at} aria-hidden="true">
+        <strong>{new Date(session.starts_at).toLocaleDateString(undefined,{day:'2-digit',timeZone})}</strong>
+        <span>{new Date(session.starts_at).toLocaleDateString(undefined,{month:'short',timeZone})}</span>
+      </time><div className="agenda-body">
       <div className="session__head">
         <h3 className="card__title">{session.subject_name}</h3>
         <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>
@@ -61,7 +65,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         </p>
       )}
       {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
-      {calendar && <p><a download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Download calendar event</a></p>}
+      {calendar && <p><a download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Add to calendar</a></p>}
       {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
       {session.status === 'CANCELLED' && (
         <p>
@@ -109,6 +113,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
           Report a problem
         </Link>
       </p>
+      </div>
     </li>
   );
 }
@@ -156,6 +161,7 @@ function CancelForm({
 
   return (
     <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="form cancel-form" aria-label="Cancel session">
+      <h3>Cancel this session?</h3>
       {formError && (
         <div ref={alertRef} tabIndex={-1}>
           <Alert>{formError}</Alert>
@@ -168,7 +174,7 @@ function CancelForm({
         </Alert>
       )}
       <TextArea
-        label="Reason for cancelling"
+        label="Reason for cancellation"
         name="reason"
         value={reason}
         onChange={(event) => {
@@ -179,11 +185,11 @@ function CancelForm({
         hint="The other person sees this reason."
       />
       <div className="button-row">
-        <Button type="submit" variant="secondary" loading={submitting}>
+        <Button type="submit" variant="secondary" className="destructive" loading={submitting}>
           Cancel the session
         </Button>
         <Button variant="link" onClick={onCancel} disabled={submitting}>
-          Keep it
+          Keep session
         </Button>
       </div>
     </form>

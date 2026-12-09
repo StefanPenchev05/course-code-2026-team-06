@@ -167,7 +167,7 @@ describe('Sponsor reports', () => {
     mockApi({ 'GET /api/v1/auth/me': () => json(200, coordinator) });
     renderAt('/coordinator');
 
-    expect(await screen.findByRole('link', { name: 'Sponsor reports' })).toHaveAttribute('href', '/coordinator/sponsor-reports');
+    expect(await within(await screen.findByRole('main')).findByRole('link', { name: 'Sponsor reports' })).toHaveAttribute('href', '/coordinator/sponsor-reports');
   });
 });
 

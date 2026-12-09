@@ -57,8 +57,9 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await ownSubjects.getByRole('button', { name: new RegExp(subjectName) }).click();
 
   // Only the approved tutor is listed, with the matching offering and aggregate rating.
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name }) });
-  await expect(card).toContainText(`${subjectName} · No ratings yet`);
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name, exact:true }) });
+  await expect(card).toContainText('Approved for '+subjectName);
+  await expect(card).toContainText('No ratings yet');
   await expect(card).toContainText(description);
   // (Other journeys may add approved tutors for the same subject, so the total isn't checked.)
   await expect(page.getByRole('link', { name: applicant.name })).toHaveCount(0);
@@ -79,7 +80,7 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await card.getByRole('button', { name: 'Hide free time' }).click();
 
   // Profile: offering, rating count and the published free time in the student's time zone.
-  await page.getByRole('link', { name: tutor.name }).click();
+  await page.getByRole('link', { name: tutor.name, exact:true }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
   await expect(page.getByText('No ratings yet')).toBeVisible();
   await expect(page.getByRole('heading', { name: subjectName })).toBeVisible();
@@ -97,7 +98,7 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await expect(page).toHaveURL(searchURL);
   await expect(card).toBeVisible();
   await expect(program).toHaveValue(testCatalog().programId);
-  await page.getByRole('button', {name:'Reset filters'}).click();
+  await page.getByRole('button', {name:'Clear filters'}).click();
   await expect(program).toBeDisabled();
   await expect(subject).toBeDisabled();
 });

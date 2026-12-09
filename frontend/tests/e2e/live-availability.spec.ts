@@ -70,7 +70,7 @@ test('free times change live for a watching student while the tutor edits and ot
 
   // The open form says the time is no longer free (not who took it), keeps the text, can't be sent.
   await expect(form.getByText('This time is no longer free')).toBeVisible({ timeout: 20_000 });
-  await expect(form.getByRole('button', { name: 'Send request' })).toBeDisabled();
+  await expect(form.getByRole('button', { name: 'Request a session' })).toBeDisabled();
   await expect(form.getByLabel('What do you need help with?')).toHaveValue('Typed before it was taken.');
   await expect(bookButton).toHaveCount(0);
 

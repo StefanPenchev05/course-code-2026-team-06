@@ -116,7 +116,7 @@ describe('tutor profile, live', () => {
     const form = screen.getByRole('region', { name: /^Book Tom Tutor/ });
     expect(within(form).getByText('This time is no longer free')).toBeInTheDocument();
     expect(within(form).queryByText(/booked by|reserved/i)).not.toBeInTheDocument(); // never claims who took it
-    expect(within(form).getByRole('button', { name: 'Send request' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Request a session' })).toBeDisabled();
     expect(within(form).getByLabelText('What do you need help with?')).toHaveValue('Kept text');
 
     // Choosing another current free time keeps the text and allows sending again.
@@ -124,7 +124,7 @@ describe('tutor profile, live', () => {
     const again = screen.getByRole('region', { name: /^Book Tom Tutor/ });
     expect(within(again).queryByText('This time is no longer free')).not.toBeInTheDocument();
     expect(within(again).getByLabelText('What do you need help with?')).toHaveValue('Kept text');
-    expect(within(again).getByRole('button', { name: 'Send request' })).toBeEnabled();
+    expect(within(again).getByRole('button', { name: 'Request a session' })).toBeEnabled();
   });
 
   it('narrows the start times when only part of the chosen time was taken', async () => {
@@ -180,12 +180,13 @@ describe('tutor search, live', () => {
     });
     renderAt('/tutors?subject_id=sub-1');
     const ws = await connected();
-    expect(await screen.findByText('Algorithms · No ratings yet')).toBeInTheDocument();
+    expect(await screen.findByText('Approved for Algorithms')).toBeInTheDocument();
+    expect(screen.getByText('No ratings yet')).toBeInTheDocument();
 
     rating = { average_rating: 5, rating_count: 1 };
     act(() => ws.receive(event('activity.changed', { entityId: TUTOR })));
     await settle();
-    expect(screen.getByText('Algorithms · 5.0 ★ (1 rating)')).toBeInTheDocument();
+    expect(screen.getByText('5.0 ★ (1 rating)')).toBeInTheDocument();
   });
 });
 

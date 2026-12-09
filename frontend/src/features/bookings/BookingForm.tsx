@@ -214,7 +214,7 @@ function BookingFields({
         />
         <div className="button-row">
           <Button type="submit" loading={submitting} disabled={starts.length === 0 || unavailable}>
-            Send request
+            Request a session
           </Button>
           <Button variant="secondary" onClick={onCancel} disabled={submitting}>
             Choose another time
