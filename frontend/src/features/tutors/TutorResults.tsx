@@ -136,14 +136,14 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
               >
                 View profile <span aria-hidden="true">→</span>
               </Link>
-              <button
-                type="button"
+              <Button
+                variant="ghost" size="small"
                 className="preview-time"
                 aria-expanded={preview === tutor.id}
                 onClick={() => setPreview(preview === tutor.id ? null : tutor.id)}
               >
                 {preview === tutor.id ? 'Hide free time' : 'Preview next free time'}
-              </button>
+              </Button>
               {preview === tutor.id && <NextFreeTime tutorId={tutor.id} />}
             </div>
           </li>

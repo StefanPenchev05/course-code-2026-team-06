@@ -1,27 +1,32 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { Button } from '../../shared/ui';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { groupByDay, type DayGroup, type TimeWindow } from '../../shared/utils/datetime';
 
-/** Calendar arithmetic uses civil dates; time labels and day boundaries use the supplied IANA zone. */
-function shift(date: string, days: number) {
-  const utc = new Date(date + 'T12:00:00Z');
-  utc.setUTCDate(utc.getUTCDate() + days);
-  return utc.toISOString().slice(0, 10);
-}
-
+import { shiftDate as shift } from './calendarDates';
 interface Props<T extends TimeWindow> {
   windows: T[];
   timeZone: string;
+  booking?: boolean;
+  preferredDate?: string;
+  canSelect?: (item: T) => boolean;
   children: (day: DayGroup<T>) => ReactNode;
 }
 
-export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, children }: Props<T>) {
+export function WindowCalendar<T extends TimeWindow>({
+  windows,
+  timeZone,
+  children,
+  booking = false,
+  preferredDate,
+  canSelect,
+}: Props<T>) {
   const groups = groupByDay(windows, timeZone);
-  const [view, setView] = useState('agenda');
+  const [view, setView] = useState(booking ? 'day' : 'agenda');
   const [selected, setSelected] = useState('');
   const first = groups[0]?.key ?? '';
   const last = groups.at(-1)?.key ?? '';
-  const date = selected >= first && selected <= last ? selected : first;
+  const date = selected >= first && selected <= last ? selected : preferredDate || first;
   if (!date) return null;
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -49,19 +54,21 @@ export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, childr
           </select>
         </label>
         {view !== 'agenda' && (
-          <>
-            <button
-              type="button"
-              className="button button--secondary"
+          <div className="calendar-nav">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Earlier"
+              title="Previous period"
               disabled={date <= first}
               onClick={() => setSelected(shift(date, -span) < first ? first : shift(date, -span))}
             >
-              Earlier
-            </button>
+              <ChevronLeft aria-hidden="true" />
+            </Button>
             {today >= first && today <= last && (
-              <button type="button" className="button button--secondary" onClick={() => setSelected(today)}>
+              <Button variant="outline" onClick={() => setSelected(today)}>
                 Today
-              </button>
+              </Button>
             )}
             <input
               aria-label="Calendar date"
@@ -71,21 +78,54 @@ export function WindowCalendar<T extends TimeWindow>({ windows, timeZone, childr
               value={date}
               onChange={(event) => setSelected(event.target.value)}
             />
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Later"
+              title="Next period"
               disabled={shift(date, span) > last}
               onClick={() => setSelected(shift(date, span))}
             >
-              Later
-            </button>
-          </>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
         )}
       </div>
       {view === 'week' && (
         <p className="calendar-range" aria-live="polite">
           {label(date)} – {label(dates[dates.length - 1])}
         </p>
+      )}
+      {booking && view === 'day' && (
+        <div className="booking-date-strip" role="group" aria-label="Choose a day">
+          {Array.from({ length: 7 }, (_, i) =>
+            shift(shift(date, -((new Date(date + 'T12:00Z').getUTCDay() + 6) % 7)), i),
+          ).map((key) => {
+            const day = daysByKey.get(key);
+            const available = !!day && (!canSelect || day.items.some(canSelect));
+            return (
+              <Button
+                variant="calendar"
+                key={key}
+                disabled={key < first || key > last}
+                aria-pressed={key === date}
+                aria-current={key === today ? 'date' : undefined}
+                aria-description={label(key) + (available ? ', free times listed' : ', no listed times')}
+                onClick={() => setSelected(key)}
+              >
+                <span>
+                  {key === today
+                    ? 'Today'
+                    : new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', weekday: 'short' }).format(
+                        new Date(key + 'T12:00Z'),
+                      )}
+                </span>
+                <strong>{Number(key.slice(-2))}</strong>
+                <small>{available ? 'Free' : '—'}</small>
+              </Button>
+            );
+          })}
+        </div>
       )}
       <div className={'day-list calendar-' + view}>
         {(view === 'agenda' ? groups.map((day) => day.key) : dates).map((key) => {

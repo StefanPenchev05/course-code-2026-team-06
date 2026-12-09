@@ -8,6 +8,12 @@ Sign in as `tutti-demo-student` and open **Find a tutor**. Select **Arts and Soc
 
 Choose **Search by subject** and enter `TUTTI-DEMO` to see eligible tutors across faculties for the same subject. A coordinator's tutor directory uses the coordinator's assigned faculty. A tutor application lists the applicant's own program subjects.
 
+## Try scheduling
+
+On a tutor profile, the date strip opens on a day with a bookable start when one exists. Select a free window to start an Introduction request. The length and possible starts come from the booking policy. **Choose another time** returns to the calendar and keeps the draft for that tutor.
+
+Under **Availability**, use **Day** or **Week** to see published windows on the time axis. Turn on **Show session reservations** to see your pending and confirmed sessions. Select an entry to focus its details. A protected window identifies the booking and keeps its removal control unavailable. **My sessions** and **Teaching** offer a session calendar above their agendas. Coordinators can inspect the same time-grid layout in the tutor directory.
+
 ## Choose a demonstration account
 
 | Username | Workflow |

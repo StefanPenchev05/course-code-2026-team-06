@@ -71,7 +71,7 @@ test('a student logs in and books a session with the keyboard only, in three ste
   // Focus moves into the form, so keyboard users continue right there.
   await expect(page.getByRole('heading', { name: /^Book / })).toBeFocused();
 
-  // Step 2: fill in the form (keeping the defaults: exam preparation, 60 minutes, first start time).
+  // Step 2: fill in the form (keeping the defaults: Introduction, 30 minutes, first start time).
   await tabTo(page, /^What do you need help with\?$/);
   await page.keyboard.type('Booked with the keyboard only.');
 
@@ -85,6 +85,6 @@ test('a student logs in and books a session with the keyboard only, in three ste
   await expect(confirmation).toBeFocused();
   const learnerApi = await loggedIn(learner.email, learner.password);
   const mine = (await (await learnerApi.get('/api/v1/sessions/me')).json()) as { data: { description: string; status: string }[] };
-  expect(mine.data).toEqual([expect.objectContaining({ description: 'Booked with the keyboard only.', status: 'REQUESTED' })]);
+  expect(mine.data).toEqual([expect.objectContaining({ description: 'Booked with the keyboard only.', status: 'REQUESTED', purpose: 'INTRODUCTION', duration_minutes: 30 })]);
   await learnerApi.dispose();
 });

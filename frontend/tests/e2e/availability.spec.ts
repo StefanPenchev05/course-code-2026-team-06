@@ -103,9 +103,9 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await page.getByLabel('Show session reservations').check();
   const booked = page.getByRole('listitem').filter({ hasText: 'Online · One-off' });
   await expect(booked.getByText(/^Requested ·/)).toBeVisible();
-  await booked.getByRole('button', { name: /^Remove/ }).click();
-  await booked.getByRole('button', { name: 'Yes, remove' }).click();
-  await expect(booked.getByRole('alert')).toContainText('A student has a booking that depends on this time');
+  await expect(booked.getByText('Protected by a session')).toBeVisible();
+  await expect(booked.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+  expect((await tutorApi.delete('/api/v1/tutors/me/availability/slots/' + target.id)).status()).toBe(409);
   await expect(page.getByText('Online · One-off')).toBeVisible();
 
   // Releasing the booking makes the same deletion legal; both UI and persisted lists agree.
@@ -115,6 +115,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   } finally {
     await learnerApi.dispose();
   }
+  await booked.getByRole('button', { name: /^Remove/ }).click();
   await booked.getByRole('button', { name: 'Yes, remove' }).click();
   await expect(page.getByText('Online · One-off')).toHaveCount(0);
   await page.getByRole('button', { name: /^Delete Every/ }).click();

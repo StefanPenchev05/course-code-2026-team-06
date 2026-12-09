@@ -1,3 +1,5 @@
+import { usePolicy } from '../../shared/policy';
+import { startOptions } from '../bookings/rules';
 import { WindowCalendar } from '../availability/WindowCalendar';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
@@ -11,7 +13,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 14;
 const MAX_PAGES = 5; // up to 500 intervals per window; more than enough for two weeks
 
-type Load = { key: string; base: string; status: 'ok'; slots: FreeSlot[] } | { key: string; base: string; status: 'error'; message: string };
+type Load =
+  | { key: string; base: string; status: 'ok'; slots: FreeSlot[] }
+  | { key: string; base: string; status: 'error'; message: string };
 
 async function loadWindow(tutorId: string, from: Date, to: Date, signal: AbortSignal): Promise<FreeSlot[]> {
   const slots: FreeSlot[] = [];
@@ -41,7 +45,16 @@ interface FreeTimesProps {
  * The tutor's free time, two weeks at a time. This is a snapshot: the booking
  * step (#32) re-checks availability on the server.
  */
-export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
+export function FreeTimes({
+  tutorId,
+  selected,
+  onSelect,
+  reloadKey = 0,
+  onSlots,
+  now,
+  timeZone = browserTimeZone(),
+}: FreeTimesProps) {
+  const { policy, failed, retry } = usePolicy();
   const [start] = useState(() => now ?? new Date());
   const [windowIndex, setWindowIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -81,6 +94,14 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
   const current = load?.base === base ? load : null;
   const range = new Intl.DateTimeFormat(undefined, { timeZone, day: 'numeric', month: 'long' });
 
+  const canSelect = (slot: FreeSlot) =>
+    !!policy && startOptions(slot, policy.booking.introduction_minutes[0], policy.booking, now).length > 0;
+  const firstBookable = current?.status === 'ok' ? current.slots.find(canSelect) : undefined;
+  const preferredDate =
+    firstBookable &&
+    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+      new Date(firstBookable.starts_at),
+    );
   return (
     <section aria-labelledby="free-times-heading">
       <h2 id="free-times-heading">Free times</h2>
@@ -88,6 +109,17 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
         {range.format(from)} – {range.format(new Date(to.getTime() - 1))}, shown in your time zone ({timeZone}).
       </p>
 
+      {failed && (
+        <Alert
+          action={
+            <Button variant="secondary" onClick={retry}>
+              Retry
+            </Button>
+          }
+        >
+          Booking rules could not be loaded.
+        </Alert>
+      )}
       {!current && <ContentSkeleton layout="calendar" label="Loading free times…" />}
       {current?.status === 'error' && (
         <Alert
@@ -100,11 +132,15 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
           {current.message}
         </Alert>
       )}
-      {current?.status === 'ok' && current.slots.length === 0 && (
-        <p>No free time in these two weeks.</p>
-      )}
+      {current?.status === 'ok' && current.slots.length === 0 && <p>No free time in these two weeks.</p>}
       {current?.status === 'ok' && current.slots.length > 0 && (
-        <WindowCalendar windows={current.slots} timeZone={timeZone}>
+        <WindowCalendar
+          booking
+          preferredDate={preferredDate}
+          canSelect={canSelect}
+          windows={current.slots}
+          timeZone={timeZone}
+        >
           {(day) => (
             <div key={day.key} className="day">
               <h3 className="day__title">{day.label}</h3>
@@ -112,8 +148,9 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
                 {day.items.map((slot) => (
                   <li key={`${slot.id}-${slot.starts_at}`} className="slot">
                     {onSelect ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="slot"
+                        disabled={!canSelect(slot)}
                         className="slot__button"
                         aria-pressed={selected?.id === slot.id && selected.starts_at === slot.starts_at}
                         onClick={() => onSelect(slot)}
@@ -121,7 +158,8 @@ export function FreeTimes({ tutorId, selected, onSelect, reloadKey = 0, onSlots,
                       >
                         <span className="slot__time">{timeRange(slot, timeZone)}</span>{' '}
                         <span className="muted">{MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}</span>
-                      </button>
+                        {!canSelect(slot) && <small>{policy ? 'No bookable start' : 'Checking rules…'}</small>}
+                      </Button>
                     ) : (
                       <>
                         <span className="slot__time">{timeRange(slot, timeZone)}</span>{' '}

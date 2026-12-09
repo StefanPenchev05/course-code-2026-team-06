@@ -1,3 +1,4 @@
+import { Button } from '../shared/ui/Button';
 import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import {
@@ -79,9 +80,9 @@ export function AppLayout() {
             </details>
           )}
           {user && (
-            <button
+            <Button variant="ghost"
               ref={menuButton}
-              className="mobile-menu"
+              size="icon" className="mobile-menu"
               aria-label={open ? 'Close navigation' : 'Open navigation'}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setOpen(false);
@@ -91,7 +92,7 @@ export function AppLayout() {
               onClick={() => setOpen(!open)}
             >
               {open ? <X /> : <Menu />}
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -193,10 +194,10 @@ export function AppLayout() {
               Report a problem
             </NavLink>
           )}
-          <button className="logout" disabled={busy} onClick={() => void signOut()}>
+          <Button variant="ghost" className="logout" disabled={busy} onClick={() => void signOut()}>
             <LogOut size={18} />
             Log out
-          </button>
+          </Button>
         </nav>
       ) : (
         <nav className="public-nav" aria-label="Main">

@@ -1,3 +1,4 @@
+import { Button } from '../shared/ui/Button';
 import { useSearchParams } from 'react-router';
 import { SessionList, type SessionTab } from '../features/bookings/SessionList';
 
@@ -20,12 +21,12 @@ export function MySessionsPage() {
     <section className="page">
       <h1>My sessions</h1>
       <div className="tabs" role="group" aria-label="Which sessions">
-        <button type="button" className="tabs__tab" aria-pressed={tab === 'active'} onClick={() => setParams({}, { replace: true })}>
+        <Button variant="ghost" type="button" className="tabs__tab" aria-pressed={tab === 'active'} onClick={() => setParams({}, { replace: true })}>
           Requested and confirmed
-        </button>
-        <button type="button" className="tabs__tab" aria-pressed={tab !== 'active'} onClick={() => setParams({ show: 'all' }, { replace: true })}>
+        </Button>
+        <Button variant="ghost" type="button" className="tabs__tab" aria-pressed={tab !== 'active'} onClick={() => setParams({ show: 'all' }, { replace: true })}>
           All sessions
-        </button>
+        </Button>
       </div>
       {tab !== 'active' && <label className="session-filter">Session status
         <select value={tab} onChange={event => setParams({show:event.target.value}, {replace:true})}>

@@ -55,7 +55,7 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
   }
 
   return (
-    <li className="card session">
+    <li id={'session-'+session.id} tabIndex={-1} className="card session">
       <div className="session__head">
         <h3 className="card__title">{session.subject_name}</h3>
         <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { sessionsApi } from './api';
 import type { Session } from './types';
 import { useLiveRefresh } from '../../shared/realtime';
-import { Alert, Spinner } from '../../shared/ui';
+import { Alert, Button, Spinner } from '../../shared/ui';
 
 async function upcoming(status: 'ACCEPTED' | 'REQUESTED', signal: AbortSignal) {
   const now = Date.now();
@@ -48,7 +48,7 @@ export function HomeSessions() {
     <section className="home-sessions">
       <h2>Upcoming sessions</h2>
       {error ? (
-        <Alert action={<button onClick={refresh}>Retry</button>}>Could not load your sessions.</Alert>
+        <Alert action={<Button variant="secondary" onClick={refresh}>Retry</Button>}>Could not load your sessions.</Alert>
       ) : sessions === null ? (
         <Spinner label="Loading sessions…" />
       ) : sessions.length ? (

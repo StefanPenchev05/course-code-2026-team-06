@@ -219,7 +219,7 @@ function DecisionForm({ userId, suspend, onDecided, onConflict }: DecisionFormPr
             <strong>Suspend this account?</strong> Access is blocked and future sessions are cancelled now.
           </p>
           <div className="button-row">
-            <Button autoFocus onClick={() => void send()} loading={busy}>
+            <Button autoFocus variant="danger" onClick={() => void send()} loading={busy}>
               Yes, suspend
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => setAsking(false)}>
@@ -229,7 +229,7 @@ function DecisionForm({ userId, suspend, onDecided, onConflict }: DecisionFormPr
         </div>
       ) : (
         <div className="button-row">
-          <Button type="submit" loading={busy}>
+          <Button type="submit" variant={suspend ? "danger" : "primary"} loading={busy}>
             {suspend ? 'Suspend account' : 'Reinstate account'}
           </Button>
         </div>

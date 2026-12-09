@@ -135,7 +135,7 @@ export function AcademicFilters({
     <section ref={panel} className="academic-panel" aria-label="Academic filters">
       {!facultyLocked && (
         <div className="discovery-modes" role="group" aria-label="Discovery method">
-          <button
+          <Button variant="ghost"
             type="button"
             aria-pressed={!s.direct}
             onClick={() => {
@@ -143,8 +143,8 @@ export function AcademicFilters({
             }}
           >
             Browse by faculty
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             aria-pressed={s.direct}
             onClick={() => {
@@ -152,11 +152,11 @@ export function AcademicFilters({
             }}
           >
             Search by subject
-          </button>
+          </Button>
         </div>
       )}
       {(compact || editing) && (
-        <button
+        <Button variant="ghost"
           type="button"
           className="compact-filters-toggle"
           ref={toggle}
@@ -166,7 +166,7 @@ export function AcademicFilters({
           onClick={() => setEditing(true)}
         >
           Edit academic filters
-        </button>
+        </Button>
       )}
       {editing ? (
         <dialog
@@ -195,9 +195,9 @@ export function AcademicFilters({
       {chips.length > 0 && (
         <div className="context-strip" aria-label="Selected academic context">
           {chips.map((chip, index) => (
-            <button type="button" key={index} onClick={chip.clear} aria-label={'Remove ' + chip.label}>
+            <Button variant="outline" size="small" className="context-chip" type="button" key={index} onClick={chip.clear} aria-label={'Remove ' + chip.label}>
               {chip.label} <span aria-hidden="true">×</span>
-            </button>
+            </Button>
           ))}
           <Button variant="link" onClick={s.reset}>
             Clear filters

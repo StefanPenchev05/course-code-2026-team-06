@@ -74,6 +74,7 @@ describe('booking from a tutor profile', () => {
     // 2. fill in the form
     const form = screen.getByRole('region', { name: /^Book Tom Tutor on/ });
     expect(within(form).getByRole('heading', { name: /^Book Tom Tutor/ })).toHaveFocus();
+    await user.selectOptions(within(form).getByLabelText('Purpose'), 'EXAM_PREPARATION');
     await user.selectOptions(within(form).getByLabelText('Length'), '90');
     await user.selectOptions(within(form).getByLabelText('Where'), 'ONSITE');
     await user.type(within(form).getByLabelText('What do you need help with?'), 'Dynamic programming exercises.');
@@ -105,10 +106,27 @@ describe('booking from a tutor profile', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Book / }));
-    await user.selectOptions(screen.getByLabelText('Purpose'), 'INTRODUCTION');
-
+    const purpose = screen.getByLabelText('Purpose');
+    expect(purpose).toHaveValue('INTRODUCTION');
     const length = screen.getByLabelText('Length');
     expect(within(length).getAllByRole('option').map((o) => o.textContent)).toEqual(['30 minutes']);
+    expect(length).toHaveValue('30');
+    const hint = screen.getByText('An introduction is always 30 minutes.');
+    expect(length.nextElementSibling).toBe(hint);
+    expect(length).toHaveAccessibleDescription(hint.textContent!);
+    await user.selectOptions(purpose, 'HOMEWORK');
+    expect(within(length).getAllByRole('option').map(o=>o.textContent)).toEqual(['60 minutes','90 minutes','120 minutes']);
+    expect(screen.queryByText('An introduction is always 30 minutes.')).toBeNull();
+    await user.selectOptions(length,'90');
+    await user.type(screen.getByLabelText('What do you need help with?'), 'Study plan');
+    expect(length).toHaveValue('90');
+    await user.click(screen.getByRole('button',{name:'Choose another time'}));
+    await user.click(screen.getByRole('button',{name:/^Book /}));
+    expect(purpose).toHaveValue('HOMEWORK');
+    expect(length).toHaveValue('90');
+    expect(screen.getByLabelText('What do you need help with?')).toHaveValue('Study plan');
+    await user.selectOptions(purpose,'INTRODUCTION');
+    expect(length).toHaveValue('30');
   });
 
   it('requires a description and explains an overlap from the server', async () => {

@@ -32,9 +32,31 @@ const routes = {
   ],
   pending: ['/'],
 };
+const checkLayouts = process.argv.includes('--layout');
+async function reviewLayout(page, name) {
+  for (const theme of ['light','dark']) {
+    await page.getByLabel('Appearance').selectOption(theme);
+    for (const width of [360,390,768,1024,1440,1920]) {
+      await page.setViewportSize({width,height:900});
+      const stats = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return {width:document.documentElement.scrollWidth, font:document.fonts.check('16px Inter'),
+          other:[...document.querySelectorAll('h1,h2,button,select,input,textarea,.wordmark,main p')].filter(el=>el.getClientRects().length && !getComputedStyle(el).fontFamily.startsWith('Inter')).map(el=>el.tagName)};
+      });
+      assert.ok(stats.width<=width, name+' overflows at '+width);
+      assert.ok(stats.font && !stats.other.length, name+' uses an unexpected font: '+stats.other.join(','));
+      if(name==='booking') await page.locator('.booking').scrollIntoViewIfNeeded();
+      if(name==='faculty-schedule' || name.startsWith('tutor-') && (name.endsWith('week') || name.endsWith('day'))) await page.locator('.schedule-board').first().scrollIntoViewIfNeeded();
+      if (width===390 || width===1440) await page.screenshot({path:join(output,name+'-'+theme+'-'+width+'.png'),animations:'disabled'});
+    }
+  }
+  await page.setViewportSize({width:1440,height:960});
+}
 async function auditPage(page) {
   try {
-    return await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    const report = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    for (const violation of report.violations) console.error(violation.id, violation.nodes.map(n => [n.target, n.failureSummary]));
+    return report;
   } catch (error) {
     // Axe runs only on authenticated Tutti pages, after the provider flow.
     console.error('Accessibility scan failed on',new URL(page.url()).pathname,String(error.message).split('\n').slice(0,3).join(' '));
@@ -141,6 +163,7 @@ try {
     const login = page.getByRole('button', { name: 'Sign in with demo Keycloak' });
     await login.waitFor();
     if (role === 'student') await page.screenshot({ path: join(output, 'login.png') });
+    if(checkLayouts && role==='student') await reviewLayout(page,'sign-in');
     await login.click();
     await page.getByLabel(/username|email/i).waitFor();
     assert.equal(new URL(page.url()).origin, 'http://127.0.0.1:8181');
@@ -154,6 +177,26 @@ try {
       assert.equal(new URL(page.url()).pathname, new URL(route, origin).pathname);
       assert.ok(await page.locator('main h1').count());
       await page.screenshot({ path: join(output, role + '-' + i + '.png') });
+      if(checkLayouts) {
+        await reviewLayout(page,role+'-'+i);
+        if(role==='student' && route.startsWith('/tutors/')) {
+          await page.getByRole('button',{name:/^Book /}).and(page.locator(':enabled')).first().click();
+          await reviewLayout(page,'booking');
+        }
+        if(role==='tutor' && route==='/tutor/availability') {
+          await page.getByLabel('Show session reservations').check();
+          await page.getByLabel('Calendar view').selectOption('week');
+          await reviewLayout(page,'tutor-week');
+          await page.getByLabel('Calendar view').selectOption('day');
+          await reviewLayout(page,'tutor-day');
+        }
+        if(role==='coordinator' && route==='/coordinator/tutors') {
+          const detail=page.locator('main a[href^="/coordinator/tutors/"]').first();
+          await detail.click();
+          await page.getByRole('heading',{name:'Schedule',exact:true}).waitFor();
+          await reviewLayout(page,'faculty-schedule');
+        }
+      }
     }
     let scopedSearch;
     if (role === 'student' && process.argv[2] !== 'baseline') {

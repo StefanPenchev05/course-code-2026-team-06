@@ -18,12 +18,12 @@ export function TextArea({ label, error, hint, className, rows = 3, ...rest }: T
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
+      <textarea {...rest} id={id} rows={rows} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       {hint && (
         <p className="field__hint" id={hintId}>
           {hint}
         </p>
       )}
-      <textarea {...rest} id={id} rows={rows} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       {error && (
         <p className="field__error" id={errorId}>
           {error}

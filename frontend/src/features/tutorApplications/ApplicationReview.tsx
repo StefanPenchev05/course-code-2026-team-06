@@ -80,7 +80,7 @@ function DecisionPanel({ onApprove, onReject }: DecisionPanelProps) {
           error={reasonError}
         />
         <div className="button-row">
-          <Button type="submit" loading={busy}>
+          <Button type="submit" variant="danger" loading={busy}>
             Reject application
           </Button>
           <Button variant="secondary" disabled={busy} onClick={() => setRejecting(false)}>
@@ -99,7 +99,7 @@ function DecisionPanel({ onApprove, onReject }: DecisionPanelProps) {
         confirmLabel="Yes, approve"
         onConfirm={onApprove}
       />
-      <Button variant="link" onClick={() => setRejecting(true)}>
+      <Button variant="outline" onClick={() => setRejecting(true)}>
         Reject
       </Button>
     </div>
