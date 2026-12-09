@@ -75,7 +75,7 @@ time, .slot__time, .stats, .calendar-page { font-variant-numeric: tabular-nums; 
 h1, h2, h3 { line-height: 1.12; }
 h1 {
   font-size: clamp(1.5rem, 2.4vw, 1.75rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   margin: 0 0 1rem;
   overflow-wrap: anywhere;
 }
@@ -375,3 +375,10 @@ a.button { text-decoration: none; }
 }
 .workspace > .support-nav a { color: var(--color-link); padding: .35rem 0; }
 .workspace > .support-nav a:is(:hover, .active) { background: var(--color-selection); }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+@media (min-width: 48rem) and (max-width: 67.99rem) {
+  .app--signed-in .brand-row { justify-content: center; }
+}
+@media (max-width: 47.99rem) {
+  .app-header .app-header__account .button { color: var(--color-text-inverse); }
+}

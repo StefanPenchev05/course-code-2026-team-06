@@ -93,7 +93,7 @@ export function SubjectSearch({ selected, onSelect, programId, error, initialQue
     <div className={workspace ? 'workspace-picker' : undefined}>
       <TextField
         label="Subject"
-        placeholder="Search by course name or code"
+        placeholder="Course name or code"
         type="search"
         name="subject"
         autoComplete="off"

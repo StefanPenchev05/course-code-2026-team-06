@@ -57,14 +57,25 @@ export function AppLayout() {
     }
   }
 
+  const account = user && (
+    <div className="app-header__account">
+      <Initials name={user.name} />
+      <span className="app-header__name">{user.name}</span>
+      <Button variant="link" onClick={() => void handleLogout()} loading={loggingOut}><Icon name="signOut" />Log out</Button>
+    </div>
+  );
+
   return (
     <div className={user ? 'app app--signed-in' : 'app app--public'}>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="app-header">
-        <Link to={coordinator ? '/coordinator' : '/'} className="app-header__brand" aria-label="Tutti home">
-          <Icon name="academy" />
-          <span>Tutti<small>Peer tutoring</small></span>
-        </Link>
+        <div className="brand-row">
+          <Link to={coordinator ? '/coordinator' : '/'} className="app-header__brand" aria-label="Tutti home">
+            <Icon name="academy" />
+            <span>Tutti<small>Peer tutoring</small></span>
+          </Link>
+          {!sideRail && account}
+        </div>
         <nav aria-label="Main" className="app-header__nav">
           {user ? (
             <>
@@ -87,14 +98,10 @@ export function AppLayout() {
         {sideRail && resources}
       </header>
       <div className="workspace">
-        {user && (
+        {user && sideRail && (
           <div className="utility-bar">
             {student ? <CourseFinder key={pathname} /> : <span className="workspace-label">{coordinator ? 'Faculty workspace' : 'Student workspace'}</span>}
-            <div className="app-header__account">
-              <Initials name={user.name} />
-              <span className="app-header__name">{user.name}</span>
-              <Button variant="link" onClick={() => void handleLogout()} loading={loggingOut}><Icon name="signOut" />Log out</Button>
-            </div>
+            {account}
           </div>
         )}
         {inFaculty && !fullRail && <CoordinatorNavigation />}
