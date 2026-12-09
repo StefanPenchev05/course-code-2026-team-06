@@ -14,3 +14,22 @@ export function PageLoader({ label }: { label?: string }) {
     </div>
   );
 }
+
+export function ContentSkeleton({
+  label,
+  layout,
+}: {
+  label: string;
+  layout: 'results' | 'profile' | 'calendar' | 'table';
+}) {
+  return (
+    <div className={'content-skeleton skeleton-' + layout} role="status">
+      <span>{label}</span>
+      <div aria-hidden="true">
+        {Array.from({ length: layout === 'profile' ? 2 : 3 }, (_, i) => (
+          <i key={i} />
+        ))}
+      </div>
+    </div>
+  );
+}

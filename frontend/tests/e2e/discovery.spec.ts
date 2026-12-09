@@ -41,29 +41,46 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
   await expect(page.getByRole('heading', { name: 'Find a tutor' })).toBeVisible();
 
-  // Subject filter: the student's own program subjects are listed without typing (program_id from
-  // /auth/me), and typing the code filters the list.
-  const ownSubjects = page.getByRole('list', { name: 'Subjects in your program' });
+  const faculty = page.getByLabel('Faculty', { exact: true });
+  const program = page.getByLabel('Study program');
+  const level = page.getByLabel('Study level');
+  const subject = page.getByLabel('Subject', { exact: true });
+  await expect(program).toBeDisabled();
+  await expect(subject).toBeDisabled();
+  await faculty.selectOption(testCatalog().facultyId);
+  await level.selectOption('BACHELOR');
+  await program.selectOption(testCatalog().programId);
+  const ownSubjects = page.getByRole('list', { name: 'Subjects in the selected program' });
   await expect(ownSubjects.getByRole('button', { name: new RegExp(subjectName) })).toBeVisible();
-  await page.getByLabel('Subject', { exact: true }).fill(subjectCode);
+  await subject.fill(subjectCode);
   await expect(ownSubjects.getByRole('button')).toHaveCount(1);
   await ownSubjects.getByRole('button', { name: new RegExp(subjectName) }).click();
 
   // Only the approved tutor is listed, with the matching offering and aggregate rating.
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name }) });
-  await expect(card).toContainText(`${subjectName} · No ratings yet`);
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name, exact:true }) });
+  await expect(card).toContainText('Approved for '+subjectName);
+  await expect(card).toContainText('No ratings yet');
   await expect(card).toContainText(description);
   // (Other journeys may add approved tutors for the same subject, so the total isn't checked.)
   await expect(page.getByRole('link', { name: applicant.name })).toHaveCount(0);
 
-  // Academic filter: the tutor's degree level (the test program is a bachelor).
-  await page.getByLabel("Tutor's degree").selectOption('MASTER');
-  await expect(page.getByText('No tutors found')).toBeVisible();
-  await page.getByLabel("Tutor's degree").selectOption('BACHELOR');
-  await expect(page.getByRole('link', { name: tutor.name })).toBeVisible();
+  await level.selectOption('MASTER');
+  await expect(page).not.toHaveURL(/program_id=|subject_id=/);
+  await expect(page.getByText('No programs match this faculty and study level.')).toBeVisible();
+  await expect(subject).toBeDisabled();
+  await expect(card).toHaveCount(0);
+  await level.selectOption('BACHELOR');
+  await program.selectOption(testCatalog().programId);
+  await ownSubjects.getByRole('button', { name: new RegExp(subjectName) }).click();
+  const searchURL = page.url();
+
+  await card.getByRole('button', { name: 'Preview next free time' }).click();
+  await expect(card.locator('time')).toHaveAttribute('datetime', new RegExp(window.startsAt.toISOString().slice(0, 19)));
+  await expect(card).toContainText(TIME_ZONE);
+  await card.getByRole('button', { name: 'Hide free time' }).click();
 
   // Profile: offering, rating count and the published free time in the student's time zone.
-  await page.getByRole('link', { name: tutor.name }).click();
+  await page.getByRole('link', { name: tutor.name, exact:true }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
   await expect(page.getByText('No ratings yet')).toBeVisible();
   await expect(page.getByRole('heading', { name: subjectName })).toBeVisible();
@@ -77,4 +94,11 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   // The private grade from the application never reaches the page.
   await expect(page.locator('body')).not.toContainText(String(PRIVATE_GRADE));
   await expect(page.locator('body')).not.toContainText(/grade/i);
+  await page.getByRole('link', {name: /Back to search/}).click();
+  await expect(page).toHaveURL(searchURL);
+  await expect(card).toBeVisible();
+  await expect(program).toHaveValue(testCatalog().programId);
+  await page.getByRole('button', {name:'Clear filters'}).click();
+  await expect(program).toBeDisabled();
+  await expect(subject).toBeDisabled();
 });

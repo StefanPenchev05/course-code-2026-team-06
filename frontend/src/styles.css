@@ -1,20 +1,5 @@
 /* Minimal base styles. Design tokens live in :root so the UI/UX work can restyle everything here. */
 :root {
-  --color-bg: #f7f7f9;
-  --color-surface: #ffffff;
-  --color-text: #1d1d24;
-  --color-muted: #5b5b6b;
-  --color-primary: #3b3fc4;
-  --color-primary-text: #ffffff;
-  --color-border: #d6d6e0;
-  --color-error: #b3261e;
-  --color-error-bg: #fdecea;
-  --color-info-bg: #e8f0fe;
-  --color-success-bg: #e6f4ea;
-  --color-warning-bg: #fff4e5;
-  --radius: 8px;
-  --space: 1rem;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);

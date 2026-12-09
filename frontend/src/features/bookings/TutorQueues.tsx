@@ -105,7 +105,7 @@ export function TutorQueues() {
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}
       </p>
-      <section aria-labelledby="requests-heading">
+      <div className="queue-columns"><section aria-labelledby="requests-heading">
         <h2 id="requests-heading">Requests waiting for you ({current.requested.length})</h2>
         {current.requested.length === 0 ? (
           <p className="muted">No requests right now.</p>
@@ -129,6 +129,7 @@ export function TutorQueues() {
           </ul>
         )}
       </section>
+      </div>
       {current.more && <p className="muted">Only the first 50 of each list are shown.</p>}
     </>
   );

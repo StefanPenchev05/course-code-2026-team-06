@@ -78,7 +78,7 @@ describe('booking from a tutor profile', () => {
     await user.selectOptions(within(form).getByLabelText('Where'), 'ONSITE');
     await user.type(within(form).getByLabelText('What do you need help with?'), 'Dynamic programming exercises.');
     // 3. send
-    await user.click(within(form).getByRole('button', { name: 'Send request' }));
+    await user.click(within(form).getByRole('button', { name: 'Request a session' }));
 
     const confirmation = (await screen.findByText('Request sent')).closest('[tabindex]') as HTMLElement;
     expect(within(confirmation).getByRole('link', { name: 'My sessions' })).toHaveAttribute('href', '/sessions');
@@ -122,12 +122,12 @@ describe('booking from a tutor profile', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Book / }));
-    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await user.click(screen.getByRole('button', { name: 'Request a session' }));
     expect(screen.getByText('Tell the tutor briefly what you need help with.')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
     await user.type(screen.getByLabelText('What do you need help with?'), 'Graphs.');
-    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await user.click(screen.getByRole('button', { name: 'Request a session' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('You or the tutor already have a session at this time.');
   });
 });
@@ -144,12 +144,12 @@ describe('MySessionsPage', () => {
     renderAt('/sessions');
 
     const requested = (await screen.findByRole('heading', { name: 'Algorithms' })).closest('li')!;
-    expect(within(requested).getByText('Waiting for the tutor')).toBeInTheDocument();
+    expect(within(requested).getByText('Waiting for tutor')).toBeInTheDocument();
     expect(within(requested).getByText('You are the student')).toBeInTheDocument();
     const accepted = screen.getByRole('heading', { name: 'Databases' }).closest('li')!;
     expect(within(accepted).getByText('Confirmed')).toBeInTheDocument();
     expect(within(accepted).getByText('You are the tutor')).toBeInTheDocument();
-    // A tutor waits on nobody: their own requests read "Waiting for your answer" (checked in TeachingPage tests).
+    // A tutor waits on nobody: their own requests read "Awaiting your response" (checked in TeachingPage tests).
     expect(within(accepted).getByRole('link', { name: 'https://meet.example/x' })).toBeInTheDocument();
   });
 
@@ -198,7 +198,7 @@ describe('MySessionsPage', () => {
     expect(screen.getByText('Give a reason; the other person sees it.')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
-    await user.type(screen.getByLabelText('Reason for cancelling'), 'I am ill.');
+    await user.type(screen.getByLabelText('Reason for cancellation'), 'I am ill.');
     await user.click(screen.getByRole('button', { name: 'Cancel the session' }));
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Algorithms' })).not.toBeInTheDocument());

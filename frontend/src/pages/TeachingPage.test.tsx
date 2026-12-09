@@ -69,7 +69,7 @@ describe('TeachingPage', () => {
     expect(await screen.findByRole('heading', { name: 'Requests waiting for you (1)' })).toBeInTheDocument();
     expect(within(requestsSection()).getByText('Exercise sheet 4.')).toBeInTheDocument();
     expect(within(requestsSection()).getByText(/^Answer by /)).toBeInTheDocument();
-    expect(within(requestsSection()).getByText('Waiting for your answer')).toBeInTheDocument();
+    expect(within(requestsSection()).getByText('Awaiting your response')).toBeInTheDocument();
   });
 
   it('accepts an online request only with a valid meeting link, then moves it to confirmed', async () => {

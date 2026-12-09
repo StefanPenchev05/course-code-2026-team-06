@@ -1,7 +1,9 @@
+import { WindowCalendar } from './WindowCalendar';
+import { useReservations } from './useReservations';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
-import { Alert, Button, ConfirmAction, Spinner } from '../../shared/ui';
-import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
+import { ContentSkeleton, Alert, Button, ConfirmAction, Spinner } from '../../shared/ui';
+import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { availabilityApi } from './api';
 import { availabilityError } from './errors';
 import type { Window } from './types';
@@ -23,6 +25,8 @@ interface UpcomingWindowsProps {
 
 /** The tutor's published windows for the next four weeks (owner view: booked time is included). */
 export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = browserTimeZone() }: UpcomingWindowsProps) {
+  const [showReservations, setShowReservations] = useState(false);
+  const reservations = useReservations(showReservations);
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
   const [removeErrors, setRemoveErrors] = useState<Record<string, string>>({});
@@ -70,8 +74,14 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
     <section aria-labelledby="upcoming-heading" aria-busy={refreshing || undefined}>
       <h2 id="upcoming-heading">Upcoming free times</h2>
       <p className="muted">The next {WEEKS} weeks, shown in your time zone ({timeZone}). Times students booked are included.</p>
+      <label className="reservation-toggle"><input type="checkbox" checked={showReservations}
+        onChange={event => setShowReservations(event.target.checked)} /> Show session reservations</label>
+      {showReservations && <p className="calendar-key"><span>Published time</span><span className="badge badge--requested">Requested</span><span className="badge badge--accepted">Confirmed</span></p>}
+      {showReservations && !reservations.load && <Spinner label="Loading reservations…" />}
+      {showReservations && reservations.load && 'error' in reservations.load &&
+        <Alert action={<Button variant="secondary" onClick={reservations.refresh}>Retry</Button>}>Reservations could not be loaded.</Alert>}
       {notice?.reloadKey === reloadKey && <Alert kind="success">{notice.text}</Alert>}
-      {!current && <Spinner label="Loading your free times…" />}
+      {!current && <ContentSkeleton layout="calendar" label="Loading your free times…" />}
       {current?.status === 'error' && (
         <Alert
           action={
@@ -87,8 +97,8 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
         <p>You have no free times in the next {WEEKS} weeks. Add one below so students can book you.</p>
       )}
       {current?.status === 'ok' && current.windows.length > 0 && (
-        <div className="day-list">
-          {groupByDay(current.windows, timeZone).map((day) => (
+        <WindowCalendar windows={current.windows} timeZone={timeZone}>
+          {(day) => (
             <div key={day.key} className="day">
               <h3 className="day__title">{day.label}</h3>
               <ul className="window-list">
@@ -102,6 +112,11 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
                           {MODE_LABEL[window.allowed_mode] ?? window.allowed_mode} · {window.is_recurring ? 'Weekly' : 'One-off'}
                         </span>
                       </span>
+                      {showReservations && reservations.load && 'bySlot' in reservations.load &&
+                        reservations.load.bySlot.get(window.id)?.map(session =>
+                          <span key={session.id} className={'badge badge--' + session.status.toLowerCase()}>
+                            {session.status === 'ACCEPTED' ? 'Confirmed' : 'Requested'} · {timeRange(session, timeZone)}
+                          </span>)}
                       <ConfirmAction
                         label="Remove"
                         ariaLabel={`Remove ${when}`}
@@ -115,8 +130,8 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
                 })}
               </ul>
             </div>
-          ))}
-        </div>
+          )}
+        </WindowCalendar>
       )}
       {current?.status === 'ok' && current.hasMore && (
         <p className="muted">Only the first 100 free times are shown.</p>

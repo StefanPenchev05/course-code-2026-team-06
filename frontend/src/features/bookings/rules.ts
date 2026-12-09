@@ -121,10 +121,10 @@ export function bookingError(error: unknown): string {
 
 /** Status in words for the person viewing the session. */
 export const STATUS_LABEL: Record<SessionStatus, string> = {
-  REQUESTED: 'Waiting for the tutor',
+  REQUESTED: 'Waiting for tutor',
   ACCEPTED: 'Confirmed',
   DECLINED: 'Declined',
-  EXPIRED: 'Expired (no answer)',
+  EXPIRED: 'Expired',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Completed',
   NO_SHOW: 'No-show',
@@ -133,7 +133,7 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
 
 /** The status in words for whoever is looking: a tutor is waited on, a student waits. */
 export function statusLabel(session: { status: SessionStatus; viewer_role?: 'STUDENT' | 'TUTOR' }): string {
-  if (session.status === 'REQUESTED' && session.viewer_role === 'TUTOR') return 'Waiting for your answer';
+  if (session.status === 'REQUESTED' && session.viewer_role === 'TUTOR') return 'Awaiting your response';
   return STATUS_LABEL[session.status] ?? session.status;
 }
 

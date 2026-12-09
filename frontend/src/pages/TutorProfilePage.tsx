@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Avatar } from '../shared/ui/Avatar';
 import { BookingForm } from '../features/bookings/BookingForm';
 import type { Session } from '../features/bookings/types';
 import { tutorsApi } from '../features/tutors/api';
@@ -8,7 +9,7 @@ import { ratingText } from '../features/tutors/format';
 import type { FreeSlot, TutorProfile } from '../features/tutors/types';
 import { ApiError } from '../shared/api/client';
 import { errorMessage } from '../shared/api/errors';
-import { Alert, PageLoader } from '../shared/ui';
+import { Alert, ContentSkeleton } from '../shared/ui';
 
 type Load = { id: string; status: 'ok'; profile: TutorProfile } | { id: string; status: 'error'; error: unknown };
 
@@ -48,21 +49,24 @@ export function TutorProfilePage() {
 
   const backLink = (
     <p>
-      <Link to={searchedSubject ? `/tutors?subject_id=${encodeURIComponent(searchedSubject)}` : '/tutors'}>← Back to search</Link>
+      <Link to={params.size ? '/tutors?' + params.toString() : '/tutors'}>← Back to search</Link>
     </p>
   );
 
   const current = load?.id === id ? load : null;
-  if (!current) return <PageLoader label="Loading tutor…" />;
+  if (!current) return <ContentSkeleton layout="profile" label="Loading tutor…" />;
 
   if (current.status === 'error') {
     // 404: not a tutor, or not one this student can book (inactive, or no shared program subject).
-    const notFound = current.error instanceof ApiError && (current.error.status === 404 || current.error.status === 422);
+    const notFound =
+      current.error instanceof ApiError && (current.error.status === 404 || current.error.status === 422);
     return (
       <section className="page">
         <h1>{notFound ? 'Tutor not available' : "We couldn't load this tutor"}</h1>
         <Alert kind={notFound ? 'info' : 'error'}>
-          {notFound ? "This tutor isn't available to you right now. They may have stopped tutoring." : errorMessage(current.error)}
+          {notFound
+            ? "This tutor isn't available to you right now. They may have stopped tutoring."
+            : errorMessage(current.error)}
         </Alert>
         {backLink}
       </section>
@@ -78,75 +82,94 @@ export function TutorProfilePage() {
   return (
     <section className="page">
       {backLink}
-      <h1>{profile.name}</h1>
-      <p className="card__meta">{ratingText(profile)}</p>
-      {profile.description && <p>{profile.description}</p>}
-
-      <section aria-labelledby="offerings-heading">
-        <h2 id="offerings-heading">Teaches</h2>
-        <ul className="card-list">
-          {offerings.map((offering) => (
-            <li key={offering.id} className="card">
-              <h3 className="card__title">{offering.subject_name}</h3>
-              {/* For a first subject the API copies the description into the profile; don't repeat it. */}
-              {offering.description && offering.description !== profile.description && <p>{offering.description}</p>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {booked && (
-        <div ref={bookedRef} tabIndex={-1}>
-        <Alert kind="success" title="Request sent">
-          <p>
-            {profile.name} will confirm or decline your {booked.subject_name} session. You can follow it in{' '}
-            <Link to="/sessions">My sessions</Link>.
-          </p>
-        </Alert>
+      <a className="mobile-calendar-link" href="#free-times-heading">
+        View free times ↓
+      </a>
+      <header className="profile-header">
+        <Avatar name={profile.name} />
+        <div>
+          <h1>{profile.name}</h1>
+          <p className="muted">Approved peer tutor</p>
         </div>
-      )}
+      </header>
+      <div className="profile-columns">
+        <div className="profile-bio">
+          <h2>About this tutor</h2>
+          <p className="card__meta">{ratingText(profile)}</p>
+          {profile.description && <p>{profile.description}</p>}
 
-      <FreeTimes
-        tutorId={profile.id}
-        reloadKey={freeTimesVersion}
-        onSelect={(slot) => {
-          setBooked(null);
-          setUnavailable(false);
-          setChosen(slot);
-        }}
-        onSlots={(slots) => {
-          // Re-check an open booking form against the fresh free times. Never claim the time was
-          // booked by someone: the server only says it is no longer free.
-          const current = chosenRef.current;
-          if (!current) return;
-          const start = new Date(current.starts_at).getTime();
-          const same = slots.filter((slot) => slot.id === current.id);
-          const fragment =
-            same.find((slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime()) ??
-            same.find((slot) => new Date(slot.ends_at).getTime() > start);
-          setUnavailable(!fragment);
-          if (fragment) setChosen(fragment);
-        }}
-      />
+          <section aria-labelledby="offerings-heading">
+            <h2 id="offerings-heading">Teaches</h2>
+            <ul className="card-list">
+              {offerings.map((offering) => (
+                <li key={offering.id} className="card">
+                  <h3 className="card__title">{offering.subject_name}</h3>
+                  {/* For a first subject the API copies the description into the profile; don't repeat it. */}
+                  {offering.description && offering.description !== profile.description && (
+                    <p>{offering.description}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div className="profile-calendar">
+          {booked && (
+            <div ref={bookedRef} tabIndex={-1}>
+              <Alert kind="success" title="Request sent">
+                <p>
+                  {profile.name} will confirm or decline your {booked.subject_name} session. You can follow it in{' '}
+                  <Link to="/sessions">My sessions</Link>.
+                </p>
+              </Alert>
+            </div>
+          )}
 
-      {chosen && (
-        <BookingForm
-          // One form while booking this tutor: switching times keeps what was typed.
-          key="booking"
-          tutorName={profile.name}
-          offerings={profile.offerings}
-          window={chosen}
-          unavailable={unavailable}
-          subjectId={searchedSubject}
-          onCancel={() => setChosen(null)}
-          onBooked={(session) => {
-            setChosen(null);
-            setBooked(session);
-            // The booked time is no longer free.
-            setFreeTimesVersion((n) => n + 1);
-          }}
-        />
-      )}
+          <FreeTimes
+            tutorId={profile.id}
+            selected={chosen}
+            reloadKey={freeTimesVersion}
+            onSelect={(slot) => {
+              setBooked(null);
+              setUnavailable(false);
+              setChosen(slot);
+            }}
+            onSlots={(slots) => {
+              // Re-check an open booking form against the fresh free times. Never claim the time was
+              // booked by someone: the server only says it is no longer free.
+              const current = chosenRef.current;
+              if (!current) return;
+              const start = new Date(current.starts_at).getTime();
+              const same = slots.filter((slot) => slot.id === current.id);
+              const fragment =
+                same.find(
+                  (slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime(),
+                ) ?? same.find((slot) => new Date(slot.ends_at).getTime() > start);
+              setUnavailable(!fragment);
+              if (fragment) setChosen(fragment);
+            }}
+          />
+
+          {chosen && (
+            <BookingForm
+              // One form while booking this tutor: switching times keeps what was typed.
+              key="booking"
+              tutorName={profile.name}
+              offerings={profile.offerings}
+              window={chosen}
+              unavailable={unavailable}
+              subjectId={searchedSubject}
+              onCancel={() => setChosen(null)}
+              onBooked={(session) => {
+                setChosen(null);
+                setBooked(session);
+                // The booked time is no longer free.
+                setFreeTimesVersion((n) => n + 1);
+              }}
+            />
+          )}
+        </div>
+      </div>
     </section>
   );
 }

@@ -55,7 +55,7 @@ describe('tutor applications: student', () => {
     await chooseAlgorithms(user);
     await user.type(screen.getByLabelText(GRADE_LABEL), '17,5');
     await user.type(screen.getByLabelText(DESCRIPTION_LABEL), '  I enjoy explaining recursion.  ');
-    await user.click(screen.getByRole('button', { name: 'Send application' }));
+    await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(await screen.findByText('Application sent')).toBeInTheDocument();
     expect(posts(calls)[0].body).toEqual({
@@ -121,7 +121,7 @@ describe('tutor applications: student', () => {
 
     await chooseAlgorithms(user);
     await user.type(screen.getByLabelText(GRADE_LABEL), '14.5');
-    await user.click(screen.getByRole('button', { name: 'Send application' }));
+    await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(screen.getByLabelText(GRADE_LABEL)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Enter a grade from 15 to 20 with at most two decimals, for example 17.5.')).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('tutor applications: student', () => {
     await chooseAlgorithms(user);
     await user.type(screen.getByLabelText(GRADE_LABEL), '18');
     await user.type(screen.getByLabelText(DESCRIPTION_LABEL), 'I tutored this last year.');
-    await user.click(screen.getByRole('button', { name: 'Send application' }));
+    await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('You may already tutor it');
     expect(screen.getByLabelText(GRADE_LABEL)).toHaveValue('18');
@@ -162,7 +162,7 @@ describe('tutor applications: student', () => {
     await chooseAlgorithms(user);
     await user.type(screen.getByLabelText(GRADE_LABEL), '18');
     await user.type(screen.getByLabelText(DESCRIPTION_LABEL), 'I like this subject.');
-    await user.click(screen.getByRole('button', { name: 'Send application' }));
+    await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent("isn't part of your current study program");
   });

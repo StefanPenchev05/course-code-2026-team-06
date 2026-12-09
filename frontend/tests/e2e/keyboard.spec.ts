@@ -76,7 +76,7 @@ test('a student logs in and books a session with the keyboard only, in three ste
   await page.keyboard.type('Booked with the keyboard only.');
 
   // Step 3: send.
-  await tabTo(page, /^Send request$/);
+  await tabTo(page, /^Request a session$/);
   await page.keyboard.press('Enter');
 
   // The confirmation receives focus, and the request exists on the server.

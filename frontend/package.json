@@ -15,6 +15,7 @@
     "test:a11y": "playwright test accessibility keyboard"
   },
   "dependencies": {
+    "lucide-react": "1.88.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router": "^7.9.0"

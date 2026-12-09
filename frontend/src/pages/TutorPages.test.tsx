@@ -34,6 +34,7 @@ const me = { 'GET /api/v1/auth/me': () => json(200, verifiedStudent) };
 const catalog = {
   'GET /api/v1/subjects': () => json(200, { data: [SUBJECT], pagination: { limit: 10, offset: 0, has_more: false } }),
   [`GET /api/v1/subjects/${SUBJECT.id}`]: () => json(200, { data: SUBJECT }),
+  'GET /api/v1/faculties/f1/programs': () => json(200, { data: [{ id: PROGRAM_ID, faculty_id:'f1', name:'Computing',level:'MASTER' }] }),
   'GET /api/v1/faculties': () => json(200, { data: [{ id: 'f1', name: 'Demo Engineering' }] }),
 };
 
@@ -53,7 +54,7 @@ const PROGRAM_ID = '00000000-0000-0000-0000-000000000111';
 const OTHER_SUBJECT = { id: '00000000-0000-0000-0000-000000000222', code: 'DB-1', name: 'Databases' };
 
 describe('TutorSearchPage', () => {
-  it("lists the student's own program subjects without typing, and filters them", async () => {
+  it("lists the chosen program's subjects without typing, and filters them", async () => {
     const { calls } = mockApi({
       'GET /api/v1/auth/me': () => json(200, { ...verifiedStudent, program_id: PROGRAM_ID }),
       ...catalog,
@@ -67,11 +68,15 @@ describe('TutorSearchPage', () => {
     renderAt('/tutors');
     const user = userEvent.setup();
 
-    const list = await screen.findByRole('list', { name: 'Subjects in your program' });
+    await screen.findByRole('option', {name:'Demo Engineering'});
+    await user.selectOptions(screen.getByLabelText('Faculty'), 'f1');
+    await screen.findByRole('option', {name:'Computing'});
+    await user.selectOptions(screen.getByLabelText('Study program'), PROGRAM_ID);
+    const list = await screen.findByRole('list', { name: 'Subjects in the selected program' });
     expect(within(list).getAllByRole('button')).toHaveLength(2);
 
     await user.type(screen.getByLabelText('Subject'), 'data');
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Subjects in your program' })).getAllByRole('button')).toHaveLength(1));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Subjects in the selected program' })).getAllByRole('button')).toHaveLength(1));
     await user.clear(screen.getByLabelText('Subject'));
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
@@ -80,12 +85,13 @@ describe('TutorSearchPage', () => {
     expect(calls.some((c) => c.url.startsWith('/api/v1/subjects?'))).toBe(false);
   });
 
-  it('falls back to searching all subjects when the program is unknown', async () => {
+  it('offers a separate university-wide subject search', async () => {
     mockApi({ ...me, ...catalog });
     renderAt('/tutors');
 
+    await userEvent.click(await screen.findByRole('button',{name:'Search by subject'}));
     expect(await screen.findByText('Type at least two letters of the subject name or code.')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Subjects in your program' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Subjects in the selected program' })).not.toBeInTheDocument();
   });
 
   it('finds tutors for a chosen subject and links to their profile', async () => {
@@ -97,33 +103,38 @@ describe('TutorSearchPage', () => {
     const router = renderAt('/tutors');
     const user = userEvent.setup();
 
+    await user.click(await screen.findByRole('button',{name:'Search by subject'}));
     await user.type(await screen.findByLabelText('Subject'), 'algo');
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
     const card = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('li')!;
-    expect(within(card).getByText('Algorithms · 4.5 ★ (8 ratings)')).toBeInTheDocument();
+    expect(within(card).getByText('Approved for Algorithms')).toBeInTheDocument();
+    expect(within(card).getByText('4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();
     expect(router.state.location.search).toBe(`?subject_id=${SUBJECT.id}`);
     expect(calls.some((c) => c.url.includes(`/api/v1/tutors?subject_id=${SUBJECT.id}`))).toBe(true);
   });
 
-  it('sends the faculty and degree filters to the API', async () => {
+  it('sends the chosen faculty, program and degree filters to the API', async () => {
     const { calls } = mockApi({
+      [`GET /api/v1/programs/${PROGRAM_ID}/subjects`]: () => json(200,{data:[SUBJECT],pagination:{has_more:false}}),
       ...me,
       ...catalog,
       'GET /api/v1/tutors': () => json(200, { data: [MATCH], pagination: { limit: 20, offset: 0, has_more: false } }),
     });
-    renderAt(`/tutors?subject_id=${SUBJECT.id}`);
+    renderAt('/tutors');
     const user = userEvent.setup();
-
-    expect(await screen.findByText('Algorithms')).toBeInTheDocument();
-    await user.selectOptions(await screen.findByLabelText("Tutor's faculty"), 'f1');
-    await user.selectOptions(screen.getByLabelText("Tutor's degree"), 'MASTER');
-
+    await screen.findByRole('option', {name:'Demo Engineering'});
+    await user.selectOptions(screen.getByLabelText('Faculty'), 'f1');
+    await user.selectOptions(screen.getByLabelText('Study level'), 'MASTER');
+    await screen.findByRole('option',{name:'Computing'});
+    await user.selectOptions(screen.getByLabelText('Study program'), PROGRAM_ID);
+    await user.click(await screen.findByRole('button',{name:/Algorithms/}));
     await screen.findByRole('link', { name: 'Tom Tutor' });
     const last = calls.filter((c) => c.url.startsWith('/api/v1/tutors?')).at(-1)!;
     expect(new URL(last.url, 'http://x').searchParams.get('faculty_id')).toBe('f1');
+    expect(new URL(last.url, 'http://x').searchParams.get('program_id')).toBe(PROGRAM_ID);
     expect(new URL(last.url, 'http://x').searchParams.get('level')).toBe('MASTER');
   });
 

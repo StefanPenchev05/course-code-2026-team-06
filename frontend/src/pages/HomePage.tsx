@@ -1,4 +1,6 @@
-import { Link } from 'react-router';
+import { HomeSessions } from '../features/bookings/HomeSessions';
+import { SubjectSearch } from '../features/catalog';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { ResubmitForm } from '../features/auth/ResubmitForm';
 import { hasRole } from '../features/auth/types';
@@ -31,54 +33,62 @@ function VerificationNotice() {
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   if (!user) return null;
 
   return (
     <section className="page">
-      <h1>Welcome, {user.name}</h1>
-      <VerificationNotice />
-      <ul className="link-list">
+      <header className="overview-heading">
+        <h1>Welcome, {user.name}</h1>
         {user.verified_student && (
-          <>
-            <li>
-              <Link to="/tutors">Find a tutor</Link>
-            </li>
-            <li>
-              <Link to="/sessions">My sessions</Link>
-            </li>
-            <li>
-              <Link to="/tutor-applications">Become a tutor</Link>
-            </li>
-            <li>
-              <Link to="/report">Report a problem</Link>
-            </li>
-          </>
+          <Link className="button button--primary" to="/tutors">
+            Find a tutor <span aria-hidden="true">→</span>
+          </Link>
         )}
-        {hasRole(user, 'tutor') && (
-          <>
-            <li>
-              <Link to="/tutor">Teaching</Link>
-            </li>
-            <li>
-              <Link to="/tutor/availability">My availability</Link>
-            </li>
-            <li>
-              <Link to="/tutor/activity">My activity</Link>
-            </li>
-          </>
-        )}
-        {hasRole(user, 'coordinator') && (
-          <li>
-            <Link to="/coordinator/tutor-applications">Review tutor applications</Link>
-          </li>
-        )}
-        {hasRole(user, 'coordinator') && (
-          <li>
-            <Link to="/coordinator">Coordinator tools</Link>
-          </li>
-        )}
-      </ul>
+      </header>
+      <VerificationNotice />
+      {user.verified_student && (
+        <>
+          <div className="home-columns">
+            <HomeSessions />
+            <section className="home-subjects">
+              <h2>Subjects in your program</h2>
+              {user.program_id ? (
+                <SubjectSearch
+                  selected={null}
+                  programId={user.program_id}
+                  onSelect={(subject) => {
+                    if (subject) navigate('/tutors?subject_id=' + encodeURIComponent(subject.id));
+                  }}
+                />
+              ) : (
+                <p>Your program is unavailable.</p>
+              )}
+            </section>
+          </div>
+          <div className="overview-links">
+            <Link to="/sessions?show=COMPLETED">Completed sessions and feedback</Link>
+            <Link to="/tutor-applications">View tutor applications</Link>
+          </div>
+        </>
+      )}
+      {hasRole(user, 'tutor') && (
+        <p>
+          <Link to="/tutor">Open teaching workspace →</Link>
+        </p>
+      )}
+      {hasRole(user, 'coordinator') && (
+        <section>
+          <h2>Faculty operations</h2>
+          <p>
+            <Link className="button button--primary" to="/coordinator">
+              Coordinator tools
+            </Link>
+          </p>
+          <Link to="/coordinator/tutor-applications">Review tutor applications</Link>
+        </section>
+      )}
     </section>
   );
 }

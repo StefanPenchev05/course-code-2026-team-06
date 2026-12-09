@@ -28,7 +28,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   await page.goto('/login');
   await logIn(page, tutor.email, tutor.password);
-  await page.getByRole('link', { name: 'My availability' }).first().click();
+  await page.getByRole('link', { name: 'Availability', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'My availability' })).toBeVisible();
   await expect(page.getByText('You have no weekly times.')).toBeVisible();
 
@@ -100,7 +100,9 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   // ... so the tutor can't remove it, and the page says why.
   await page.reload();
+  await page.getByLabel('Show session reservations').check();
   const booked = page.getByRole('listitem').filter({ hasText: 'Online · One-off' });
+  await expect(booked.getByText(/^Requested ·/)).toBeVisible();
   await booked.getByRole('button', { name: /^Remove/ }).click();
   await booked.getByRole('button', { name: 'Yes, remove' }).click();
   await expect(booked.getByRole('alert')).toContainText('A student has a booking that depends on this time');

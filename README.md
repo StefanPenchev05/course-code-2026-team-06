@@ -19,6 +19,10 @@ Semester project for Team 6 | Software Engineering (2026). Focused on Agile plan
 - Containerization: Docker
 - CI/CD: GitHub Actions
 
+## Frontend rebuild demo
+
+The student marketplace, teaching calendar and coordinator workspace run with a dedicated local SSO environment. See the [startup and account guide](docs/frontend-rebuild/run.md) and [technical verification](docs/frontend-rebuild/verification.md).
+
 ## Quick start
 
 Use Go 1.24+, Node.js 24 and npm, Python 3, Docker with Compose v2, PostgreSQL

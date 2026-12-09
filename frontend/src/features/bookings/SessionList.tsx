@@ -6,20 +6,20 @@ import { Alert, Button, Spinner } from '../../shared/ui';
 import { sessionsApi } from './api';
 import { describeChanges } from './liveChanges';
 import { SessionCard } from './SessionCard';
-import type { Session } from './types';
+import type { Session, SessionStatus } from './types';
 
-export type SessionTab = 'active' | 'all';
+export type SessionTab = 'active' | 'all' | SessionStatus;
 
 type Load = { key: string; status: 'ok'; sessions: Session[]; hasMore: boolean } | { key: string; status: 'error'; message: string };
 
-const byStart = (a: Session, b: Session) => a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id);
+const byStart = (a: Session, b: Session) => Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id);
 const PAGE = 50;
 
 /** "All" pages until at least `atLeast` sessions are loaded, so a refresh keeps "Show more" results. */
-async function loadAll(atLeast: number, signal?: AbortSignal): Promise<{ sessions: Session[]; hasMore: boolean }> {
+async function loadAll(status: SessionStatus | undefined, atLeast: number, signal?: AbortSignal): Promise<{ sessions: Session[]; hasMore: boolean }> {
   const sessions: Session[] = [];
   for (;;) {
-    const page = await sessionsApi.mine(undefined, sessions.length, signal);
+    const page = await sessionsApi.mine(status, sessions.length, signal);
     sessions.push(...page.data);
     if (!page.pagination.has_more || sessions.length >= Math.max(atLeast, PAGE)) return { sessions, hasMore: page.pagination.has_more };
   }
@@ -27,7 +27,7 @@ async function loadAll(atLeast: number, signal?: AbortSignal): Promise<{ session
 
 /** "Active" = waiting for the tutor or confirmed (both reserve the time). "All" = every session, oldest first. */
 async function loadTab(tab: SessionTab, atLeast = 0, signal?: AbortSignal): Promise<{ sessions: Session[]; hasMore: boolean }> {
-  if (tab === 'all') return loadAll(atLeast, signal);
+  if (tab !== 'active') return loadAll(tab === 'all' ? undefined : tab, atLeast, signal);
   const [requested, accepted] = await Promise.all([sessionsApi.mine('REQUESTED', 0, signal), sessionsApi.mine('ACCEPTED', 0, signal)]);
   return {
     sessions: [...requested.data, ...accepted.data].sort(byStart),
@@ -102,7 +102,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
             ...previous,
             // A cancelled session leaves the "Active" list; in "All" it stays with its new status.
             sessions:
-              tab === 'active' && !['REQUESTED', 'ACCEPTED'].includes(updated.status)
+              (tab === 'active' && !['REQUESTED', 'ACCEPTED'].includes(updated.status)) || (tab !== 'active' && tab !== 'all' && tab !== updated.status)
                 ? previous.sessions.filter((s) => s.id !== updated.id)
                 : previous.sessions.map((s) => (s.id === updated.id ? updated : s)),
           }
@@ -111,10 +111,10 @@ export function SessionList({ tab }: { tab: SessionTab }) {
   }
 
   async function showMore() {
-    if (current?.status !== 'ok') return;
+    if (current?.status !== 'ok' || tab === 'active') return;
     setLoadingMore(true);
     try {
-      const page = await sessionsApi.mine(undefined, current.sessions.length);
+      const page = await sessionsApi.mine(tab === 'all' ? undefined : tab, current.sessions.length);
       setLoad({ ...current, sessions: [...current.sessions, ...page.data], hasMore: page.pagination.has_more });
     } catch (error) {
       setLoad({ key, status: 'error', message: errorMessage(error) });
@@ -135,7 +135,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
             You have no requested or confirmed sessions. <Link to="/tutors">Find a tutor</Link> to book one.
           </p>
         ) : (
-          <p>You haven’t had any sessions yet.</p>
+          <p>{tab === 'all' ? 'You haven’t had any sessions yet.' : 'No sessions with this status.'}</p>
         )
       ) : (
         <ul className="card-list">
@@ -144,7 +144,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
           ))}
         </ul>
       )}
-      {current.hasMore && tab === 'all' && (
+      {current.hasMore && tab !== 'active' && (
         <Button variant="secondary" onClick={() => void showMore()} loading={loadingMore}>
           Show more sessions
         </Button>

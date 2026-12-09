@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, type InitialEntry } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -115,7 +115,7 @@ describe('signing in with the university account', () => {
     // Keyboard and screen-reader users are taken to the message.
     expect(document.activeElement).toContainElement(alert);
     expect(goTo).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull());
     expect(screen.getByRole('button', { name: 'Sign in with University of Luxembourg' })).toBeEnabled();
   });
 
@@ -140,7 +140,7 @@ describe('signing in with the university account', () => {
     const first = renderAt(['/login']);
 
     expect(await screen.findByText("Signing in with your university account didn't finish")).toBeInTheDocument();
-    expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull());
 
     first.unmount();
     renderAt(['/login']);
@@ -174,7 +174,7 @@ describe('after the university sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'My sessions' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/sessions');
     expect(router.state.historyAction).toBe('REPLACE');
-    expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull());
   });
 
   it('stays on the home page when the remembered page is not an app page', async () => {

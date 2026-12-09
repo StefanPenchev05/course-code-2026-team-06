@@ -56,7 +56,7 @@ test('a tutor application and its decision appear live for another coordinator b
   // role arrives too (account.access_changed): the Teaching link appears.
   await expect(card).toHaveCount(0, { timeout: 20_000 });
   await expect(applicant.getByText('This subject is now on your tutor profile.')).toBeVisible({ timeout: 30_000 });
-  await expect(applicant.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching' })).toBeVisible({ timeout: 30_000 });
+  await expect(applicant.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching', exact: true })).toBeVisible({ timeout: 30_000 });
   expect(await notReloaded(queue)).toBe(true);
   expect(await notReloaded(applicant)).toBe(true);
 
@@ -159,7 +159,7 @@ test('an applicant submits private qualification evidence and sees a coordinator
     await applicant.getByLabel('Your grade in this subject (out of 20)').fill('17.5');
     await applicant.getByLabel('Why do you want to tutor this subject?').fill('I can explain the main topics.');
     const sent = applicant.waitForResponse((res) => res.request().method() === 'POST' && res.url().endsWith('/api/v1/tutor-applications'));
-    await applicant.getByRole('button', { name: 'Send application' }).click();
+    await applicant.getByRole('button', { name: 'Submit application' }).click();
     await expect(applicant.getByText('Application sent')).toBeVisible();
     const { application_id: id } = (await (await sent).json()) as { application_id: string };
     const reviewer = await reviewerContext.newPage();
