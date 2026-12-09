@@ -1,3 +1,4 @@
+import { SessionCalendar } from './SessionCalendar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
@@ -129,6 +130,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}
       </p>
+      <SessionCalendar sessions={current.sessions} />
       {current.sessions.length === 0 ? (
         tab === 'active' ? (
           <p>

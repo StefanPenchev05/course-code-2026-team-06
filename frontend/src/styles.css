@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1 { font-size: 1.75rem; margin: 0 0 var(--space); }
-a { color: var(--color-primary); }
+a { color: var(--accent-ink); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
 .skip-link { position: absolute; left: -999px; top: 0; }
@@ -46,8 +46,8 @@ a { color: var(--color-primary); }
 }
 .button:disabled { opacity: 0.6; cursor: not-allowed; }
 .button--primary { background: var(--color-primary); color: var(--color-primary-text); }
-.button--secondary { background: var(--color-surface); color: var(--color-primary); border-color: var(--color-primary); }
-.button--link { background: none; color: var(--color-primary); padding: 0.25rem 0; min-height: auto; text-decoration: underline; }
+.button--secondary { background: var(--color-surface); color: var(--accent-ink); border-color: var(--color-primary); }
+.button--link { background: none; color: var(--accent-ink); padding: 0.25rem 0; min-height: auto; text-decoration: underline; }
 
 .alert { border-radius: var(--radius); padding: 0.75rem var(--space); margin-bottom: var(--space); }
 .alert--error { background: var(--color-error-bg); color: var(--color-error); }
@@ -140,7 +140,7 @@ textarea.field__input { resize: vertical; min-height: 5rem; }
 .feedback { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
 .feedback > p { margin: 0 0 0.5rem; }
 .feedback__comment { margin: 0.25rem 0 0; }
-.stars { color: #8a5a00; letter-spacing: 0.05em; }
+.stars { color: var(--color-warning); letter-spacing: 0.05em; }
 .rating-value { white-space: nowrap; }
 .rating { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rating legend { padding: 0; margin-bottom: 0.25rem; }

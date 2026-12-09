@@ -104,6 +104,9 @@ jobs:
       - name: Install browser and database test tools
         run: |
           npm ci
+          python3 -m venv "$RUNNER_TEMP/transcript"
+          "$RUNNER_TEMP/transcript/bin/pip" install -r ../backend/internal/tutoring/infrastructure/pdf/requirements.txt
+          echo "TUTTI_TRANSCRIPT_PYTHON=$RUNNER_TEMP/transcript/bin/python" >> "$GITHUB_ENV"
           npx playwright install --with-deps chromium
           if ! command -v psql >/dev/null; then
             sudo apt-get update

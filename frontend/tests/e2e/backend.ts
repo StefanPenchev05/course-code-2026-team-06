@@ -1,3 +1,4 @@
+import { transcript } from './transcripts';
 import { expect, request, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { E2E, newPassword, testCatalog, uniqueEmail, uniqueStudentNumber } from './env';
@@ -97,7 +98,7 @@ export async function approvedTutor(prefix: string, description: string, grade: 
   const api = await loggedIn(tutor.email, tutor.password);
   try {
     const applied = await api.post('/api/v1/tutor-applications', {
-      data: { subject_id: testCatalog().subjectId, grade, description },
+      multipart: { subject_id: testCatalog().subjectId, grade, description, transcript:transcript(grade) },
     });
     expect(applied.status(), 'tutor application').toBe(201);
     const { application_id: applicationId } = (await applied.json()) as { application_id: string };

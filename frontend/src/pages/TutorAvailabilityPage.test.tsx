@@ -40,6 +40,7 @@ const SEMESTERS = [
 function mockAvailability(extra: Record<string, (call: MockCall) => Response> = {}) {
   return mockApi({
     'GET /api/v1/auth/me': () => json(200, tutor),
+    'GET /api/v1/tutors/me/session-requests': () => page([]),
     [`GET ${BASE}`]: () => page([ONE_OFF, WEEKLY]),
     [`GET ${BASE}/rules`]: () => page([RULE]),
     'GET /api/v1/semesters': () => json(200, { data: SEMESTERS }),

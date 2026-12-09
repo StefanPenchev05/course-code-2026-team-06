@@ -1,4 +1,5 @@
 import { errorMessage } from '../../shared/api/errors';
+import { TranscriptEvidence } from './TranscriptEvidence';
 import { Alert, Button } from '../../shared/ui';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
 import { formatDateTime } from './format';
@@ -12,7 +13,7 @@ interface MyApplicationsProps {
   onLoadMore: () => void;
 }
 
-/** The student's own applications with status and, if rejected, the coordinator's reason. Grades are never shown here. */
+/** The student's own applications with status and, if rejected, the coordinator's reason. Only the selected subject’s extraction is shown. */
 export function MyApplications({ applications, hasMore, loadingMore, moreError, onLoadMore }: MyApplicationsProps) {
   if (applications.length === 0) return <p>You haven't applied to tutor a subject yet.</p>;
 
@@ -41,6 +42,7 @@ export function MyApplications({ applications, hasMore, loadingMore, moreError, 
                 </>
               )}
             </dl>
+            <TranscriptEvidence evidence={application.transcript} />
             {application.status === 'APPROVED' && <p>This subject is now on your tutor profile.</p>}
             {application.status === 'REJECTED' && <p>You can send a new application if your situation changes.</p>}
           </li>

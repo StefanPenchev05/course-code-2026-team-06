@@ -116,9 +116,9 @@ function SubjectOptions({
       <ul className="choice-list" aria-label={label}>
         {state.items.map((subject) => (
           <li key={subject.id}>
-            <button type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
+            <Button variant="ghost" type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
               <strong>{subject.name}</strong> <span className="muted">{subject.code}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

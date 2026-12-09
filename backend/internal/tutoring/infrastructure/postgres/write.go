@@ -96,6 +96,11 @@ func (t *transaction) CreateApplication(ctx context.Context, student, faculty st
 	if err != nil {
 		return "", err
 	}
+	_, err = t.tx.Exec(ctx, `INSERT INTO tutor_application_transcripts(application_id,uploaded_by_user_id,file_size_bytes,pdf_content,extraction_result,extracted_grade,uploaded_at,processed_at)
+ VALUES ($1,$2,$3,$4,$5,$6::text::numeric,$7,$8)`, id, student, len(input.Document), input.Document, input.Evidence.Result, input.Evidence.Grade, input.Evidence.UploadedAt, input.Evidence.ProcessedAt)
+	if err != nil {
+		return "", err
+	}
 	return id, t.history(ctx, id, student, nil, domain.Pending, "")
 }
 
@@ -104,14 +109,15 @@ func (t *transaction) ReviewRecord(ctx context.Context, id, faculty string, lock
 	var grade string
 	query := `
 		SELECT a.id::text, a.student_id::text, q.subject_id::text, q.id::text,
-		       a.description, a.status::text, q.grade::text
+		       a.description, a.status::text, q.grade::text, coalesce(e.extraction_result,'')
 		FROM tutor_applications a JOIN tutor_qualifications q ON q.application_id = a.id
+		LEFT JOIN tutor_application_transcripts e ON e.application_id=a.id
 		WHERE a.id = $1 AND a.faculty_id = $2`
 	if lock {
 		query += " FOR UPDATE OF a, q"
 	}
 	err := t.tx.QueryRow(ctx, query, id, faculty).Scan(&app.ID, &app.StudentID, &app.SubjectID,
-		&app.QualificationID, &app.Description, &app.Status, &grade)
+		&app.QualificationID, &app.Description, &app.Status, &grade, &app.Result)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return app, domain.ErrNotFound
 	}
@@ -146,6 +152,13 @@ func (t *transaction) Decide(ctx context.Context, app application.ReviewRecord, 
 
 	if status == domain.Approved {
 		if err := t.approveOffering(ctx, app); err != nil {
+			return err
+		}
+	}
+	if app.Result != "" {
+		_, err = t.tx.Exec(ctx, `UPDATE tutor_application_transcripts SET pdf_content=NULL, file_deleted_at=statement_timestamp(),
+        verification_note=NULLIF($2,''),verified_grade=NULLIF($3,'')::numeric WHERE application_id=$1`, app.ID, app.VerificationNote, app.VerifiedGrade)
+		if err != nil {
 			return err
 		}
 	}

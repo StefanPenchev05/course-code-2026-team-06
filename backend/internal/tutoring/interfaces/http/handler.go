@@ -17,12 +17,13 @@ import (
 )
 
 type Handler struct {
+	uploads chan struct{}
 	service *application.Service
 	logger  *slog.Logger
 }
 
 func New(service *application.Service, logger *slog.Logger) *Handler {
-	return &Handler{service: service, logger: logger}
+	return &Handler{uploads: make(chan struct{}, 4), service: service, logger: logger}
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux, auth *identityhttp.Handler) {
@@ -38,6 +39,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, auth *identityhttp.Handler)
 	mux.Handle("GET /api/v1/tutor-applications/me", authenticated(h.myApplications))
 	mux.Handle("GET /api/v1/tutor-applications/{id}", authenticated(h.detail))
 	mux.Handle("GET /api/v1/coordinator/tutor-applications", coordinator(h.queue))
+	mux.Handle("GET /api/v1/coordinator/tutor-applications/{id}/transcript", coordinator(h.download))
 	mux.Handle("GET /api/v1/coordinator/tutor-applications/{id}", coordinator(h.reviewDetail))
 	mux.Handle("POST /api/v1/coordinator/tutor-applications/{id}/approve", auth.RequireSameOrigin(coordinator(h.approve)))
 	mux.Handle("POST /api/v1/coordinator/tutor-applications/{id}/reject", auth.RequireSameOrigin(coordinator(h.reject)))
@@ -152,7 +154,9 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, errMalformed):
 		code, message = 400, err.Error()
-	case errors.Is(err, errContent):
+	case errors.Is(err, domain.ErrTranscriptUnavailable):
+		code, message = 503, err.Error()
+	case errors.Is(err, errContent), errors.Is(err, errMultipart):
 		code, message = 415, err.Error()
 	case errors.Is(err, errSize):
 		code, message = 413, err.Error()
@@ -173,30 +177,29 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func (h *Handler) apply(w http.ResponseWriter, r *http.Request) {
-	input, err := decode[struct {
-		SubjectID   string          `json:"subject_id"`
-		Grade       json.RawMessage `json:"grade"`
-		Description string          `json:"description"`
-	}](w, r)
-	if err != nil {
-		h.fail(w, r, err)
+	select {
+	case h.uploads <- struct{}{}:
+		defer func() { <-h.uploads }()
+	default:
+		h.fail(w, r, domain.ErrTranscriptUnavailable)
 		return
 	}
-	grade, err := domain.ParseGrade(string(input.Grade))
+	input, err := submission(w, r)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	p, _ := identityhttp.CurrentPrincipal(r.Context())
-	id, err := h.service.Apply(r.Context(), p, application.Submission{SubjectID: input.SubjectID, Grade: grade, Description: input.Description})
+	id, evidence, err := h.service.Submit(r.Context(), p, input)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	writeJSON(w, 201, struct {
-		ID     string        `json:"application_id"`
-		Status domain.Status `json:"status"`
-	}{id, domain.Pending})
+		ID         string           `json:"application_id"`
+		Status     domain.Status    `json:"status"`
+		Transcript *domain.Evidence `json:"transcript"`
+	}{id, domain.Pending, evidence})
 }
 
 func (h *Handler) myApplications(w http.ResponseWriter, r *http.Request) {
@@ -253,8 +256,22 @@ func (h *Handler) reviewDetail(w http.ResponseWriter, r *http.Request) {
 	writeData(w, d)
 }
 
+type approvalInput struct {
+	Note  string `json:"verification_note"`
+	Grade string `json:"verified_grade"`
+}
+
 func (h *Handler) approve(w http.ResponseWriter, r *http.Request) {
-	h.review(w, r, domain.Approved, "")
+	var input approvalInput
+	if r.ContentLength != 0 {
+		var err error
+		input, err = decode[approvalInput](w, r)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+	h.review(w, r, domain.Approved, input.Note, input.Grade)
 }
 
 func (h *Handler) reject(w http.ResponseWriter, r *http.Request) {
@@ -265,12 +282,12 @@ func (h *Handler) reject(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	h.review(w, r, domain.Rejected, input.Reason)
+	h.review(w, r, domain.Rejected, input.Reason, "")
 }
 
-func (h *Handler) review(w http.ResponseWriter, r *http.Request, status domain.Status, reason string) {
+func (h *Handler) review(w http.ResponseWriter, r *http.Request, status domain.Status, reason, grade string) {
 	p, _ := identityhttp.CurrentPrincipal(r.Context())
-	err := h.service.Review(r.Context(), p, r.PathValue("id"), status, reason)
+	err := h.service.ReviewGrade(r.Context(), p, r.PathValue("id"), status, reason, grade)
 	if err != nil {
 		h.fail(w, r, err)
 		return

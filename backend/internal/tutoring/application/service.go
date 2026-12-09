@@ -2,9 +2,11 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	catalog "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/catalog/application"
@@ -15,12 +17,17 @@ import (
 )
 
 type Submission struct {
+	Document    []byte
+	Evidence    domain.Evidence
 	SubjectID   string
 	Grade       domain.Grade
 	Description string
 }
 
 type ReviewRecord struct {
+	Result                                                 domain.TranscriptResult
+	VerificationNote                                       string
+	VerifiedGrade                                          string
 	ID, StudentID, SubjectID, QualificationID, Description string
 	Status                                                 domain.Status
 	Grade                                                  domain.Grade
@@ -36,6 +43,7 @@ type Transaction interface {
 }
 
 type Repository interface {
+	Download(context.Context, string, string) ([]byte, error)
 	InTransaction(context.Context, func(Transaction) error) error
 	Applications(ctx context.Context, actor string, coordinator bool, status domain.Status, page domain.Page) ([]domain.Application, error)
 	OwnApplication(ctx context.Context, actor, id string) (domain.Application, error)
@@ -51,9 +59,11 @@ type OfferingEligibility interface {
 }
 
 type Service struct {
-	repo    Repository
-	catalog catalog.AcademicCatalog
-	ratings feedback.TutorRatings
+	subjects  SubjectResolver
+	extractor TranscriptExtractor
+	repo      Repository
+	catalog   catalog.AcademicCatalog
+	ratings   feedback.TutorRatings
 }
 
 func New(repo Repository, catalog catalog.AcademicCatalog, ratings feedback.TutorRatings) *Service {
@@ -82,21 +92,55 @@ func subjectEligible(ctx context.Context, reader catalog.AcademicCatalog, progra
 }
 
 func (s *Service) Apply(ctx context.Context, actor identity.Principal, input Submission) (string, error) {
+	id, _, err := s.Submit(ctx, actor, input)
+	return id, err
+}
+
+func (s *Service) Submit(ctx context.Context, actor identity.Principal, input Submission) (string, *domain.Evidence, error) {
 	if !actor.VerifiedStudent() {
-		return "", domain.ErrForbidden
+		return "", nil, domain.ErrForbidden
 	}
 	input.Description = strings.TrimSpace(input.Description)
 	if !uuid.MatchString(input.SubjectID) || !input.Grade.Valid() || !validText(input.Description, 4000) {
-		return "", fmt.Errorf("%w: subject, grade and a description of 1–4000 bytes are required", domain.ErrInvalid)
+		return "", nil, fmt.Errorf("%w: subject, grade and a description of 1–4000 bytes are required", domain.ErrInvalid)
+	}
+	if err := domain.ValidatePDF(input.Document); err != nil {
+		return "", nil, err
+	}
+	if s.extractor == nil {
+		return "", nil, domain.ErrTranscriptUnavailable
+	}
+	subj, err := s.subjects.SubjectForProgram(ctx, actor.ProgramID, input.SubjectID)
+	if errors.Is(err, catalogdomain.ErrSubjectNotFound) {
+		return "", nil, domain.ErrIneligibleSubject
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	received := time.Now().UTC()
+	reading, err := s.extractor.Extract(ctx, input.Document, subj)
+	if err != nil {
+		return "", nil, err
+	}
+	processed := time.Now().UTC()
+	input.Evidence = domain.Evidence{UploadedAt: &received, ProcessedAt: &processed, Result: reading.Compare(input.Grade), Available: true, Size: len(input.Document)}
+	if reading.Grade != nil {
+		value := reading.Grade.String()
+		input.Evidence.Grade = &value
 	}
 	var id string
-	err := s.repo.InTransaction(ctx, func(tx Transaction) error {
+	err = s.repo.InTransaction(ctx, func(tx Transaction) error {
 		student, err := tx.Student(ctx, actor.ID)
 		if err != nil {
 			return err
 		}
 		if !student.VerifiedStudent() {
 			return domain.ErrForbidden
+		}
+		// Name-only extraction was resolved in this program. A transfer during parsing
+		// requires a fresh upload against the applicant's current subject catalog.
+		if student.ProgramID != actor.ProgramID {
+			return domain.ErrConflict
 		}
 		reader := tx.Catalog()
 		faculty, err := reader.GetProgramFaculty(ctx, student.ProgramID)
@@ -117,12 +161,16 @@ func (s *Service) Apply(ctx context.Context, actor identity.Principal, input Sub
 		return err
 	})
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return id, nil
+	return id, &input.Evidence, nil
 }
 
 func (s *Service) Review(ctx context.Context, actor identity.Principal, id string, status domain.Status, reason string) error {
+	return s.ReviewGrade(ctx, actor, id, status, reason, "")
+}
+
+func (s *Service) ReviewGrade(ctx context.Context, actor identity.Principal, id string, status domain.Status, reason, verifiedGrade string) error {
 	if !actor.Coordinator() {
 		return domain.ErrForbidden
 	}
@@ -130,8 +178,13 @@ func (s *Service) Review(ctx context.Context, actor identity.Principal, id strin
 	if !uuid.MatchString(id) || (status != domain.Approved && status != domain.Rejected) {
 		return domain.ErrInvalid
 	}
+	note := ""
 	if status == domain.Approved {
+		note = reason
 		reason = ""
+		if note != "" && !validText(note, 2000) {
+			return domain.ErrInvalid
+		}
 	}
 	if status == domain.Rejected && !validText(reason, 2000) {
 		return fmt.Errorf("%w: rejection reason of 1–2000 bytes is required", domain.ErrInvalid)
@@ -159,6 +212,23 @@ func (s *Service) Review(ctx context.Context, actor identity.Principal, id strin
 		}
 		if app.Status != domain.Pending {
 			return domain.ErrConflict
+		}
+		if app.Result != "" && s.extractor == nil {
+			return domain.ErrTranscriptUnavailable
+		}
+		if status == domain.Approved && app.Result != "" {
+			if app.Result != domain.TranscriptMatch && note == "" {
+				return fmt.Errorf("%w: a verification note is required", domain.ErrInvalid)
+			}
+			app.VerificationNote = note
+			app.VerifiedGrade = app.Grade.String()
+			if verifiedGrade != "" {
+				g, err := domain.ParseGrade(verifiedGrade)
+				if err != nil {
+					return err
+				}
+				app.VerifiedGrade = g.String()
+			}
 		}
 		if status == domain.Approved {
 			if !student.VerifiedStudent() || !app.Grade.Valid() {
@@ -209,7 +279,7 @@ func (s *Service) Application(ctx context.Context, actor identity.Principal, id 
 	if !uuid.MatchString(id) {
 		return domain.Application{}, domain.ErrInvalid
 	}
-	// The repository includes authorized faculty access, without selecting grades.
+	// The repository restricts the evidence summary to the owner or the application faculty.
 	return s.repo.OwnApplication(ctx, actor.ID, id)
 }
 

@@ -19,14 +19,14 @@ export function SelectField({ label, error, hint, className, children, ...rest }
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
+      <select {...rest} id={id} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
+        {children}
+      </select>
       {hint && (
         <p className="field__hint" id={hintId}>
           {hint}
         </p>
       )}
-      <select {...rest} id={id} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
-        {children}
-      </select>
       {error && (
         <p className="field__error" id={errorId}>
           {error}

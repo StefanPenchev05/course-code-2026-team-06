@@ -13,8 +13,24 @@ const applicationRows = `
 	SELECT a.id::text, a.student_id::text, s.id::text, s.name, a.status::text,
 	       a.submitted_at, a.reviewed_at, coalesce(a.rejection_reason, '')`
 
+const summary = `CASE WHEN e.application_id IS NULL THEN NULL ELSE jsonb_build_object(
+ 'extraction_result', e.extraction_result, 'extracted_grade', e.extracted_grade::text,
+ 'file_available',e.file_deleted_at IS NULL,'file_size_bytes',e.file_size_bytes,
+ 'uploaded_at',e.uploaded_at,'processed_at',e.processed_at,'file_deleted_at',e.file_deleted_at) END`
+
+func (r *Repository) Download(ctx context.Context, actor, id string) ([]byte, error) {
+	var b []byte
+	err := r.db.QueryRow(ctx, "SELECT e.pdf_content "+applicationsJoin+`
+ WHERE a.id=$2 AND c.user_id IS NOT NULL AND a.status='PENDING' AND e.pdf_content IS NOT NULL`, actor, id).Scan(&b)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = domain.ErrNotFound
+	}
+	return b, err
+}
+
 const applicationsJoin = `
 	FROM tutor_applications a
+ LEFT JOIN tutor_application_transcripts e ON e.application_id=a.id
 	JOIN tutor_qualifications q ON q.application_id = a.id
 	JOIN subjects s ON s.id = q.subject_id
 	JOIN users actor ON actor.id = $1 AND NOT actor.is_suspended AND actor.closed_at IS NULL
@@ -22,7 +38,7 @@ const applicationsJoin = `
 
 func scanApp(row pgx.Row) (domain.Application, error) {
 	var a domain.Application
-	err := row.Scan(&a.ID, &a.StudentID, &a.SubjectID, &a.SubjectName, &a.Status, &a.SubmittedAt, &a.ReviewedAt, &a.RejectionReason)
+	err := row.Scan(&a.ID, &a.StudentID, &a.SubjectID, &a.SubjectName, &a.Status, &a.SubmittedAt, &a.ReviewedAt, &a.RejectionReason, &a.Transcript, &a.Result)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = domain.ErrNotFound
 	}
@@ -30,7 +46,7 @@ func scanApp(row pgx.Row) (domain.Application, error) {
 }
 
 func (r *Repository) Applications(ctx context.Context, actor string, coordinator bool, status domain.Status, page domain.Page) ([]domain.Application, error) {
-	rows, err := r.db.Query(ctx, applicationRows+applicationsJoin+`
+	rows, err := r.db.Query(ctx, applicationRows+", CASE WHEN $2 THEN NULL ELSE "+summary+" END, e.extraction_result "+applicationsJoin+`
 		WHERE ($2 AND c.user_id IS NOT NULL AND a.status::text = $3)
 		   OR (NOT $2 AND a.student_id = actor.id)
 		ORDER BY a.submitted_at DESC, a.id DESC LIMIT $4 OFFSET $5`,
@@ -42,15 +58,15 @@ func (r *Repository) Applications(ctx context.Context, actor string, coordinator
 }
 
 func (r *Repository) OwnApplication(ctx context.Context, actor, id string) (domain.Application, error) {
-	return scanApp(r.db.QueryRow(ctx, applicationRows+applicationsJoin+`
+	return scanApp(r.db.QueryRow(ctx, applicationRows+", "+summary+",e.extraction_result "+applicationsJoin+`
 		WHERE a.id = $2 AND (a.student_id = actor.id OR c.user_id IS NOT NULL)`, actor, id))
 }
 
 func (r *Repository) ReviewDetail(ctx context.Context, actor, id string) (domain.ReviewDetail, error) {
 	var d domain.ReviewDetail
-	err := r.db.QueryRow(ctx, applicationRows+", q.grade::text, a.description "+applicationsJoin+`
+	err := r.db.QueryRow(ctx, applicationRows+", q.grade::text, a.description, "+summary+", coalesce(e.verification_note,''),coalesce(e.verified_grade::text,'') "+applicationsJoin+`
 		WHERE a.id = $2 AND c.user_id IS NOT NULL`, actor, id).Scan(&d.ID, &d.StudentID, &d.SubjectID,
-		&d.SubjectName, &d.Status, &d.SubmittedAt, &d.ReviewedAt, &d.RejectionReason, &d.Grade, &d.Description)
+		&d.SubjectName, &d.Status, &d.SubmittedAt, &d.ReviewedAt, &d.RejectionReason, &d.Grade, &d.Description, &d.Transcript, &d.VerificationNote, &d.VerifiedGrade)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = domain.ErrNotFound
 	}

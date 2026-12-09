@@ -54,7 +54,7 @@ function mockTutor(routes: Record<string, (call: MockCall) => Response> = {}) {
 const region = (name: string) => screen.getByRole('region', { name });
 const scheduleQueries = (calls: MockCall[]) =>
   calls.filter((c) => c.url.startsWith(`${SCHEDULE}?`)).map((c) => new URL(c.url, 'http://x').searchParams);
-const scheduleEntry = async (subject: string) => (await within(await screen.findByRole('region', { name: 'Schedule' })).findByText(subject)).closest('li')!;
+const scheduleEntry = async (subject: string) => (await within(await screen.findByRole('region', { name: 'Schedule' })).findByText(subject,{selector:'li span'})).closest('li')!;
 
 afterEach(() => vi.unstubAllGlobals());
 

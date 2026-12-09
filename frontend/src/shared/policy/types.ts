@@ -6,7 +6,7 @@
 export interface Policy {
   booking: BookingPolicy;
   attendance: { no_show_report_hours: number; flag_violations: number };
-  tutoring: { min_grade: number; max_grade: number };
+  tutoring: { transcript_max_bytes: number; min_grade: number; max_grade: number };
   feedback: RatingScale;
   reminders: { lead_hours: number };
   sponsor_reports: { minimum_group: number; delay_days: number };

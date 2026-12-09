@@ -14,7 +14,7 @@ export const testPolicy: Policy = {
     session_minutes: [60, 90, 120],
   },
   attendance: { no_show_report_hours: 168, flag_violations: 2 },
-  tutoring: { min_grade: 15, max_grade: 20 },
+  tutoring: { transcript_max_bytes: 5242880, min_grade: 15, max_grade: 20 },
   feedback: { min_rating: 1, max_rating: 5 },
   reminders: { lead_hours: 24 },
   sponsor_reports: { minimum_group: 5, delay_days: 7 },

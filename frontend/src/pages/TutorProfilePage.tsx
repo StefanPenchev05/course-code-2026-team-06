@@ -16,12 +16,17 @@ type Load = { id: string; status: 'ok'; profile: TutorProfile } | { id: string; 
 /** A tutor's public profile (#29): what they teach, aggregate rating and free times. No grades. */
 export function TutorProfilePage() {
   const { id = '' } = useParams();
+  return <TutorProfileDetails key={id} id={id} />;
+}
+
+function TutorProfileDetails({ id }: { id: string }) {
   const [params] = useSearchParams();
   const searchedSubject = params.get('subject_id');
   const [load, setLoad] = useState<Load | null>(null);
   // Booking (#32): step 1 picks a free time, step 2 fills in the form, step 3 sends it.
   const [chosen, setChosen] = useState<FreeSlot | null>(null);
   // The chosen time disappeared from the tutor's free times (live update, #92).
+  const [choosingTime, setChoosingTime] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const chosenRef = useRef<FreeSlot | null>(null);
   useEffect(() => {
@@ -127,10 +132,11 @@ export function TutorProfilePage() {
 
           <FreeTimes
             tutorId={profile.id}
-            selected={chosen}
+            selected={choosingTime ? null : chosen}
             reloadKey={freeTimesVersion}
             onSelect={(slot) => {
               setBooked(null);
+              setChoosingTime(false);
               setUnavailable(false);
               setChosen(slot);
             }}
@@ -151,22 +157,32 @@ export function TutorProfilePage() {
           />
 
           {chosen && (
-            <BookingForm
-              // One form while booking this tutor: switching times keeps what was typed.
-              key="booking"
-              tutorName={profile.name}
-              offerings={profile.offerings}
-              window={chosen}
-              unavailable={unavailable}
-              subjectId={searchedSubject}
-              onCancel={() => setChosen(null)}
-              onBooked={(session) => {
-                setChosen(null);
-                setBooked(session);
-                // The booked time is no longer free.
-                setFreeTimesVersion((n) => n + 1);
-              }}
-            />
+            <div hidden={choosingTime}>
+              <BookingForm
+                // One form while booking this tutor: switching times keeps what was typed.
+                key="booking"
+                tutorName={profile.name}
+                offerings={profile.offerings}
+                window={chosen}
+                unavailable={unavailable}
+                active={!choosingTime}
+                subjectId={searchedSubject}
+                onCancel={() => {
+                  setChoosingTime(true);
+                  document
+                    .querySelector<HTMLElement>(
+                      '.slot__button[aria-pressed=true], .booking-date-strip button[aria-pressed=true]',
+                    )
+                    ?.focus();
+                }}
+                onBooked={(session) => {
+                  setChosen(null);
+                  setBooked(session);
+                  // The booked time is no longer free.
+                  setFreeTimesVersion((n) => n + 1);
+                }}
+              />
+            </div>
           )}
         </div>
       </div>

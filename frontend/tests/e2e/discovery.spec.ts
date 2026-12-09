@@ -1,3 +1,4 @@
+import { transcript } from './transcripts';
 import { expect, test } from '@playwright/test';
 import { approvedTutorWithFreeTime, loggedIn, verifiedStudent } from './backend';
 import { testCatalog } from './env';
@@ -29,7 +30,7 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   const applicant = await verifiedStudent('applicant');
   const applicantApi = await loggedIn(applicant.email, applicant.password);
   const applied = await applicantApi.post('/api/v1/tutor-applications', {
-    data: { subject_id: subjectId, grade: 18, description: 'Not approved yet.' },
+    multipart: {transcript:transcript(18), subject_id: subjectId, grade: 18, description: 'Not approved yet.' },
   });
   expect(applied.status()).toBe(201);
   await applicantApi.dispose();

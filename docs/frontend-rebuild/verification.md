@@ -1,5 +1,16 @@
 # Frontend rebuild verification
 
+## Interface and calendar refinement, 9 December 2026
+
+The current client uses locally hosted Inter throughout. The primary button combines white on `#3D7F62` in light mode and `#17251C` on `#8FC5A8` in dark mode. The calculated contrast ratios are 4.76:1 and 8.13:1 respectively. Form hints follow their controls. All native action buttons use the shared Button component, with dedicated treatments for time slots and calendar entries.
+
+Student discovery retains its faculty and university-wide paths. A new booking starts with Introduction and uses the public policy's permitted duration. The real-backend keyboard journey checks the stored purpose, duration and REQUESTED status. Owner, participant and faculty schedules use the same local-time grid with separate lanes for overlaps. Selecting an event focuses its authorized detail. Clock-change days show chronological entries with zone-labelled time ranges. Public availability contains only the tutor's free intervals.
+
+The frontend baseline had 333 passing tests. The refined suite passed all 336 tests across 48 files. ESLint, TypeScript, the production build and all 34 service-backed Chromium tests passed. The browser suite took 3.4 minutes on the disposable database. Its general accessibility scan had no account-detail fixture. The discipline lifecycle test created a flagged account and scanned the account form. The additions cover overlap geometry, event-to-detail focus, overnight and clock-change intervals, and phone navigation. The booking regressions also check the hint's DOM order and accessible description, selection after returning to the calendar, live availability and the submitted request.
+
+Run the seeded browser review with `node frontend/tests/rebuild-review.mjs polish-verification --layout`. It checks local font use and document width at 360, 390, 768, 1024, 1440 and 1920 CSS pixels in light and dark modes. Private screenshots are under `screens/polish-verification` in the rebuild runtime directory. The Chromium and WebKit seeded reviews passed. On Windows, Firefox completed student interactions, then crashed during axe's populated mobile tutor-results scan. Physical-device and manual screen-reader testing were outside this run.
+
+
 ## Editorial interface review, 8 December 2026
 
 The student workspace uses a horizontal menu and a chronological agenda. Discovery shows approved tutors in aligned rows. At phone widths, the selected academic context stays visible while its controls open in a native dialog. Teaching keeps learning links available alongside requests, availability and activity. Faculty review and administration have a persistent grouped menu on desktop. Instrument Serif and Inter are served from `frontend/public/fonts`, alongside their OFL licenses.
@@ -106,5 +117,5 @@ The isolated database contained 3 faculties, 9 programs, 40 subjects, 150 studen
 - Frontend install, lint, type checking, Vitest and production bundle use `npm --prefix frontend ci` and `npm --prefix frontend run <lint|typecheck|test|build>`. A clean Linux container verified the lockfile installation independently from the live Windows dependency directory.
 - `backend/tests/integration/test_docker.ps1` runs the service-backed integration and migration checks. Go race testing ran inside Linux because the native Windows toolchain lacks the configured CGO compiler.
 - `backend/tests/integration/test_browser.sh` exercises the real Go API and worker with a disposable `tutti_e2e` database and Redis. See the [browser suite guide](../../frontend/tests/e2e/README.md).
-- See the [local guide](run.md) for role screenshots, SSO scenarios, worker health and the repeatable Redis drill. The private runtime directory holds visual captures, timing logs and the synthetic transcript fixtures.
+- See the [local guide](run.md) for role screenshots, SSO scenarios, worker health and the repeatable Redis drill. The private runtime directory holds visual captures, timing logs and historical fixture captures. Current C3 PDFs and expected results are in the [transcript demonstration guide](../guides/transcript-verification.md).
 - Production dependency audit returned zero findings. Full dependency audit reported five development-tree findings, three critical, one moderate and one low, involving Vitest, its mocker, tinypool, minimatch and cross-spawn. Toolchain remediation requires independent upgrade verification.

@@ -18,12 +18,12 @@ export function TextField({ label, error, hint, className, ...rest }: TextFieldP
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
+      <input {...rest} id={id} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       {hint && (
         <p className="field__hint" id={hintId}>
           {hint}
         </p>
       )}
-      <input {...rest} id={id} className="field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       {error && (
         <p className="field__error" id={errorId}>
           {error}

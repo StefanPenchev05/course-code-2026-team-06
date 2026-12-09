@@ -33,7 +33,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
   const byMe = session.cancelled_by_user_id && session.cancelled_by_user_id === (session.viewer_role === 'TUTOR' ? session.tutor_id : session.student_id);
 
   return (
-    <li className="card session agenda-entry">
+    <li id={'session-'+session.id} tabIndex={-1} className="card session agenda-entry">
       <time className="agenda-date" dateTime={session.starts_at} aria-hidden="true">
         <strong>{new Date(session.starts_at).toLocaleDateString(undefined,{day:'2-digit',timeZone})}</strong>
         <span>{new Date(session.starts_at).toLocaleDateString(undefined,{month:'short',timeZone})}</span>
@@ -65,7 +65,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         </p>
       )}
       {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
-      {calendar && <p><a download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Add to calendar</a></p>}
+      {calendar && <p><a className="button button--secondary" download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Add to calendar</a></p>}
       {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
       {session.status === 'CANCELLED' && (
         <p>
@@ -185,7 +185,7 @@ function CancelForm({
         hint="The other person sees this reason."
       />
       <div className="button-row">
-        <Button type="submit" variant="secondary" className="destructive" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting}>
           Cancel the session
         </Button>
         <Button variant="link" onClick={onCancel} disabled={submitting}>

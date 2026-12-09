@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/tutoring/infrastructure/pdf"
 	"log/slog"
 	"net/http"
 	"os"
@@ -116,6 +117,7 @@ func newBookingFixture(t *testing.T, timeout ...time.Duration) *bookingFixture {
 		Catalog:     func(tx pgx.Tx) catalog.AcademicCatalog { return catalog.New(catalogpg.InTransaction(tx)) },
 		LockStudent: identitypg.LockStudent, LockCoordinatorFaculty: identitypg.LockCoordinatorFaculty,
 	}), catalog.New(catalogpg.New(db)), feedbackService)
+	tutoringService.EnableSyntheticTranscripts(pdf.New(), catalogpg.New(db))
 	tutoringhttp.New(tutoringService, slog.Default()).RegisterRoutes(mux, auth)
 	attendance := coordpg.NewAttendance(db, coordpg.AttendanceDependencies{
 		LockStudent:            identitypg.LockStudent,

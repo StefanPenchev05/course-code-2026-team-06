@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	cd "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/catalog/domain"
 	"testing"
 
 	catalog "github.com/StefanPenchev05/course-code-2026-team-06/backend/internal/catalog/application"
@@ -77,6 +78,18 @@ func (r repoFake) InTransaction(_ context.Context, work func(Transaction) error)
 	return work(r.tx)
 }
 
+func (r repoFake) SubjectForProgram(_ context.Context, _, id string) (cd.SubjectIdentity, error) {
+	if !r.tx.academic.subjects[id] {
+		return cd.SubjectIdentity{}, domain.ErrIneligibleSubject
+	}
+	return cd.SubjectIdentity{Subject: cd.Subject{ID: id}}, nil
+}
+
+type readerStub struct{}
+
+func (readerStub) Extract(context.Context, []byte, cd.SubjectIdentity) (domain.Reading, error) {
+	return domain.Reading{}, nil
+}
 func verified() identity.Principal {
 	return identity.Principal{ID: studentID, Student: true, ProgramID: programID, Verification: identity.Approved}
 }
@@ -85,7 +98,8 @@ func TestApplyValidationAndRouting(t *testing.T) {
 	ctx := context.Background()
 	f := &txFake{principal: verified(), academic: academic{map[string]bool{subjectID: true}}}
 	s := New(repoFake{tx: f}, nil, nil)
-	input := Submission{SubjectID: subjectID, Grade: 1750, Description: " algorithms "}
+	s.EnableSyntheticTranscripts(readerStub{}, repoFake{tx: f})
+	input := Submission{Document: []byte("%PDF-1.4\n1 0 obj\n"), SubjectID: subjectID, Grade: 1750, Description: " algorithms "}
 	unverified := verified()
 	unverified.Verification = identity.Pending
 	suspended := verified()
@@ -115,6 +129,54 @@ func TestApplyValidationAndRouting(t *testing.T) {
 	}
 }
 
+type afterParsing func()
+
+func (change afterParsing) Extract(context.Context, []byte, cd.SubjectIdentity) (domain.Reading, error) {
+	change()
+	return domain.Reading{}, nil
+}
+
+func TestAccountChangesDuringParsing(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		change   func(*txFake)
+		expected error
+	}{
+		{"suspension", func(f *txFake) { f.principal.Suspended = true }, domain.ErrForbidden},
+		{"program transfer", func(f *txFake) { f.principal.ProgramID = appID }, domain.ErrConflict},
+		{"membership removed", func(f *txFake) { delete(f.academic.subjects, subjectID) }, domain.ErrIneligibleSubject},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &txFake{principal: verified(), academic: academic{map[string]bool{subjectID: true}}}
+			s := New(repoFake{tx: f}, nil, nil)
+			s.EnableSyntheticTranscripts(afterParsing(func() { c.change(f) }), repoFake{tx: f})
+			_, err := s.Apply(context.Background(), verified(), Submission{Document: []byte("%PDF-1.4\n1 0 obj\n"), SubjectID: subjectID, Grade: 1750, Description: "Practice"})
+			if !errors.Is(err, c.expected) || f.created.SubjectID != "" {
+				t.Fatal("stale authorization persisted", err)
+			}
+		})
+	}
+}
+
+func TestEvidenceApproval(t *testing.T) {
+	actor := identity.Principal{ID: facultyID, CoordinatorFaculty: facultyID}
+	for _, result := range []domain.TranscriptResult{domain.Mismatch, domain.Unreadable, domain.SubjectNotFound} {
+		f := &txFake{principal: verified(), academic: academic{map[string]bool{subjectID: true}}, review: ReviewRecord{Status: domain.Pending, Grade: 1800, SubjectID: subjectID, Result: result}}
+		s := New(repoFake{tx: f}, nil, nil)
+		s.EnableSyntheticTranscripts(readerStub{}, repoFake{tx: f})
+		for _, c := range []struct{ note, grade string }{{"  ", "18"}, {"Manually checked", "12"}, {"Checked", "17.555"}} {
+			if err := s.ReviewGrade(context.Background(), actor, appID, domain.Approved, c.note, c.grade); !errors.Is(err, domain.ErrInvalid) {
+				t.Fatal(result, err)
+			}
+		}
+		if f.decision != "" {
+			t.Fatal("changed status on invalid decision")
+		}
+		if err := s.ReviewGrade(context.Background(), actor, appID, domain.Approved, "Verified the subject and score", "17.50"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
 func TestReviewAndRevalidation(t *testing.T) {
 	ctx := context.Background()
 	f := &txFake{principal: verified(), academic: academic{map[string]bool{subjectID: true}},

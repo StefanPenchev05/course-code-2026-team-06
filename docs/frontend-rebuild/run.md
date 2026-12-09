@@ -8,6 +8,12 @@ Sign in as `tutti-demo-student` and open **Find a tutor**. Select **Arts and Soc
 
 Choose **Search by subject** and enter `TUTTI-DEMO` to see eligible tutors across faculties for the same subject. A coordinator's tutor directory uses the coordinator's assigned faculty. A tutor application lists the applicant's own program subjects.
 
+## Try scheduling
+
+On a tutor profile, the date strip opens on a day with a bookable start when one exists. Select a free window to start an Introduction request. The length and possible starts come from the booking policy. **Choose another time** returns to the calendar and keeps the draft for that tutor.
+
+Under **Availability**, use **Day** or **Week** to see published windows on the time axis. Turn on **Show session reservations** to see your pending and confirmed sessions. Select an entry to focus its details. A protected window identifies the booking and keeps its removal control unavailable. **My sessions** and **Teaching** offer a session calendar above their agendas. Coordinators can inspect the same time-grid layout in the tutor directory.
+
 ## Choose a demonstration account
 
 | Username | Workflow |
@@ -46,6 +52,8 @@ $env:Path = "$env:LOCALAPPDATA\TuttiDemo\tools\node-v24.23.0-win-x64;$env:LOCALA
 python infra/rebuild.py setup
 python infra/rebuild.py large
 ```
+
+For the synthetic transcript upload and coordinator verification workflow, follow the [C3 demo guide](../guides/transcript-verification.md). It covers the parser dependency, additional identities, PDFs and the Keycloak browser check.
 
 Run `npm --prefix frontend ci` once before starting Vite on a fresh machine. Start `python infra/rebuild.py api` and `python infra/rebuild.py web` in separate terminals. Linux uses the same arguments with `python3`. Setup starts the worker. Large seeds synthetic academic records and binds the extra identities. To create or verify the booking, suspension and report scenarios on a fresh large demo, install Playwright Chromium with `npx --prefix frontend playwright install chromium` and run `node frontend/tests/rebuild-scenarios.mjs` after both servers are ready. The current running environment already contains these scenarios.
 

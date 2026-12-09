@@ -6,7 +6,7 @@ import type { Policy } from '../../shared/policy';
  * The grade range comes from the server's policy (FR11, D19).
  */
 
-export type GradeRange = Policy['tutoring'];
+export type GradeRange = Pick<Policy['tutoring'], 'min_grade' | 'max_grade'>;
 
 export const DESCRIPTION_MAX_BYTES = 4000;
 export const REJECTION_REASON_MAX_BYTES = 2000;

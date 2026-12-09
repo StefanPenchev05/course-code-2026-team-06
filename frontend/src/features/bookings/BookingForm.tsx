@@ -35,6 +35,7 @@ interface BookingFormProps {
    * open with what was typed, but can't be sent until another free time is chosen.
    */
   unavailable?: boolean;
+  active?: boolean;
   timeZone?: string;
   /** Injected for tests. */
   now?: Date;
@@ -56,6 +57,7 @@ function BookingFields({
   onCancel,
   onBooked,
   unavailable = false,
+  active = true,
   timeZone = browserTimeZone(),
   now,
   booking,
@@ -63,9 +65,9 @@ function BookingFields({
   const [offeringId, setOfferingId] = useState(
     () => offerings.find((offering) => offering.subject_id === subjectId)?.id ?? offerings[0]?.id ?? '',
   );
-  const [purpose, setPurpose] = useState<Purpose>('EXAM_PREPARATION');
+  const [purpose, setPurpose] = useState<Purpose>('INTRODUCTION');
   const durations = purposeMinutes(purpose, booking);
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(() => booking.introduction_minutes[0]);
   const duration = durations.includes(minutes) ? minutes : durations[0];
   const [startedAt] = useState(() => now ?? new Date());
   const starts = startOptions(window, duration, booking, startedAt);
@@ -81,14 +83,16 @@ function BookingFields({
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Opening the form moves focus to it, so keyboard and screen-reader users land in the next step.
-  useEffect(() => headingRef.current?.focus(), [window.id, window.starts_at]);
+  useEffect(() => {
+    if (active) headingRef.current?.focus();
+  }, [active, window.id, window.starts_at]);
 
   const time = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
   const day = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || unavailable) return;
     const text = description.trim();
     const problem = !text
       ? 'Tell the tutor briefly what you need help with.'
@@ -126,8 +130,8 @@ function BookingFields({
         Book {tutorName} on {day.format(new Date(window.starts_at))}
       </h2>
       <p className="muted">
-        Free {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))} ({timeZone}). The tutor confirms or
-        declines your request.
+        Free {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))} ({timeZone}). The tutor
+        confirms or declines your request.
       </p>
       <form ref={formRef} noValidate onSubmit={(event) => void handleSubmit(event)} className="form">
         {formError && (
@@ -141,7 +145,12 @@ function BookingFields({
           </Alert>
         )}
         {offerings.length > 1 && (
-          <SelectField label="Subject" name="offering" value={offeringId} onChange={(e) => setOfferingId(e.target.value)}>
+          <SelectField
+            label="Subject"
+            name="offering"
+            value={offeringId}
+            onChange={(e) => setOfferingId(e.target.value)}
+          >
             {offerings.map((offering) => (
               <option key={offering.id} value={offering.id}>
                 {offering.subject_name}
@@ -155,7 +164,12 @@ function BookingFields({
           </p>
         )}
         <div className="filters__row">
-          <SelectField label="Purpose" name="purpose" value={purpose} onChange={(e) => setPurpose(e.target.value as Purpose)}>
+          <SelectField
+            label="Purpose"
+            name="purpose"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value as Purpose)}
+          >
             {PURPOSES.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -167,7 +181,11 @@ function BookingFields({
             name="duration"
             value={String(duration)}
             onChange={(e) => setMinutes(Number(e.target.value))}
-            hint={durations.length === 1 && purpose === 'INTRODUCTION' ? `An introduction is always ${durations[0]} minutes.` : undefined}
+            hint={
+              durations.length === 1 && purpose === 'INTRODUCTION'
+                ? `An introduction is always ${durations[0]} minutes.`
+                : undefined
+            }
           >
             {durations.map((value) => (
               <option key={value} value={value}>
@@ -197,8 +215,8 @@ function BookingFields({
         </div>
         {starts.length === 0 && (
           <Alert kind="info">
-            A {duration}-minute session doesn’t fit in this free time (sessions need at least {hoursText(booking.min_notice_hours)}’
-            notice). Choose a shorter length or another time.
+            A {duration}-minute session doesn’t fit in this free time (sessions need at least{' '}
+            {hoursText(booking.min_notice_hours)}’ notice). Choose a shorter length or another time.
           </Alert>
         )}
         <TextArea

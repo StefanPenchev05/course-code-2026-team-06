@@ -47,7 +47,7 @@ export function ConfirmAction({ label, question, confirmLabel, onConfirm, ariaLa
   return (
     <span className="confirm" role="group" aria-label={question}>
       <span>{question}</span>{' '}
-      <Button ref={confirmRef} variant="secondary" onClick={() => void confirm()} loading={busy}>
+      <Button ref={confirmRef} variant="danger" onClick={() => void confirm()} loading={busy}>
         {confirmLabel}
       </Button>{' '}
       <Button variant="link" onClick={() => setAsking(false)} disabled={busy}>

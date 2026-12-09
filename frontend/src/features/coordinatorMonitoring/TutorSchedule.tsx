@@ -1,3 +1,4 @@
+import { ScheduleBoard } from '../availability/ScheduleBoard';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
@@ -130,19 +131,24 @@ export function TutorSchedule({ tutorId, now }: TutorScheduleProps) {
       )}
       {current?.status === 'ready' && current.entries.length === 0 && <p>No free times or sessions this week.</p>}
       {current?.status === 'ready' && current.entries.length > 0 && (
-        <div className="day-list">
+        <><ScheduleBoard key={week} fixedStart={new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(from)} timeZone={timeZone} events={current.entries.map(entry => ({
+          ...entry, target: 'faculty-' + entry.kind + entry.id + entry.starts_at,
+          label: entry.kind === 'AVAILABILITY' ? 'Published time' : STATUS_LABEL[entry.status!] ?? 'Session',
+          detail: entry.subject_name ?? MODE_LABEL[entry.mode],
+          category: entry.kind === 'AVAILABILITY' ? 'available' : entry.status === 'ACCEPTED' ? 'confirmed' : entry.status === 'REQUESTED' ? 'requested' : 'inactive',
+        }))} /><div className="day-list">
           {groupByDay(current.entries, timeZone).map((group) => (
             <div key={group.key}>
               <h3 className="day__title">{group.label}</h3>
               <ul className="schedule-list">
                 {group.items.map((entry) =>
                   entry.kind === 'AVAILABILITY' ? (
-                    <li key={`free-${entry.id}-${entry.starts_at}`} className="schedule-entry schedule-entry--free">
+                    <li id={'faculty-'+entry.kind+entry.id+entry.starts_at} tabIndex={-1} key={`free-${entry.id}-${entry.starts_at}`} className="schedule-entry schedule-entry--free">
                       <span className="slot__time">{timeRange(entry, timeZone)}</span> Free time · {MODE_LABEL[entry.mode] ?? entry.mode}
                       {entry.rule_id ? ' · weekly' : ''}
                     </li>
                   ) : (
-                    <li key={`session-${entry.id}`} className="schedule-entry">
+                    <li id={'faculty-'+entry.kind+entry.id+entry.starts_at} tabIndex={-1} key={`session-${entry.id}`} className="schedule-entry">
                       <div className="session__head">
                         <span>
                           <span className="slot__time">{timeRange(entry, timeZone)}</span> {entry.subject_name}
@@ -178,7 +184,7 @@ export function TutorSchedule({ tutorId, now }: TutorScheduleProps) {
               </ul>
             </div>
           ))}
-        </div>
+        </div></>
       )}
       {current?.status === 'ready' && current.hasMore && <p className="muted">Only the first {current.entries.length} entries of this week are shown.</p>}
     </section>
@@ -246,7 +252,7 @@ function PolicyCancelForm({ entry, onClose, onCancelled, onConflict }: PolicyCan
         hint="Both participants can read this reason."
       />
       <div className="button-row">
-        <Button type="submit" variant="secondary" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting}>
           Cancel the session
         </Button>
         <Button variant="link" onClick={onClose} disabled={submitting}>

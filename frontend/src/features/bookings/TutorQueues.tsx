@@ -1,3 +1,4 @@
+import { SessionCalendar } from './SessionCalendar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useLiveRefresh } from '../../shared/realtime';
@@ -105,6 +106,7 @@ export function TutorQueues() {
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}
       </p>
+      <SessionCalendar sessions={[...current.requested,...current.accepted]} />
       <div className="queue-columns"><section aria-labelledby="requests-heading">
         <h2 id="requests-heading">Requests waiting for you ({current.requested.length})</h2>
         {current.requested.length === 0 ? (

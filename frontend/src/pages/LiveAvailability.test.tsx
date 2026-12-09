@@ -68,6 +68,7 @@ describe('tutor profile, live', () => {
     const { calls } = mockProfile(() => slots);
     renderAt(`/tutors/${TUTOR}`);
     const ws = await connected();
+    await userEvent.selectOptions(await screen.findByLabelText('Calendar view'), 'agenda');
     expect(await screen.findAllByRole('button', { name: /^Book / })).toHaveLength(2);
     await waitFor(() =>
       expect(calls.filter((c) => c.url === '/api/v1/realtime/availability-watches').map((c) => c.body)).toContainEqual({ tutor_id: TUTOR }),
@@ -135,6 +136,7 @@ describe('tutor profile, live', () => {
     const ws = await connected();
 
     await user.click(await screen.findByRole('button', { name: /^Book / }));
+    await user.selectOptions(screen.getByLabelText('Purpose'), 'HOMEWORK');
     expect(within(screen.getByLabelText('Start')).getAllByRole('option')).toHaveLength(5); // 60 min in 3 h, every 30 min
 
     slots = [slot('a', start, 1)]; // the last two hours were booked
@@ -198,6 +200,7 @@ describe('tutor availability page, live', () => {
     let windows = [slot('a', start, 1), slot('b', start + 24 * HOUR, 1)];
     mockApi({
       'GET /api/v1/auth/me': () => json(200, tutorUser),
+      'GET /api/v1/tutors/me/session-requests': () => page([]),
       [`GET ${BASE}`]: () => page(windows),
       [`GET ${BASE}/rules`]: () => page([]),
       'GET /api/v1/semesters': () => json(200, { data: [] }),

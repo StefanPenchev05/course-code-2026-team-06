@@ -5,6 +5,8 @@ import (
 	"net/http"
 )
 
+const TranscriptMaxBytes = 5 << 20
+
 // View is the published form of the policy: hours, minutes and plain counts.
 type View struct {
 	Booking struct {
@@ -23,8 +25,9 @@ type View struct {
 		FlagViolations    int `json:"flag_violations"`
 	} `json:"attendance"`
 	Tutoring struct {
-		MinGrade int `json:"min_grade"`
-		MaxGrade int `json:"max_grade"`
+		TranscriptMaxBytes int `json:"transcript_max_bytes"`
+		MinGrade           int `json:"min_grade"`
+		MaxGrade           int `json:"max_grade"`
 	} `json:"tutoring"`
 	Feedback struct {
 		MinRating int `json:"min_rating"`
@@ -54,6 +57,7 @@ func (p Policy) View() View {
 	v.Booking.SessionMinutes = p.Booking.AllowedMinutes(false)
 	v.Attendance.NoShowReportHours = h(p.Attendance.NoShowReportWindow)
 	v.Attendance.FlagViolations = p.Attendance.FlagViolations
+	v.Tutoring.TranscriptMaxBytes = TranscriptMaxBytes
 	v.Tutoring.MinGrade, v.Tutoring.MaxGrade = p.Tutoring.MinGrade, p.Tutoring.MaxGrade
 	v.Feedback.MinRating, v.Feedback.MaxRating = p.Feedback.MinRating, p.Feedback.MaxRating
 	v.Reminders.LeadHours = h(p.Reminders.Lead)
