@@ -10,7 +10,7 @@ import { availabilityError } from '../availability/errors';
 import type { Window } from '../availability/types';
 import { sessionsApi } from '../bookings/api';
 import { BookingForm, type BookingDraft } from '../bookings/BookingForm';
-import { ParticipantCancellation, SessionCard } from '../bookings/SessionCard';
+import { SessionCard } from '../bookings/SessionCard';
 import { statusLabel } from '../bookings/rules';
 import { TutorSessionCard } from '../bookings/TutorSessionCard';
 import type { Session } from '../bookings/types';
@@ -265,12 +265,9 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
               <p className="muted">{fullDay.format(selected.start)} · {selected.detail}</p>
               <ul className="card-list">
                 {selected.session.viewer_role === 'TUTOR' && ['REQUESTED', 'ACCEPTED'].includes(selected.session.status)
-                  ? <TutorSessionCard session={selected.session} onChanged={() => saved('Session updated.')} onStale={refresh} />
+                  ? <TutorSessionCard allowCancellation session={selected.session} onChanged={(updated) => saved(updated.status === 'CANCELLED' ? 'Session cancelled.' : 'Session updated.')} onStale={refresh} />
                   : <SessionCard session={selected.session} onChanged={() => saved('Session updated.')} onStale={refresh} />}
               </ul>
-              {selected.session.viewer_role === 'TUTOR' && (
-                <ParticipantCancellation session={selected.session} onChanged={() => saved('Session cancelled.')} onStale={refresh} />
-              )}
             </div>
           )}
           {selected?.kind === 'own' && (

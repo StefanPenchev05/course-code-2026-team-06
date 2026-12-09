@@ -5,6 +5,7 @@ import { useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, Spinner } from '../../shared/ui';
 import { sessionsApi } from './api';
 import { describeChanges } from './liveChanges';
+import { statusLabel } from './rules';
 import { SessionCard } from './SessionCard';
 import type { Session } from './types';
 
@@ -40,12 +41,17 @@ export function SessionList({ tab }: { tab: SessionTab }) {
   const [load, setLoad] = useState<Load | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [notice, setNotice] = useState<{ message: string } | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const key = `${tab}#${attempt}`;
   // What is on screen, for comparing after a background refresh.
   const shown = useRef<Load | null>(null);
   useEffect(() => {
     shown.current = load;
   }, [load]);
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,7 +106,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
       previous?.status === 'ok'
         ? {
             ...previous,
-            // A cancelled session leaves the "Active" list; in "All" it stays with its new status.
+            // Declined and cancelled sessions stay in "All" and leave the active list.
             sessions:
               tab === 'active' && !['REQUESTED', 'ACCEPTED'].includes(updated.status)
                 ? previous.sessions.filter((s) => s.id !== updated.id)
@@ -108,6 +114,7 @@ export function SessionList({ tab }: { tab: SessionTab }) {
           }
         : previous,
     );
+    setNotice({ message: `${updated.subject_name} · ${statusLabel(updated)}` });
   }
 
   async function showMore() {
@@ -125,6 +132,11 @@ export function SessionList({ tab }: { tab: SessionTab }) {
 
   return (
     <>
+      {notice && (
+        <div ref={noticeRef} tabIndex={-1}>
+          <Alert kind="success">{notice.message}</Alert>
+        </div>
+      )}
       {/* Live changes made by the other person or the system, announced politely. */}
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}

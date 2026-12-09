@@ -1,17 +1,12 @@
-import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { ApiError } from '../../shared/api/client';
-import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
-import { hoursText, PolicyGate, usePolicy, type BookingPolicy } from '../../shared/policy';
-import { Alert, Button, DateMarker, TextArea } from '../../shared/ui';
+import { hoursText, usePolicy } from '../../shared/policy';
+import { DateMarker } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
 import { ParticipantNoShow } from '../noShowReports';
-import { sessionsApi } from './api';
-import { bookingError, byteLength, cancellationClosed, isLateCancellation, isWebLink, PURPOSE_LABEL, REASON_MAX_BYTES, statusLabel } from './rules';
-import type { Session, SessionStatus } from './types';
-
-const CANCELLABLE: SessionStatus[] = ['REQUESTED', 'ACCEPTED'];
+import { SessionActions } from './SessionActions';
+import { isWebLink, PURPOSE_LABEL, statusLabel } from './rules';
+import type { Session } from './types';
 
 interface SessionCardProps {
   session: Session;
@@ -25,6 +20,7 @@ interface SessionCardProps {
 export function SessionCard({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
   const { policy } = usePolicy();
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const label = `${session.subject_name} on ${when.format(new Date(session.starts_at))}`;
   const role = session.viewer_role === 'TUTOR' ? 'You are the tutor' : 'You are the student';
   const byMe = session.cancelled_by_user_id && session.cancelled_by_user_id === (session.viewer_role === 'TUTOR' ? session.tutor_id : session.student_id);
 
@@ -44,7 +40,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         <p className="preserve-lines">{session.description}</p>
 
         {session.status === 'REQUESTED' && (
-          <p className="session__deadline">The tutor has until {when.format(new Date(session.expires_at))} to answer; otherwise the request expires.</p>
+          <p className="session__deadline">{session.viewer_role === 'TUTOR' ? 'Answer by' : 'Your tutor can answer until'} <time dateTime={session.expires_at}>{when.format(new Date(session.expires_at))}</time>.</p>
         )}
         {session.status === 'ACCEPTED' && session.meeting_link && (
           <p>
@@ -76,122 +72,15 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
           <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
         )}
 
-        <ParticipantCancellation session={session} onChanged={onChanged} onStale={onStale} timeZone={timeZone} />
+        <SessionActions key={session.status} session={session} label={label} isTutor={session.viewer_role === 'TUTOR'} allowCancellation onChanged={onChanged} onStale={onStale}>
+          <Link className="button button--secondary" to={`/report?session=${session.id}`} aria-label={`Report a problem with ${label}`}>
+            Report a problem
+          </Link>
+        </SessionActions>
         {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
           <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
         )}
-        <p className="session__report">
-          <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
-            Report a problem
-          </Link>
-        </p>
       </div>
     </li>
-  );
-}
-
-export function ParticipantCancellation({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
-  const [cancelling, setCancelling] = useState(false);
-  if (!CANCELLABLE.includes(session.status) || cancellationClosed(session.starts_at)) return null;
-  if (!cancelling) {
-    const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-    return (
-      <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
-        Cancel session
-      </Button>
-    );
-  }
-  return (
-    <PolicyGate>
-      {(rules) => (
-        <CancelForm
-          session={session}
-          booking={rules.booking}
-          onStale={onStale}
-          onCancel={() => setCancelling(false)}
-          onCancelled={(updated) => {
-            setCancelling(false);
-            onChanged(updated);
-          }}
-        />
-      )}
-    </PolicyGate>
-  );
-}
-
-function CancelForm({
-  session,
-  booking,
-  onCancel,
-  onCancelled,
-  onStale,
-}: {
-  session: Session;
-  booking: BookingPolicy;
-  onCancel: () => void;
-  onCancelled: (session: Session) => void;
-  onStale?: () => void;
-}) {
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const { formRef, alertRef, signalFailure } = useFocusOnFailure();
-  const late = isLateCancellation(session.starts_at, booking);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = reason.trim();
-    const problem = !text ? 'Give a reason; the other person sees it.' : byteLength(text) > REASON_MAX_BYTES ? 'This reason is too long.' : undefined;
-    setReasonError(problem);
-    setFormError(null);
-    if (problem) {
-      signalFailure();
-      return;
-    }
-    setSubmitting(true);
-    try {
-      onCancelled(await sessionsApi.cancel(session.id, text));
-    } catch (error) {
-      setFormError(bookingError(error));
-      if (error instanceof ApiError && error.status === 409) onStale?.();
-      setSubmitting(false);
-      signalFailure();
-    }
-  }
-
-  return (
-    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="form cancel-form" aria-label="Cancel session">
-      {formError && (
-        <div ref={alertRef} tabIndex={-1}>
-          <Alert>{formError}</Alert>
-        </div>
-      )}
-      {late && (
-        <Alert kind="warning" title="This is a late cancellation">
-          The session starts in less than {hoursText(booking.late_cancellation_hours)}. Late cancellations are recorded, and repeated
-          ones are reported to your faculty coordinator.
-        </Alert>
-      )}
-      <TextArea
-        label="Reason for cancelling"
-        name="reason"
-        value={reason}
-        onChange={(event) => {
-          setReason(event.target.value);
-          setReasonError(undefined);
-        }}
-        error={reasonError}
-        hint="The other person sees this reason."
-      />
-      <div className="button-row">
-        <Button type="submit" variant="secondary" loading={submitting}>
-          Cancel the session
-        </Button>
-        <Button variant="link" onClick={onCancel} disabled={submitting}>
-          Keep it
-        </Button>
-      </div>
-    </form>
   );
 }

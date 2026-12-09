@@ -51,8 +51,10 @@ test('a tutor declines one request with a reason and accepts another with a meet
   await expect(page.getByText('Declined. The student was notified with your reason.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Requests waiting for you (1)' })).toBeVisible();
 
-  // Accept: an online session needs a valid meeting link (then a real accept).
-  const toAccept = requests.getByRole('listitem').filter({ hasText: 'Please accept me: recursion.' });
+  // The same tutor can answer directly from the pending card in My sessions.
+  await page.goto('/sessions');
+  const toAccept = page.getByRole('listitem').filter({ hasText: 'Please accept me: recursion.' });
+  await expect(toAccept.getByText('Waiting for your answer')).toBeVisible();
   await toAccept.getByRole('button', { name: /^Accept / }).click();
   await toAccept.getByLabel('Meeting link').fill('meet me online');
   await toAccept.getByRole('button', { name: 'Accept the session' }).click();
@@ -60,6 +62,9 @@ test('a tutor declines one request with a reason and accepts another with a meet
   await toAccept.getByLabel('Meeting link').fill('https://teams.example/meet/e2e');
   await toAccept.getByRole('button', { name: 'Accept the session' }).click();
 
+  await expect(toAccept.getByText('Confirmed', { exact: true })).toBeVisible();
+  await expect(toAccept.getByRole('button', { name: /^Accept |^Decline / })).toHaveCount(0);
+  await page.goto('/tutor');
   const confirmed = page.getByRole('region', { name: /^Confirmed sessions/ });
   await expect(page.getByRole('heading', { name: 'Confirmed sessions (1)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Requests waiting for you (0)' })).toBeVisible();

@@ -220,11 +220,10 @@ a:hover { text-decoration-thickness: 2px; }
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 .button:disabled { background: var(--color-surface-hover); color: var(--color-muted); border-color: var(--color-border); cursor: not-allowed; }
-.button--primary { background: var(--color-primary); color: var(--color-primary-text); }
+.button--primary { background: var(--color-primary); color: var(--color-primary-text); border-color: var(--color-primary); }
 .button--primary:not(:disabled):hover { background: var(--color-primary-hover); }
-.button--secondary:not(:disabled):hover { background: var(--color-info-bg); }
-.button--secondary { background: var(--color-surface); color: var(--color-link); border-color: var(--color-control); }
-.button--link { background: none; color: var(--color-link); padding: 0.25rem 0; min-height: 44px; text-decoration: underline; }
+.button:is(.button--secondary, .button--link):not(:disabled):hover { background: var(--color-info-bg); }
+.button--secondary, .button--link { background: var(--color-surface); color: var(--color-link); border-color: var(--color-control); }
 
 .alert { border-inline-start: 4px solid var(--color-primary); border-radius: var(--radius); padding: 0.75rem var(--space); margin-bottom: var(--space); }
 .alert--error { background: var(--color-error-bg); color: var(--color-error-text); border-color: var(--color-error-text); }
@@ -366,8 +365,6 @@ textarea.field__input { resize: vertical; min-height: 5rem; }
 .tutor-card__name { margin: 0; font-size: 1.1rem; }
 
 
-/* Problem reports (#52) */
-.session__report { margin: 0.5rem 0 0; font-size: 0.9rem; }
 /* Realtime connection notice */
 .realtime-notice { margin: 0; padding: 0.5rem var(--space); background: var(--color-warning-bg); text-align: center; font-size: 0.9rem; }
 
@@ -408,7 +405,8 @@ a.button { text-decoration: none; }
 .app-header .app-header__name { flex: 1; }
 .app-header__name small { display: block; font-size: .8rem; font-weight: 400; color: var(--color-border); }
 .app-header .app-header__account .initials { width: 2.5rem; height: 2.5rem; background: var(--color-info-bg); color: var(--color-link); }
-.app-header .app-header__account .button { color: var(--color-text-inverse); width: 2.75rem; justify-content: center; }
+.app-header .app-header__account .button { background: transparent; color: var(--color-text-inverse); border-color: var(--rail-muted); width: 2.75rem; padding: 0; }
+.app-header .app-header__account .button:not(:disabled):hover { background: var(--rail-hover); }
 .app-header .app-header__account .button span:not(.spinner__icon) { display: none; }
 .app-header .app-header__nav .rail-children { display: grid; margin: .125rem 0 .375rem 1.6rem; padding-left: .5rem; border-left: 1px solid var(--color-control-border); }
 .app-header .rail-children a { font-size: .9rem; min-height: 2.35rem; padding: .35rem .7rem; font-weight: 500; }

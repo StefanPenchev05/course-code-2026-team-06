@@ -158,6 +158,13 @@
   font-variant-numeric: tabular-nums;
 }
 .session .session__body { min-width: 0; }
+@media (max-width: 30rem) {
+  .session__body > .session-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .session__body > .session-actions .button { padding-inline: .5rem; }
+}
 .session__body .session__deadline {
   display: block;
   width: fit-content;

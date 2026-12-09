@@ -153,6 +153,53 @@ describe('booking from a tutor profile', () => {
 });
 
 describe('MySessionsPage', () => {
+  it.each([
+    ['ONSITE', 'Room or place', 'meeting_room', 'Library B12'],
+    ['ONLINE', 'Meeting link', 'meeting_link', 'https://meet.example/study'],
+  ])('lets the assigned tutor accept a pending %s request on its card', async (mode, field, key, value) => {
+    const incoming = session({ id: 'incoming', mode, viewer_role: 'TUTOR', subject_name: 'Mechanics' });
+    const { calls } = mockApi({
+      'GET /api/v1/auth/me': () => json(200, verifiedStudent),
+      'GET /api/v1/sessions/me': ({ url }) => url.includes('status=REQUESTED') ? page([incoming, session()]) : page([]),
+      'POST /api/v1/tutors/me/session-requests/incoming/accept': ({ body }) =>
+        json(200, { data: { ...incoming, ...body as object, status: 'ACCEPTED' } }),
+    });
+    renderAt('/sessions');
+    const user = userEvent.setup();
+    const tutorCard = within((await screen.findByRole('heading', { name: 'Mechanics' })).closest('li')!);
+    const learnerCard = within(screen.getByRole('heading', { name: 'Algorithms' }).closest('li')!);
+    expect(learnerCard.queryByRole('button', { name: /^(Accept|Decline) / })).not.toBeInTheDocument();
+
+    await user.click(tutorCard.getByRole('button', { name: /^Accept Mechanics/ }));
+    expect(tutorCard.getByLabelText(field)).toHaveFocus();
+    await user.click(tutorCard.getByRole('button', { name: 'Back' }));
+    expect(tutorCard.getByRole('button', { name: /^Accept Mechanics/ })).toHaveFocus();
+    await user.click(tutorCard.getByRole('button', { name: /^Accept Mechanics/ }));
+    await user.type(tutorCard.getByLabelText(field), value);
+    await user.click(tutorCard.getByRole('button', { name: 'Accept the session' }));
+
+    expect(await tutorCard.findByText('Confirmed')).toBeInTheDocument();
+    expect(tutorCard.queryByRole('button', { name: /^(Accept|Decline) / })).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ [key]: value }]);
+  });
+
+  it('removes a declined request from the active list and focuses its receipt', async () => {
+    const incoming = session({ viewer_role: 'TUTOR' });
+    const { calls } = mockApi({
+      'GET /api/v1/auth/me': () => json(200, verifiedStudent),
+      'GET /api/v1/sessions/me': ({ url }) => url.includes('status=REQUESTED') ? page([incoming]) : page([]),
+      'POST /api/v1/tutors/me/session-requests/ses-1/decline': () => json(200, { data: { ...incoming, status: 'DECLINED' } }),
+    });
+    renderAt('/sessions');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /^Decline Algorithms/ }));
+    await user.type(screen.getByLabelText('Reason for declining'), 'Exam that morning.');
+    await user.click(screen.getByRole('button', { name: 'Decline the session' }));
+    expect((await screen.findByText('Algorithms · Declined')).closest('[tabindex]')).toHaveFocus();
+    expect(screen.queryByRole('heading', { name: 'Algorithms' })).not.toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ reason: 'Exam that morning.' });
+  });
+
   it('shows status and the viewer’s role', async () => {
     mockApi({
       'GET /api/v1/auth/me': () => json(200, verifiedStudent),

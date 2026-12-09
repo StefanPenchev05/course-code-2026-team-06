@@ -138,9 +138,9 @@ Luxembourg" (#68, see `frontend/README.md` section 10).
 
 ## Journeys covered (issue #33)
 
-- Two students request sessions with one tutor. On the Teaching page the tutor declines one (a
-  reason is required) and accepts the other (an online session needs a valid meeting link); the
-  accepted one moves to "Confirmed sessions". Before the session ends, "Mark as completed" is not
+- Two students request sessions with one tutor. The tutor declines one on the Teaching page with
+  a reason, then accepts the other in My sessions with a valid online meeting link. Teaching also
+  shows it under "Confirmed sessions". Before the session ends, "Mark as completed" is not
   offered and the real server also refuses completion (409); answering the declined request again
   is refused (409). The students' real API views show ACCEPTED with the link and DECLINED with the
   reason, and the accepted student sees the link in My sessions.
