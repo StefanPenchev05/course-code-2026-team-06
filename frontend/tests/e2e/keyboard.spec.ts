@@ -69,7 +69,8 @@ test('a student logs in and books a session with the keyboard only, in three ste
   await tabTo(page, /^Book /);
   await page.keyboard.press('Enter');
   // Focus moves into the form, so keyboard users continue right there.
-  await expect(page.getByRole('heading', { name: /^Book / })).toBeFocused();
+  await expect(page.getByRole('complementary', { name: 'Session request' })
+    .getByRole('heading', { name: /^Book / })).toBeFocused();
 
   // Step 2: fill in the form (keeping the defaults: exam preparation, 60 minutes, first start time).
   await tabTo(page, /^What do you need help with\?$/);

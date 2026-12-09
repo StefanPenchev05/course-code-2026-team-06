@@ -111,14 +111,17 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
       start: new Date(session.starts_at), end: new Date(session.ends_at),
       category: sessionCategory(session), status: session.status === 'REQUESTED' ? 'Pending request' : statusLabel(session), detail: tutorLabel(session.tutor_id), mode: MODE_LABEL[session.mode],
     })),
-    ...(data?.own ?? []).filter((window) => window.id !== removedEvent).map((window): Item => ({
-      kind: 'own', key: `own:${window.id}`, window, title: window.is_recurring ? 'Weekly availability' : 'Availability',
-      start: new Date(window.starts_at), end: new Date(window.ends_at),
-      category: 'availability', status: reservations.has(window.id) ? 'Published · has a reservation' : 'Published',
-      detail: MODE_LABEL[window.allowed_mode], editable: !window.is_recurring && !reservations.has(window.id) && Date.parse(window.starts_at) > +calendar.now,
-    })),
+    ...(data?.own ?? []).filter((window) => window.id !== removedEvent).map((window): Item => {
+      const hasReservation = reservations.has(window.id);
+      return {
+        kind: 'own', key: `own:${window.id}`, window, title: window.is_recurring ? 'Weekly availability' : 'Availability',
+        start: new Date(window.starts_at), end: new Date(window.ends_at),
+        category: 'availability', hasReservation, status: hasReservation ? 'Published · has a reservation' : 'Published',
+        detail: MODE_LABEL[window.allowed_mode], editable: !window.is_recurring && !hasReservation && Date.parse(window.starts_at) > +calendar.now,
+      };
+    }),
     ...(data?.free ?? []).map((slot): Item => ({
-      kind: 'free', key: `free:${slot.id}:${slot.starts_at}`, slot, title: 'Bookable time',
+      kind: 'free', key: `free:${slot.id}:${slot.starts_at}`, slot, title: 'Available time',
       start: new Date(slot.starts_at), end: new Date(slot.ends_at), category: 'availability',
       status: 'Available', detail: MODE_LABEL[slot.allowed_mode], selectable: true,
     })),

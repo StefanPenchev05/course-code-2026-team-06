@@ -92,6 +92,10 @@ describe('TutorSearchPage', () => {
     const { calls } = mockApi({
       ...me,
       ...catalog,
+      [`GET /api/v1/tutors/${TUTOR_ID}/availability`]: () => json(200, {
+        data: [{ id: 'window', tutor_id: TUTOR_ID, starts_at: '2030-01-07T09:00:00Z', ends_at: '2030-01-07T10:30:00Z', allowed_mode: 'ONLINE' }],
+        pagination: { limit: 100, offset: 0, has_more: false },
+      }),
       'GET /api/v1/tutors': () => json(200, { data: [MATCH], pagination: { limit: 20, offset: 0, has_more: false } }),
     });
     const router = renderAt('/tutors');
@@ -101,6 +105,9 @@ describe('TutorSearchPage', () => {
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
     const card = (await screen.findByRole('link', { name: 'View availability for Tom Tutor' })).closest('li')!;
+    expect(await within(card).findByText('1 free window in two weeks')).toBeInTheDocument();
+    const profileLink = within(card).getByRole('link', { name: 'View profile for Tom Tutor' });
+    expect(within(card).getByRole('link', { name: 'View availability for Tom Tutor' })).toHaveAttribute('href', profileLink.getAttribute('href') + '#booking');
     expect(within(card).getByText('Algorithms · 4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();

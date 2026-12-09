@@ -32,7 +32,7 @@ export function TutorAvailabilityPage() {
         </div>
         <section className="teaching-planner__requests">
           <header><h2>Teaching requests</h2><p>Review and respond to session requests.</p></header>
-          <TutorQueues />
+          <TutorQueues foldNotes />
         </section>
       </div>
       <div className="teaching-window-history">

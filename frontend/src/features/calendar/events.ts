@@ -20,6 +20,7 @@ export interface CalendarEvent {
   mode?: string;
   editable?: boolean;
   selectable?: boolean;
+  hasReservation?: boolean;
 }
 
 export interface PositionedEvent<T extends CalendarEvent> {

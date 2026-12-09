@@ -431,12 +431,12 @@
   padding: .6rem 0; width: 100%; min-width: 0; color: var(--color-text);
   border: 0; outline: 0; font: inherit; font-size: .875rem; background: transparent;
 }
-.case-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
+.case-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9375rem; }
 .case-table th, .case-table td {
   padding: .8rem .7rem; border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere; text-align: left; vertical-align: middle;
 }
-.case-table th { background: var(--color-surface-hover); font-size: .8125rem; font-weight: 650; }
+.case-table th { background: var(--color-surface-hover); font-size: .875rem; font-weight: 650; }
 .case-table thead th:first-child { border-radius: .4rem 0 0 0; }
 .case-table thead th:last-child { border-radius: 0 .4rem 0 0; }
 .case-table tbody tr { position: relative; }
@@ -453,14 +453,14 @@
 .case-table a::after { position: absolute; inset: 0; content: ''; }
 .case-table a:focus-visible { outline: 0; text-decoration: underline; }
 .case-table a:hover { color: var(--color-link); text-decoration: underline; }
-.case-table time { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.case-table time { font-size: .875rem; font-variant-numeric: tabular-nums; }
 .case-table__footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem;
   margin-top: auto; padding-top: 1.5rem; font-size: .8125rem; color: var(--color-muted);
 }
 .application-record { display: flex; flex-direction: column; padding: 1.15rem; gap: 1rem; }
 .application-record__head { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
-.application-record__head h2 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.25rem; }
+.application-record__head h2 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.4rem; }
 .application-record__head h2 .ui-icon, .case-evidence-row > .ui-icon { color: var(--color-link); }
 .application-record__head > a {
   display: grid; place-items: center; width: 44px; height: 44px; margin: -.35rem -.35rem -.35rem 0;
@@ -485,7 +485,7 @@
 .case-evidence-row h3 { margin-bottom: .5rem; font-size: .9375rem; }
 .case-evidence-row p { margin: .25rem 0 0; }
 .case-evidence-row .muted, .case-evidence-row time { font-size: .8125rem; }
-.case-statement { padding: .6rem .75rem; background: var(--color-surface-hover); border-radius: .3rem; font-size: .9rem; }
+.case-statement { padding: .6rem .75rem; background: var(--color-surface-hover); border-radius: .3rem; font-size: 1rem; }
 .course-tag { font-size: .875rem; }
 .application-record__decision { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--color-border); }
 .application-record__decision > .button-row { justify-content: flex-end; }

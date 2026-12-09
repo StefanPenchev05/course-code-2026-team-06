@@ -2,9 +2,6 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { atMinute, clockTime, dayKey, fullDay, INTERVAL, minutesInDay, MINUTE, shortDay, weekDay, zonedTime, type DateRange } from './dates';
 import { positionEvents, type CalendarEvent } from './events';
 
-const HOUR_HEIGHT = 56;
-const UNIT = HOUR_HEIGHT / 60;
-
 type Gesture<T> = {
   pointer: number;
   x: number;
@@ -18,6 +15,7 @@ type Gesture<T> = {
 
 interface TimelineProps<T extends CalendarEvent> {
   days: Date[];
+  hourHeight?: number;
   now: Date;
   events: readonly T[];
   onDay: (date: Date) => void;
@@ -28,7 +26,8 @@ interface TimelineProps<T extends CalendarEvent> {
   markUnpublished?: boolean;
 }
 
-export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, onEvent, onRange, onEdit, canSelect, markUnpublished }: TimelineProps<T>) {
+export function Timeline<T extends CalendarEvent>({ days, hourHeight = 56, now, events, onDay, onEvent, onRange, onEdit, canSelect, markUnpublished }: TimelineProps<T>) {
+  const pixelsPerMinute = hourHeight / 60;
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture<T> | null>(null);
@@ -37,14 +36,19 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
   const [roving, setRoving] = useState({ index: 0, minute: 480 });
   const [preview, setPreview] = useState<DateRange | null>(null);
   const dayLengths = days.map(minutesInDay);
+  const dayEvents = days.map((day) => positionEvents(events, day));
+  const dayColumns = days.map((day, index) => {
+    const weekend = day.getDay() === 0 || day.getDay() === 6;
+    return days.length > 1 && weekend && !dayEvents[index].length ? 'minmax(2.6rem, 0.55fr)' : 'minmax(0, 1fr)';
+  }).join(' ');
   const lastMinute = Math.max(1440, ...dayLengths);
   const rangeKey = days.map(dayKey).join(',');
   const today = days.find((day) => dayKey(day) === dayKey(now));
   const commonClock = dayLengths.every((length) => length === 1440);
 
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = 8 * HOUR_HEIGHT - 20;
-  }, [rangeKey]);
+    if (scroller.current) scroller.current.scrollTop = 8 * hourHeight - 20;
+  }, [rangeKey, hourHeight]);
 
   function locate(x: number, y: number, fallbackIndex: number, nearest = false) {
     const columns = [...(grid.current?.querySelectorAll<HTMLDivElement>('[data-calendar-column]') ?? [])];
@@ -55,7 +59,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
     const index = hit < 0 ? fallbackIndex : hit;
     const rect = columns[index]?.getBoundingClientRect();
     const length = dayLengths[index];
-    const intervals = rect ? (y - rect.top) / (UNIT * INTERVAL) : 0;
+    const intervals = rect ? (y - rect.top) / (pixelsPerMinute * INTERVAL) : 0;
     const minute = (nearest ? Math.round(intervals) : Math.floor(intervals)) * INTERVAL;
     return { index, minute: Math.max(0, Math.min(minute, length - (nearest ? 0 : INTERVAL))) };
   }
@@ -67,7 +71,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
   function dragRange(active: Gesture<T>, x: number, y: number): DateRange | null {
     if (!active.event) {
       const column = grid.current?.querySelectorAll('[data-calendar-column]')[active.index]?.getBoundingClientRect();
-      const minute = column ? Math.floor((y - column.top) / (UNIT * INTERVAL)) * INTERVAL : active.minute;
+      const minute = column ? Math.floor((y - column.top) / (pixelsPerMinute * INTERVAL)) * INTERVAL : active.minute;
       return rangeBetween(active.index, active.minute, Math.max(0, Math.min(minute, dayLengths[active.index] - INTERVAL)));
     }
     const { index, minute } = locate(x, y, active.index, true);
@@ -153,7 +157,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
 
   return (
     <div className="calendar-scroll" ref={scroller} tabIndex={0} role="region" aria-label="Hourly calendar">
-      <div className="calendar-timeline" data-week={days.length > 1} data-unpublished={markUnpublished} style={{ '--columns': days.length } as CSSProperties}>
+      <div className="calendar-timeline" data-week={days.length > 1} data-unpublished={markUnpublished} style={{ '--day-columns': dayColumns } as CSSProperties}>
         <div className="calendar-timeline__header">
           <span aria-hidden="true" />
           {days.map((day) => {
@@ -174,7 +178,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
             {Array.from({ length: Math.ceil(lastMinute / 60) }, (_, hour) => {
               const reference = days.find((day) => minutesInDay(day) === 1440) ?? days[0];
               const time = atMinute(reference, hour * 60);
-              return <span key={hour} style={{ top: hour * HOUR_HEIGHT }}>
+              return <span key={hour} style={{ top: hour * hourHeight }}>
                 {minutesInDay(reference) === 1440 ? clockTime.format(time) : zonedTime.format(time)}
               </span>;
             })}
@@ -187,7 +191,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
             const endPreview = preview ? Math.min(+atMinute(day, length), +preview.to) : 0;
             return (
               <div className="calendar-column" key={dayKey(day)} data-calendar-column data-today={isToday} data-selectable={Boolean(onRange)}
-                style={{ height: length * UNIT, '--hour-height': `${HOUR_HEIGHT}px` } as CSSProperties}>
+                style={{ height: length * pixelsPerMinute, '--hour-height': `${hourHeight}px` } as CSSProperties}>
                 {onRange && Array.from({ length: Math.floor(length / INTERVAL) }, (_, slot) => {
                   const minute = slot * INTERVAL;
                   const date = atMinute(day, minute);
@@ -196,22 +200,23 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
                     <button type="button" className="calendar-slot" key={minute} data-slot={`${index}-${minute}`}
                       aria-label={`${fullDay.format(day)}, ${timeLabel.format(date)}`} aria-disabled={inactive || undefined}
                       tabIndex={index === roving.index && minute === roving.minute ? 0 : -1}
-                      style={{ top: minute * UNIT, height: INTERVAL * UNIT }}
+                      style={{ top: minute * pixelsPerMinute, height: INTERVAL * pixelsPerMinute }}
                       onFocus={() => setRoving({ index, minute })} onKeyDown={(event) => keyboard(event, index, minute)}
                       onPointerDown={(pointer) => begin(pointer, index, minute)} onClick={() => select(index, minute)}
                     />
                   );
                 })}
                 {length !== 1440 && days.length > 1 && Array.from({ length: Math.ceil(length / 60) }, (_, index) =>
-                  <span className="calendar-offset-hour" key={index} aria-hidden="true" style={{ top: index * HOUR_HEIGHT }}>
+                  <span className="calendar-offset-hour" key={index} aria-hidden="true" style={{ top: index * hourHeight }}>
                     {zonedTime.format(atMinute(day, index * 60))}
                   </span>,
                 )}
-                {positionEvents(events, day).map(({ event, top, length: duration, lane, lanes }) => (
+                {dayEvents[index].map(({ event, top, length: duration, lane, lanes }) => (
                   <button type="button" className="calendar-event" key={event.key} data-category={event.category} data-cancelled={event.status === 'Cancelled'}
                     data-editable={event.editable} data-compact={duration < 60}
+                    aria-description={event.status}
                     title={`${event.title}, ${event.status}, ${timeLabel.format(event.start)}–${timeLabel.format(event.end)}`}
-                    style={{ top: top * UNIT, height: duration * UNIT, left: `calc(${100 * lane / lanes}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
+                    style={{ top: top * pixelsPerMinute, height: duration * pixelsPerMinute, left: `calc(${100 * lane / lanes}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
                     onPointerDown={(pointer) => {
                       const minute = locate(pointer.clientX, pointer.clientY, index, !event.selectable).minute;
                       begin(pointer, index, minute, event.selectable ? undefined : event);
@@ -224,23 +229,25 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
                       const start = minute === undefined ? undefined : new Date(Math.max(+event.start, +atMinute(day, minute)));
                       onEvent(event, start);
                     }}>
-                    <span className="calendar-status">{event.status}</span>
                     <strong>{event.title}</strong>
-                    <span>{timeLabel.format(event.start)}–{timeLabel.format(event.end)}</span>
+                    <span className="calendar-event__times"><span>{timeLabel.format(event.start)}–</span><span>{timeLabel.format(event.end)}</span></span>
+                    {event.category === 'availability'
+                      ? event.hasReservation && <span>Has booking</span>
+                      : <span className="calendar-status">{event.category === 'pending' ? 'Pending' : event.status}</span>}
                     {event.editable && +event.end <= +atMinute(day, length) && <i data-resize aria-hidden="true" />}
                   </button>
                 ))}
                 {startPreview < endPreview && (
-                  <div className="calendar-selection" aria-hidden="true" style={{ top: (startPreview - +day) / MINUTE * UNIT, height: (endPreview - startPreview) / MINUTE * UNIT }}>
+                  <div className="calendar-selection" aria-hidden="true" style={{ top: (startPreview - +day) / MINUTE * pixelsPerMinute, height: (endPreview - startPreview) / MINUTE * pixelsPerMinute }}>
                     {timeLabel.format(startPreview)}–{timeLabel.format(endPreview)}
                   </div>
                 )}
-                {isToday && !commonClock && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * UNIT }}><span>{timeLabel.format(now)}</span></div>}
+                {isToday && !commonClock && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * pixelsPerMinute }}><span>{timeLabel.format(now)}</span></div>}
               </div>
             );
           })}
           {today && commonClock && (
-            <div className="calendar-now calendar-now--across" aria-hidden="true" style={{ top: (+now - +today) / MINUTE * UNIT }}>
+            <div className="calendar-now calendar-now--across" aria-hidden="true" style={{ top: (+now - +today) / MINUTE * pixelsPerMinute }}>
               <span>{clockTime.format(now)}</span>
             </div>
           )}

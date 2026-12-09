@@ -142,7 +142,7 @@ Suggested feature folders as the issues land: `features/tutoring`, `features/sch
 - Student home starts with eligible subject selection and the next three pending or confirmed sessions, ordered by start time. Read shared surface, control, status and focus colors from `src/styles.css`.
 - Use `DateMarker` with the agenda layout for scheduled items. Keep free windows, booking requests and confirmed sessions visually distinct.
 - Keep case evidence and actions together in the faculty workspace. Preserve linkable detail pages and role guards.
-- Barlow and Barlow Condensed are served by Tutti. The bundled typefaces share an [SIL Open Font License](public/licenses/barlow-OFL.txt).
+- The workspace uses the operating system’s sans-serif UI font. The bundled Barlow assets carry the [SIL Open Font License](public/licenses/barlow-OFL.txt).
 
 **Accessibility and mobile (NFR7, #59)**
 - Use `TextField` (it links labels, hints and errors) and `Button` (it handles loading state).

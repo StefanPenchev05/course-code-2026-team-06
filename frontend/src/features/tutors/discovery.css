@@ -3,7 +3,7 @@
   background: var(--color-surface); border: 1px solid var(--color-panel-border); border-radius: .65rem;
   padding: clamp(1rem, 1.25vw, 1.4rem); min-width: 0;
 }
-.discovery-filter-panel h2 { display: flex; align-items: center; gap: .65rem; margin: 0 0 1.1rem; padding-bottom: 1.15rem; border-bottom: 1px solid var(--color-border); font-size: 1.18rem; }
+.discovery-filter-panel h2 { display: flex; align-items: center; gap: .65rem; margin: 0 0 1.1rem; padding-bottom: 1.15rem; border-bottom: 1px solid var(--color-border); font-size: 1.35rem; }
 .discovery .subject-chosen { border: 1px solid var(--color-control); border-radius: var(--radius); padding: .65rem .75rem; line-height: 1.4; overflow-wrap: anywhere; }
 .discovery .subject-chosen .button { display: flex; font-size: .875rem; min-height: 2rem; }
 .discovery__options { margin-top: 1.2rem; }
@@ -20,17 +20,24 @@
 .directory-person > div { min-width: 0; }
 .directory-person .initials { width: 3.8rem; height: 3.8rem; font-size: 1.5rem; }
 .directory-entry h3 { font-size: clamp(1.1rem, 1.35vw, 1.4rem); margin: 0; }
-.directory-entry .card__meta { font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; color: var(--color-text-primary); }
+.directory-entry .card__meta { font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; color: var(--color-text-primary); }
 .approved-indicator { display: inline-flex; align-items: center; gap: .35rem; margin-top: .45rem; border-radius: .45rem; padding: .18rem .55rem; font-size: .8125rem; background: var(--color-selection); color: var(--color-link); font-weight: 600; }
 .approved-indicator .ui-icon { width: 1rem; height: 1rem; }
-.directory-time { border-left: 1px solid var(--color-border); padding-left: 1.15rem; display: flex; align-items: start; gap: .7rem; font-size: .9rem; }
+.directory-time { border-left: 1px solid var(--color-border); padding-left: 1.15rem; display: flex; align-items: start; gap: .7rem; font-size: 1rem; }
 .directory-time .ui-icon { margin-top: .16rem; }
 .directory-time strong, .directory-time small { display: block; }
-.directory-time small { color: var(--color-text-secondary); margin-top: .4rem; font-size: .8125rem; }
+.directory-time small { color: var(--color-text-secondary); margin-top: .4rem; font-size: .9375rem; }
 .directory-actions { display: grid; gap: .45rem; }
 .directory-actions .button { min-height: 2.6rem; justify-content: center; text-align: center; font-size: .9375rem; padding: .45rem .65rem; }
 .directory-description { grid-column: 1 / -1; margin: 0; font-size: .875rem; line-height: 1.45; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .course-directory .choice-list { margin-top: 1rem; }
+@media (min-width: 75.01rem) {
+  .directory-entry { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(10rem, .8fr); gap: .35rem 1rem; padding-block: .9rem; }
+  .directory-person .initials { width: 4.25rem; height: 4.25rem; font-size: 1.8rem; }
+  .directory-time { grid-column: 2; }
+  .directory-actions { grid-area: 1 / 3 / span 2; }
+  .directory-description { grid-column: 1 / 3; }
+}
 @media (max-width: 75rem) {
   .directory-entry { grid-template-columns: minmax(0, 1fr) minmax(8.5rem, .7fr); }
   .directory-time { grid-area: 2 / 1; padding-left: 0; border: 0; }

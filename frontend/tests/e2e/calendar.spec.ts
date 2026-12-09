@@ -112,12 +112,13 @@ test('student books from tutor calendar and cancels in personal calendar on mobi
   await signIn(page, learner);
   await page.goto(`/tutors/${id}/calendar?when=${encodeURIComponent(startsAt.toISOString())}`);
   await expect(page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Day', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: /Available.*Bookable time/ }).click({ position: { x: 10, y: 30 } });
+  const available = page.getByRole('button', { name: /Available time/ });
+  await expect(available).toHaveAccessibleDescription('Available');
+  await available.click({ position: { x: 10, y: 30 } });
   const draft = page.getByRole('dialog', { name: 'Request a session' });
   await expect(draft.getByLabel('Start')).toHaveValue(new Date(+startsAt + 30 * 60_000).toISOString());
   await draft.getByLabel('What do you need help with?').fill('Review the calendar scheduling exercise.');
   await draft.getByRole('button', { name: 'Choose another time' }).click();
-  const available = page.getByRole('button', { name: /Available.*Bookable time/ });
   await expect(available).toBeFocused();
   await available.click({ position: { x: 10, y: 30 } });
   await expect(draft.getByLabel('What do you need help with?')).toHaveValue('Review the calendar scheduling exercise.');

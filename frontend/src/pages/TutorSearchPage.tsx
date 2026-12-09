@@ -129,7 +129,7 @@ export function TutorSearchPage() {
             </ResponsiveDetails>
           </aside>
           <div className="discovery-result-panel" ref={resultsHeading} tabIndex={-1} role="region" aria-label="Tutor results">
-            {filters && <TutorResults filters={filters} subject={shownSubject} preferredTime={preferredTime} />}
+            {filters && <TutorResults key={JSON.stringify(filters)} filters={filters} subject={shownSubject} preferredTime={preferredTime} />}
           </div>
         </div>
       )}

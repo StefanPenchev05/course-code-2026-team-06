@@ -236,7 +236,7 @@
 .availability-planner .calendar-heading { gap:.5rem; align-items:center; border-bottom:1px solid var(--color-border); margin:0 0 .85rem; padding-bottom:.9rem; }
 .availability-planner .calendar-heading h2,.teaching-planner__requests > header h2 { font-size:1.25rem; }
 .availability-planner .calendar-heading p,.teaching-planner__requests > header p { margin:.25rem 0 0; font-size:.9375rem; }
-.availability-planner .calendar-scroll { height:clamp(22rem,49vh,33rem); }
+.availability-planner .calendar-scroll { height:clamp(20rem,41vh,28rem); }
 .availability-planner .calendar-timeline[data-week='true'] { min-width:30rem; }
 .teaching-planner__calendar > .teaching-panel { border:0; border-top:1px solid var(--color-border); border-radius:0 0 var(--radius) var(--radius); }
 .teaching-planner__requests { padding:1.15rem; }
@@ -256,7 +256,13 @@
 .teaching-window-history > section { width:100%; }
 @media (min-width:72rem) {
   .teaching-planner { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  .teaching-page__header { margin-bottom: 1rem; }
+  .teaching-planner__requests .teaching-session { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; }
+  .teaching-planner__requests .teaching-session > * { grid-column:1 / -1; }
+  .teaching-planner__requests .teaching-session:has(.session-notes:not([open]) + .button-row) .session-notes { grid-column:1; }
+  .teaching-planner__requests .session-notes:not([open]) + .button-row { grid-column:2; margin:0; }
 }
+.session-notes summary { min-height:44px; padding:.65rem 0; cursor:pointer; color:var(--color-link); font-weight:600; }
 @media (max-width:40rem) {
   .teaching-planner__calendar > .availability-planner,.teaching-planner__requests { padding:.75rem; }
 }

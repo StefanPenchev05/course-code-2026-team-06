@@ -85,7 +85,7 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, desc
             {view === 'Month' && <MonthGrid month={date} range={range} selected={date} today={now} events={shown} onDay={openDay} onEvent={inspect} />}
             {view === 'Agenda' && <Agenda range={range} events={shown} onEvent={inspect} />}
             {(view === 'Day' || view === 'Week') && (
-              <Timeline days={view === 'Day' ? [range.from] : daysIn(range)} now={now} events={shown} onDay={openDay}
+              <Timeline hourHeight={embedded && view === 'Week' ? 36 : undefined} days={view === 'Day' ? [range.from] : daysIn(range)} now={now} events={shown} onDay={openDay}
                 onEvent={inspect} onRange={onRange} onEdit={onEdit} canSelect={canSelect} markUnpublished={markUnpublished} />
             )}
           </div>

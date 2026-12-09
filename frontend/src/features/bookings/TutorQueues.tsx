@@ -23,7 +23,7 @@ async function loadQueues(signal?: AbortSignal): Promise<Queues> {
 }
 
 /** The tutor's requests waiting for an answer, and confirmed sessions to hold and later complete. */
-export function TutorQueues() {
+export function TutorQueues({ foldNotes = false }: { foldNotes?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
   const [notice, setNotice] = useState<{ message: string } | null>(null);
@@ -128,7 +128,7 @@ export function TutorQueues() {
               <p className="teaching-panel__hint">Earliest deadline first.</p>
               <ul className="card-list teaching-queue">
                 {current.requested.map((session) => (
-                  <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
+                  <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} foldNotes={foldNotes} />
                 ))}
               </ul>
             </>
@@ -141,7 +141,7 @@ export function TutorQueues() {
           ) : (
             <ul className="card-list teaching-queue">
               {current.accepted.map((session) => (
-                <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
+                <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} foldNotes={foldNotes} />
               ))}
             </ul>
           )}

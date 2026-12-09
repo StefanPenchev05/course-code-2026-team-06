@@ -25,6 +25,7 @@ interface TutorSessionCardProps {
   /** Called when the server says the session changed meanwhile (409), so the list refetches it. */
   onStale?: () => void;
   timeZone?: string;
+  foldNotes?: boolean;
   /** Injected for tests. */
   now?: Date;
 }
@@ -36,7 +37,7 @@ type Panel = 'none' | 'accept' | 'decline';
  * REQUESTED → accept or decline; ACCEPTED → complete once it has ended.
  * Other states (declined, expired, cancelled, completed, no-show) have no actions.
  */
-export function TutorSessionCard({ session, onChanged, onStale, timeZone = browserTimeZone(), now }: TutorSessionCardProps) {
+export function TutorSessionCard({ session, onChanged, onStale, timeZone = browserTimeZone(), now, foldNotes = false }: TutorSessionCardProps) {
   const [panel, setPanel] = useState<Panel>('none');
   const [completeError, setCompleteError] = useState<string | null>(null);
   const acceptButton = useRef<HTMLButtonElement>(null);
@@ -89,9 +90,16 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
           Answer by <time dateTime={session.expires_at}>{when.format(new Date(session.expires_at))}</time>, otherwise the request expires.
         </p>
       )}
-      <p className="teaching-session__note">
-        <span className="muted">The student wrote:</span> {session.description}
-      </p>
+      {foldNotes ? (
+        <details className="session-notes">
+          <summary>Student notes</summary>
+          <p className="teaching-session__note">{session.description}</p>
+        </details>
+      ) : (
+        <p className="teaching-session__note">
+          <span className="muted">The student wrote:</span> {session.description}
+        </p>
+      )}
 
       {session.status === 'REQUESTED' && (
         <>

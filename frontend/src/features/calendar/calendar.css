@@ -149,7 +149,7 @@
 .calendar-timeline__header,
 .calendar-timeline__grid {
   display: grid;
-  grid-template-columns: var(--calendar-time-width) repeat(var(--columns), minmax(0, 1fr));
+  grid-template-columns: var(--calendar-time-width) var(--day-columns);
 }
 .calendar-timeline__header {
   position: sticky;
@@ -259,6 +259,10 @@
 .calendar-event span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .calendar-event strong { font-size: 0.87rem; }
 .calendar-event span { font-size: 0.8125rem; }
+.calendar-event .calendar-event__times { display: flex; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.calendar-event:not([data-compact='true']) strong { white-space: normal; line-height: 1.12; }
+.calendar-event[data-category='availability'] { border-inline-start-width: 1px; }
+.calendar-event__times > span { flex: 0 0 auto; }
 .calendar-event [data-resize] {
   position: absolute;
   inset: auto 0 0;

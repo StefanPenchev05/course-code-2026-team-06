@@ -154,7 +154,7 @@ function BookingFields({
   const heading = `Book ${tutorName} on ${day.format(new Date(window.starts_at))}`;
   return (
     <section aria-labelledby="booking-heading" className="booking" data-presentation={presentation}>
-      <h2 id="booking-heading" ref={headingRef} tabIndex={-1}>
+      <h2 key={focusKey} id="booking-heading" ref={headingRef} tabIndex={-1}>
         {panel ? <><span className="profile-reader-text">{heading}. </span>Session details</> : heading}
       </h2>
       {panel ? (

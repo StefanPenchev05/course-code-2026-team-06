@@ -18,19 +18,20 @@ export function ReviewQueueLayout({ children }: { children: ReactNode }) {
   const queue = useRef<HTMLDivElement>(null);
   const review = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLAnchorElement | null>(null);
-  const wasOpen = useRef(false);
+  const previousId = useRef(id);
 
   useLayoutEffect(() => {
-    if (id && (state?.fromQueue || wasOpen.current)) {
+    if (id === previousId.current) return;
+    previousId.current = id;
+    if (id) {
       const title = review.current?.querySelector<HTMLElement>('.application-record__head h2');
       (title ?? review.current)?.focus();
-    } else if (!id && wasOpen.current) {
+    } else {
       const row = trigger.current;
       if (row?.isConnected) row.focus();
       else queue.current?.focus();
     }
-    wasOpen.current = Boolean(id);
-  }, [id, state?.fromQueue]);
+  }, [id]);
 
   return (
     <div className="review-desk">
