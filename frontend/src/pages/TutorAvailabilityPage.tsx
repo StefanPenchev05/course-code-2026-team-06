@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
 import { OneOffForm } from '../features/availability/OneOffForm';
@@ -25,6 +26,7 @@ export function TutorAvailabilityPage() {
           <h1>My availability</h1>
           <p>Publish times for students to request a session in any subject you’re approved to teach.</p>
         </div>
+        <Link className="button button--secondary" to="/calendar">Manage in calendar</Link>
       </header>
       <div className="teaching-grid teaching-grid--availability">
         <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />

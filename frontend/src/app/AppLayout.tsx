@@ -43,6 +43,7 @@ export function AppLayout() {
                   <>
                     <NavLink to="/tutors">Find a tutor</NavLink>
                     <NavLink to="/sessions">My sessions</NavLink>
+                    <NavLink to="/calendar">Calendar</NavLink>
                   </>
                 )}
                 {hasRole(user, 'tutor') && <NavLink to="/tutor">Teaching</NavLink>}

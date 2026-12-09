@@ -38,6 +38,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, auth *identityhttp.Handler)
 	mux.Handle("GET "+own+"/rules/{id}/exceptions", read(h.exceptions))
 	mux.Handle("DELETE "+own+"/rules/{id}/exceptions/{date}", write(h.restoreException))
 	mux.Handle("POST "+own+"/slots", write(h.createSlot))
+	mux.Handle("POST "+own+"/slots/{id}/replace", write(h.replaceSlot))
 	mux.Handle("DELETE "+own+"/slots/{id}", write(h.deleteSlot))
 }
 
@@ -134,8 +135,8 @@ func schedulingError(logger *slog.Logger, w http.ResponseWriter, r *http.Request
 	}{message})
 }
 
-func filters(r *http.Request, dates bool) (application.SlotFilter, error) {
-	f := application.SlotFilter{Page: application.Page{Limit: 25}}
+func filters(r *http.Request, dates bool) (application.RangePage, error) {
+	f := application.RangePage{Page: application.Page{Limit: 25}}
 	values, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
 		return f, errMalformed
@@ -159,23 +160,30 @@ func filters(r *http.Request, dates bool) (application.SlotFilter, error) {
 			if !dates {
 				return f, errMalformed
 			}
-			t, err := time.Parse(time.RFC3339Nano, items[0])
-			if err != nil {
-				t, err = time.Parse(time.DateOnly, items[0])
-			}
-			if err != nil || t.IsZero() || t.Nanosecond()%1000 != 0 {
-				return f, domain.ErrInvalid
-			}
-			if key == "from" {
-				f.From = t.UTC()
-			} else {
-				f.To = t.UTC()
+			if err := parseRangeDate(&f, key, items[0]); err != nil {
+				return f, err
 			}
 		default:
 			return f, errMalformed
 		}
 	}
 	return f, nil
+}
+
+func parseRangeDate(f *application.RangePage, key, value string) error {
+	t, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		t, err = time.Parse(time.DateOnly, value)
+	}
+	if err != nil || t.IsZero() || t.Nanosecond()%1000 != 0 {
+		return domain.ErrInvalid
+	}
+	if key == "from" {
+		f.From = t.UTC()
+	} else {
+		f.To = t.UTC()
+	}
+	return nil
 }
 
 type ruleInput struct {
@@ -280,6 +288,21 @@ func (h *Handler) createSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data(w, 201, slot)
+}
+
+func (h *Handler) replaceSlot(w http.ResponseWriter, r *http.Request) {
+	in, err := decode[domain.Window](w, r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p, _ := identityhttp.CurrentPrincipal(r.Context())
+	slot, err := h.service.ReplaceSlot(r.Context(), p, r.PathValue("id"), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	data(w, http.StatusOK, slot)
 }
 
 func (h *Handler) deleteSlot(w http.ResponseWriter, r *http.Request) {

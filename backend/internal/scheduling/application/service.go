@@ -11,7 +11,7 @@ import (
 )
 
 type Page struct{ Limit, Offset int }
-type SlotFilter struct {
+type RangePage struct {
 	From, To time.Time
 	Page
 }
@@ -37,7 +37,7 @@ type Repository interface {
 	InTransaction(ctx context.Context, tutor string, work func(Transaction, identity.Principal) error) error
 	ListRules(context.Context, string, Page) ([]domain.Rule, error)
 	ListExceptions(context.Context, string, string, Page) ([]domain.Exception, error)
-	ListSlots(ctx context.Context, tutor string, freeOnly bool, filter SlotFilter) ([]domain.Slot, error)
+	ListSlots(ctx context.Context, tutor string, freeOnly bool, filter RangePage) ([]domain.Slot, error)
 }
 
 // TutorAccess follows Tutoring's active profile and discovery rules.
@@ -235,6 +235,41 @@ func (s *Service) CreateSlot(ctx context.Context, actor identity.Principal, w do
 	return slot, nil
 }
 
+// ReplaceSlot changes a future one-off atomically. Published windows keep immutable
+// bounds. Deletion fails for active reservations, and any failed insert restores
+// the original window and its historical references on rollback.
+func (s *Service) ReplaceSlot(ctx context.Context, actor identity.Principal, id string, w domain.Window) (domain.Slot, error) {
+	if !uuid.MatchString(id) || !w.Valid() {
+		return domain.Slot{}, domain.ErrInvalid
+	}
+	var replacement domain.Slot
+	err := s.write(ctx, actor, func(tx Transaction, now time.Time) error {
+		slot, err := tx.Slot(ctx, actor.ID, id)
+		if err != nil {
+			return err
+		}
+		if slot.Recurring || !slot.StartsAt.After(now) || !w.StartsAt.After(now) {
+			return fmt.Errorf("%w: only future one-off windows can be edited", domain.ErrInvalid)
+		}
+		if slot.StartsAt.Equal(w.StartsAt) && slot.EndsAt.Equal(w.EndsAt) && slot.Mode == w.Mode {
+			replacement = slot
+			return nil
+		}
+		if err := tx.RequireSemesterFor(ctx, w); err != nil {
+			return err
+		}
+		if err := tx.DeleteSlots(ctx, []string{id}); err != nil {
+			return err
+		}
+		replacement, err = tx.CreateSlot(ctx, actor.ID, w)
+		return err
+	})
+	if err != nil {
+		return domain.Slot{}, err
+	}
+	return replacement, nil
+}
+
 func (s *Service) DeleteSlot(ctx context.Context, actor identity.Principal, id string) error {
 	if !uuid.MatchString(id) {
 		return domain.ErrInvalid
@@ -312,7 +347,7 @@ func (s *Service) Exceptions(ctx context.Context, actor identity.Principal, id s
 	return s.repo.ListExceptions(ctx, actor.ID, id, p)
 }
 
-func (s *Service) Slots(ctx context.Context, actor identity.Principal, tutor string, own bool, f SlotFilter) ([]domain.Slot, error) {
+func (s *Service) Slots(ctx context.Context, actor identity.Principal, tutor string, own bool, f RangePage) ([]domain.Slot, error) {
 	if own {
 		if !s.tutors.CanManageAvailability(actor) {
 			return nil, domain.ErrForbidden

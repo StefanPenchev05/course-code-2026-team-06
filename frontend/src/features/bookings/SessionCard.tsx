@@ -23,7 +23,6 @@ interface SessionCardProps {
 
 /** One session as the viewer sees it: what, when, status, their role, and what they can do. */
 export function SessionCard({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
-  const [cancelling, setCancelling] = useState(false);
   const { policy } = usePolicy();
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const role = session.viewer_role === 'TUTOR' ? 'You are the tutor' : 'You are the student';
@@ -77,28 +76,7 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
           <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
         )}
 
-        {CANCELLABLE.includes(session.status) &&
-          !cancellationClosed(session.starts_at) &&
-          (cancelling ? (
-            <PolicyGate>
-              {(rules) => (
-                <CancelForm
-                  session={session}
-                  booking={rules.booking}
-                  onStale={onStale}
-                  onCancel={() => setCancelling(false)}
-                  onCancelled={(updated) => {
-                    setCancelling(false);
-                    onChanged(updated);
-                  }}
-                />
-              )}
-            </PolicyGate>
-          ) : (
-            <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
-              Cancel session
-            </Button>
-          ))}
+        <ParticipantCancellation session={session} onChanged={onChanged} onStale={onStale} timeZone={timeZone} />
         {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
           <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
         )}
@@ -109,6 +87,35 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         </p>
       </div>
     </li>
+  );
+}
+
+export function ParticipantCancellation({ session, onChanged, onStale, timeZone = browserTimeZone() }: SessionCardProps) {
+  const [cancelling, setCancelling] = useState(false);
+  if (!CANCELLABLE.includes(session.status) || cancellationClosed(session.starts_at)) return null;
+  if (!cancelling) {
+    const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return (
+      <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
+        Cancel session
+      </Button>
+    );
+  }
+  return (
+    <PolicyGate>
+      {(rules) => (
+        <CancelForm
+          session={session}
+          booking={rules.booking}
+          onStale={onStale}
+          onCancel={() => setCancelling(false)}
+          onCancelled={(updated) => {
+            setCancelling(false);
+            onChanged(updated);
+          }}
+        />
+      )}
+    </PolicyGate>
   );
 }
 

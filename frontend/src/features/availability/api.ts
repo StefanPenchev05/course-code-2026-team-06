@@ -9,6 +9,8 @@ export const availabilityApi = {
   windows: (from: Date, to: Date, offset = 0, signal?: AbortSignal) =>
     api.get<Page<Window>>(BASE, { query: { from: from.toISOString(), to: to.toISOString(), limit: 100, offset }, signal }),
   addWindow: (window: NewWindow) => api.post<{ data: Window }>(`${BASE}/slots`, window),
+  replaceWindow: (windowId: string, window: NewWindow) =>
+    api.post<{ data: Window }>(`${BASE}/slots/${id(windowId)}/replace`, window),
   /** A recurring window becomes a skipped date of its rule. 409 if an active session depends on it. */
   removeWindow: (windowId: string) => api.delete(`${BASE}/slots/${id(windowId)}`),
 

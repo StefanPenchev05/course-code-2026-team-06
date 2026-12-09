@@ -93,6 +93,9 @@ function TutorProfile({ id }: { id: string }) {
         </div>
         <p className="profile-heading__rating">{ratingText(profile)}</p>
       </header>
+      <p className="profile-calendar-link">
+        <Link className="button button--secondary" to={`/tutors/${encodeURIComponent(id)}/calendar${search ? `?${search}` : ''}`}>Open availability calendar</Link>
+      </p>
 
       <section className="profile-subjects" aria-labelledby="offerings-heading">
         <h2 id="offerings-heading">Teaches</h2>

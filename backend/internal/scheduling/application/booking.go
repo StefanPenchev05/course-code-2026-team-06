@@ -48,7 +48,7 @@ type BookingRepository interface {
 	UpcomingTutorSessions(context.Context, string, time.Time, Page) ([]domain.Session, error)
 	TransactBooking(context.Context, func(BookingTransaction) error) error
 	ParticipantSession(ctx context.Context, id, actor string) (domain.Session, error)
-	ListSessions(ctx context.Context, actor string, status domain.Status, tutorOnly bool, p Page) ([]domain.Session, error)
+	ListSessions(ctx context.Context, actor string, status domain.Status, tutorOnly bool, p RangePage) ([]domain.Session, error)
 }
 
 type BookingService struct {
@@ -336,11 +336,11 @@ func (s *BookingService) Get(ctx context.Context, actor identity.Principal, id s
 	return session, err
 }
 
-func (s *BookingService) List(ctx context.Context, actor identity.Principal, status domain.Status, tutorOnly bool, p Page) ([]domain.Session, error) {
+func (s *BookingService) List(ctx context.Context, actor identity.Principal, status domain.Status, tutorOnly bool, p RangePage) ([]domain.Session, error) {
 	if !actor.VerifiedStudent() || (tutorOnly && !actor.CanTutor()) {
 		return nil, domain.ErrForbidden
 	}
-	if (status != "" && !status.Valid()) || !validPage(p) {
+	if (status != "" && !status.Valid()) || !validPage(p.Page) || (!p.From.IsZero() && !p.To.IsZero() && !p.From.Before(p.To)) {
 		return nil, domain.ErrBookingInvalid
 	}
 	p.Limit++

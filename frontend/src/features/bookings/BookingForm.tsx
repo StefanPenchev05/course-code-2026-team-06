@@ -28,6 +28,8 @@ interface BookingFormProps {
   window: BookableWindow;
   /** Incremented only when the student actively chooses a time. */
   selection?: number;
+  suggestedStart?: Date;
+  suggestedDuration?: number;
   /** Pre-select this subject (e.g. the one the student searched for). */
   subjectId?: string | null;
   onCancel: () => void;
@@ -55,6 +57,8 @@ function BookingFields({
   offerings,
   window,
   selection,
+  suggestedStart,
+  suggestedDuration,
   subjectId,
   onCancel,
   onBooked,
@@ -66,13 +70,13 @@ function BookingFields({
   const [offeringId, setOfferingId] = useState(
     () => offerings.find((offering) => offering.subject_id === subjectId)?.id ?? offerings[0]?.id ?? '',
   );
-  const [purpose, setPurpose] = useState<Purpose>('EXAM_PREPARATION');
+  const [purpose, setPurpose] = useState<Purpose>(() => suggestedDuration === booking.introduction_minutes[0] ? 'INTRODUCTION' : 'EXAM_PREPARATION');
   const durations = purposeMinutes(purpose, booking);
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(() => suggestedDuration && durations.includes(suggestedDuration) ? suggestedDuration : 60);
   const duration = durations.includes(minutes) ? minutes : durations[0];
   const [startedAt] = useState(() => now ?? new Date());
   const starts = startOptions(window, duration, booking, startedAt);
-  const [start, setStart] = useState('');
+  const [start, setStart] = useState(() => suggestedStart?.toISOString() ?? '');
   const startValue = starts.some((option) => option.toISOString() === start) ? start : (starts[0]?.toISOString() ?? '');
   const fixedMode: BookedMode | null = window.allowed_mode === 'BOTH' ? null : window.allowed_mode;
   const [mode, setMode] = useState<BookedMode>('ONLINE');

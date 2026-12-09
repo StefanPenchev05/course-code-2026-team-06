@@ -194,7 +194,7 @@ interface PolicyCancelFormProps {
   onConflict: (message: string) => void;
 }
 
-function PolicyCancelForm({ entry, onClose, onCancelled, onConflict }: PolicyCancelFormProps) {
+export function PolicyCancelForm({ entry, onClose, onCancelled, onConflict }: PolicyCancelFormProps) {
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);

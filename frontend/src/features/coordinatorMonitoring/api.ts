@@ -35,9 +35,9 @@ export const monitoringApi = {
     }),
 
   /** Published availability and sessions overlapping [from, to); at most 31 days. */
-  schedule: (id: string, from: Date, to: Date, signal?: AbortSignal) =>
+  schedule: (id: string, from: Date, to: Date, signal?: AbortSignal, offset = 0) =>
     api.get<Page<ScheduleEntry>>(`${tutorPath(id)}/schedule`, {
-      query: { from: from.toISOString(), to: to.toISOString(), limit: MAX_PAGE, offset: 0 },
+      query: { from: from.toISOString(), to: to.toISOString(), limit: MAX_PAGE, offset },
       signal,
     }),
 

@@ -10,6 +10,8 @@ export const sessionsApi = {
   /** Sessions where the caller is the student or the tutor, sorted by start. */
   mine: (status: SessionStatus | undefined, offset = 0, signal?: AbortSignal) =>
     api.get<Page<Session>>('/sessions/me', { query: { status, limit: 50, offset }, signal }),
+  calendar: (from: Date, to: Date, offset = 0, signal?: AbortSignal) =>
+    api.get<Page<Session>>('/sessions/me', { query: { from: from.toISOString(), to: to.toISOString(), limit: 100, offset }, signal }),
   /** The tutor's own sessions by status (default REQUESTED: requests waiting for an answer). */
   tutorQueue: (status: 'REQUESTED' | 'ACCEPTED', offset = 0, signal?: AbortSignal) =>
     api.get<Page<Session>>('/tutors/me/session-requests', { query: { status, limit: 50, offset }, signal }),

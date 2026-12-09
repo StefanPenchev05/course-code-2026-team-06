@@ -18,6 +18,7 @@ export function TutorSearchPage() {
   const subjectId = params.get('subject_id') ?? '';
   const facultyId = params.get('faculty_id') ?? '';
   const level = params.get('level') ?? '';
+  const preferredTime = params.get('when') ?? undefined;
 
   // The chosen subject's name. After a reload only its ID is in the URL, so look it up.
   const [subject, setSubject] = useState<Subject | null>(null);
@@ -109,7 +110,7 @@ export function TutorSearchPage() {
 
         {filters && (
           <div ref={resultsHeading} tabIndex={-1} role="region" aria-label="Tutor results">
-            <TutorResults filters={filters} />
+            <TutorResults filters={filters} preferredTime={preferredTime} />
           </div>
         )}
       </div>

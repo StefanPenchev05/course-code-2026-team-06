@@ -12,7 +12,7 @@ type Results =
   | { key: string; status: 'error'; message: string };
 
 /** Lists approved, active tutors for the filters; "Show more" loads the next page. */
-export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
+export function TutorResults({ filters, preferredTime }: { filters: TutorSearchFilters; preferredTime?: string }) {
   const key = JSON.stringify(filters);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -101,7 +101,10 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
             </div>
             <Link
               className="button button--secondary tutor-result__link"
-              to={`/tutors/${tutor.id}?${new URLSearchParams(Object.entries(filters))}`}
+              to={`/tutors/${tutor.id}${preferredTime ? '/calendar' : ''}?${new URLSearchParams({
+                ...Object.fromEntries(Object.entries(filters)),
+                ...(preferredTime ? { when: preferredTime } : {}),
+              })}`}
               aria-label={`View availability for ${tutor.name}`}
             >
               View availability <span aria-hidden="true">→</span>

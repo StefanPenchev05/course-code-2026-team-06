@@ -178,11 +178,20 @@ func collectSessions(rows pgx.Rows, err error) ([]domain.Session, error) {
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Session, error) { return scanSession(row) })
 }
 
-func (r *BookingRepository) ListSessions(ctx context.Context, actor string, status domain.Status, tutorOnly bool, p application.Page) ([]domain.Session, error) {
+func (r *BookingRepository) ListSessions(ctx context.Context, actor string, status domain.Status, tutorOnly bool, p application.RangePage) ([]domain.Session, error) {
+	var from, to *time.Time
+	if !p.From.IsZero() {
+		from = &p.From
+	}
+	if !p.To.IsZero() {
+		to = &p.To
+	}
 	return collectSessions(r.db.Query(ctx, sessionView+`
 		WHERE (s.tutor_id=$1 OR (NOT $2 AND s.student_id=$1))
 		  AND (NULLIF($3::text,'') IS NULL OR s.status=NULLIF($3::text,'')::session_status)
-		ORDER BY s.starts_at,s.id LIMIT $4 OFFSET $5`, actor, tutorOnly, status, p.Limit, p.Offset))
+		  AND ($6::timestamptz IS NULL OR s.ends_at>$6)
+		  AND ($7::timestamptz IS NULL OR s.starts_at<$7)
+		ORDER BY s.starts_at,s.id LIMIT $4 OFFSET $5`, actor, tutorOnly, status, p.Limit, p.Offset, from, to))
 }
 
 func (t *bookingTx) DueRequests(ctx context.Context, now time.Time, limit int) ([]domain.Session, error) {

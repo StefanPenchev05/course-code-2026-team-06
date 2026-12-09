@@ -10,6 +10,7 @@ export function CoordinatorTutorPage() {
       <p className="coord-back">
         <Link to="/coordinator/tutors">← All tutors</Link>
       </p>
+      <p><Link className="button button--secondary" to={`/coordinator/tutors/${encodeURIComponent(id)}/calendar`}>Open tutor schedule calendar</Link></p>
       <TutorOverview key={id} id={id} />
     </section>
   );

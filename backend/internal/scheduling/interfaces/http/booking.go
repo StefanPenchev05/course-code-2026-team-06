@@ -117,8 +117,8 @@ func (h *BookingHandler) tutorRequests(w http.ResponseWriter, r *http.Request) {
 	h.sessions(w, r, true)
 }
 
-func sessionFilters(r *http.Request, tutorOnly bool) (application.Page, domain.Status, error) {
-	p := application.Page{Limit: 25}
+func sessionFilters(r *http.Request, tutorOnly bool) (application.RangePage, domain.Status, error) {
+	p := application.RangePage{Page: application.Page{Limit: 25}}
 	var status domain.Status
 	if tutorOnly {
 		status = domain.Requested
@@ -147,6 +147,13 @@ func sessionFilters(r *http.Request, tutorOnly bool) (application.Page, domain.S
 			} else {
 				p.Offset = n
 			}
+		case "from", "to":
+			if tutorOnly {
+				return p, status, errMalformed
+			}
+			if err := parseRangeDate(&p, name, values[0]); err != nil {
+				return p, status, err
+			}
 		default:
 			return p, status, errMalformed
 		}
@@ -166,7 +173,7 @@ func (h *BookingHandler) sessions(w http.ResponseWriter, r *http.Request, tutorO
 		h.fail(w, r, err)
 		return
 	}
-	page(w, p, rows)
+	page(w, p.Page, rows)
 }
 
 func (h *BookingHandler) complete(w http.ResponseWriter, r *http.Request) {

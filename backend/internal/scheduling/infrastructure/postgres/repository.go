@@ -252,7 +252,7 @@ func (t *transaction) DeleteSlots(ctx context.Context, ids []string) error {
 	return err
 }
 
-func (r *Repository) ListSlots(ctx context.Context, tutor string, freeOnly bool, f application.SlotFilter) ([]domain.Slot, error) {
+func (r *Repository) ListSlots(ctx context.Context, tutor string, freeOnly bool, f application.RangePage) ([]domain.Slot, error) {
 	var to *time.Time
 	if !f.To.IsZero() {
 		to = &f.To
