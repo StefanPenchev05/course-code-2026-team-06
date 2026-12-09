@@ -20,6 +20,8 @@ export function TutorProfilePage() {
   const [load, setLoad] = useState<Load | null>(null);
   // Booking (#32): step 1 picks a free time, step 2 fills in the form, step 3 sends it.
   const [chosen, setChosen] = useState<FreeSlot | null>(null);
+  const [selection, setSelection] = useState(0);
+  const freeTimesHeading = useRef<HTMLHeadingElement>(null);
   // The chosen time disappeared from the tutor's free times (live update, #92).
   const [unavailable, setUnavailable] = useState(false);
   const chosenRef = useRef<FreeSlot | null>(null);
@@ -46,9 +48,10 @@ export function TutorProfilePage() {
     return () => controller.abort();
   }, [id]);
 
+  const search = params.toString();
   const backLink = (
-    <p>
-      <Link to={searchedSubject ? `/tutors?subject_id=${encodeURIComponent(searchedSubject)}` : '/tutors'}>← Back to search</Link>
+    <p className="back-link">
+      <Link to={search ? `/tutors?${search}` : '/tutors'}>← Back to search</Link>
     </p>
   );
 
@@ -76,20 +79,23 @@ export function TutorProfilePage() {
   );
 
   return (
-    <section className="page">
+    <section className="page tutor-profile">
       {backLink}
-      <h1>{profile.name}</h1>
-      <p className="card__meta">{ratingText(profile)}</p>
-      {profile.description && <p>{profile.description}</p>}
+      <header className="profile-heading">
+        <div>
+          <h1>{profile.name}</h1>
+          {profile.description && <p className="preserve-lines">{profile.description}</p>}
+        </div>
+        <p className="profile-heading__rating">{ratingText(profile)}</p>
+      </header>
 
-      <section aria-labelledby="offerings-heading">
+      <section className="profile-subjects" aria-labelledby="offerings-heading">
         <h2 id="offerings-heading">Teaches</h2>
-        <ul className="card-list">
+        <ul className="profile-subjects__list">
           {offerings.map((offering) => (
-            <li key={offering.id} className="card">
-              <h3 className="card__title">{offering.subject_name}</h3>
-              {/* For a first subject the API copies the description into the profile; don't repeat it. */}
-              {offering.description && offering.description !== profile.description && <p>{offering.description}</p>}
+            <li key={offering.id}>
+              <h3>{offering.subject_name}</h3>
+              {offering.description && offering.description !== profile.description && <p className="preserve-lines">{offering.description}</p>}
             </li>
           ))}
         </ul>
@@ -97,56 +103,58 @@ export function TutorProfilePage() {
 
       {booked && (
         <div ref={bookedRef} tabIndex={-1}>
-        <Alert kind="success" title="Request sent">
-          <p>
-            {profile.name} will confirm or decline your {booked.subject_name} session. You can follow it in{' '}
-            <Link to="/sessions">My sessions</Link>.
-          </p>
-        </Alert>
+          <Alert kind="success" title="Request sent">
+            <p>
+              {profile.name} will confirm or decline your {booked.subject_name} session. You can follow it in{' '}
+              <Link to="/sessions">My sessions</Link>.
+            </p>
+          </Alert>
         </div>
       )}
 
-      <FreeTimes
-        tutorId={profile.id}
-        reloadKey={freeTimesVersion}
-        onSelect={(slot) => {
-          setBooked(null);
-          setUnavailable(false);
-          setChosen(slot);
-        }}
-        onSlots={(slots) => {
-          // Re-check an open booking form against the fresh free times. Never claim the time was
-          // booked by someone: the server only says it is no longer free.
-          const current = chosenRef.current;
-          if (!current) return;
-          const start = new Date(current.starts_at).getTime();
-          const same = slots.filter((slot) => slot.id === current.id);
-          const fragment =
-            same.find((slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime()) ??
-            same.find((slot) => new Date(slot.ends_at).getTime() > start);
-          setUnavailable(!fragment);
-          if (fragment) setChosen(fragment);
-        }}
-      />
-
-      {chosen && (
-        <BookingForm
-          // One form while booking this tutor: switching times keeps what was typed.
-          key="booking"
-          tutorName={profile.name}
-          offerings={profile.offerings}
-          window={chosen}
-          unavailable={unavailable}
-          subjectId={searchedSubject}
-          onCancel={() => setChosen(null)}
-          onBooked={(session) => {
-            setChosen(null);
-            setBooked(session);
-            // The booked time is no longer free.
-            setFreeTimesVersion((n) => n + 1);
+      <div className="booking-desk">
+        <FreeTimes
+          tutorId={profile.id}
+          headingRef={freeTimesHeading}
+          selected={unavailable ? null : chosen}
+          reloadKey={freeTimesVersion}
+          onSelect={(slot) => {
+            setBooked(null);
+            setUnavailable(false);
+            setChosen(slot);
+            setSelection((value) => value + 1);
+          }}
+          onSlots={(slots) => {
+            // Keep the draft and its focus when a live update changes the selected fragment.
+            const current = chosenRef.current;
+            if (!current) return;
+            const start = new Date(current.starts_at).getTime();
+            const same = slots.filter((slot) => slot.id === current.id);
+            const fragment =
+              same.find((slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime()) ??
+              same.find((slot) => new Date(slot.ends_at).getTime() > start);
+            setUnavailable(!fragment);
+            if (fragment) setChosen(fragment);
           }}
         />
-      )}
+
+        {chosen && (
+          <BookingForm
+            tutorName={profile.name}
+            offerings={profile.offerings}
+            window={chosen}
+            selection={selection}
+            unavailable={unavailable}
+            subjectId={searchedSubject}
+            onCancel={() => freeTimesHeading.current?.focus()}
+            onBooked={(session) => {
+              setChosen(null);
+              setBooked(session);
+              setFreeTimesVersion((n) => n + 1);
+            }}
+          />
+        )}
+      </div>
     </section>
   );
 }

@@ -33,7 +33,7 @@ function TestAccountRegistration() {
 
   if (needsLogin) {
     return (
-      <section className="page page--narrow">
+      <section className="page page--reading page--narrow">
         <h1>Your account was created</h1>
         <Alert kind="success" title="Registration sent for approval">
           A coordinator from your faculty will check your details.
@@ -46,7 +46,7 @@ function TestAccountRegistration() {
   }
 
   return (
-    <section className="page page--narrow">
+    <section className="page page--reading page--narrow">
       <h1>Create an account</h1>
       <p>
         Development test accounts only. Real users sign in with their University of Luxembourg account and don't register

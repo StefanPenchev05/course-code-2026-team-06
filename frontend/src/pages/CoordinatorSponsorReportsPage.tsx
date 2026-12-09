@@ -5,16 +5,18 @@ import { daysText, usePolicy } from '../shared/policy';
 export function CoordinatorSponsorReportsPage() {
   const rules = usePolicy().policy?.sponsor_reports;
   return (
-    <section className="page">
-      <h1>Sponsor reports</h1>
-      <p>
-        A report shows how much tutoring took place in your faculty during one whole semester: active users, sessions held and
-        the average rating. It names no person.{' '}
-        {rules
-          ? `If fewer than ${rules.minimum_group} people took part, all figures are hidden, and the average rating also needs at least ${rules.minimum_group} ratings. A semester can be reported ${daysText(rules.delay_days)} after it ends.`
-          : 'If too few people took part, the figures are hidden. A semester can be reported a few days after it ends.'}{' '}
-        Every report for the same semester shows the figures of the first one.
-      </p>
+    <section className="page coord-page">
+      <header className="coord-page-heading">
+        <h1>Sponsor reports</h1>
+        <p>
+          A report shows how much tutoring took place in your faculty during one whole semester: active users, sessions held and
+          the average rating. It names no person.{' '}
+          {rules
+            ? `If fewer than ${rules.minimum_group} people took part, all figures are hidden, and the average rating also needs at least ${rules.minimum_group} ratings. A semester can be reported ${daysText(rules.delay_days)} after it ends.`
+            : 'If too few people took part, the figures are hidden. A semester can be reported a few days after it ends.'}{' '}
+          Every report for the same semester shows the figures of the first one.
+        </p>
+      </header>
       <SponsorReports />
     </section>
   );

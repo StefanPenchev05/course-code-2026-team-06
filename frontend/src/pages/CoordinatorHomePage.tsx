@@ -1,38 +1,38 @@
 import { Link } from 'react-router';
 import { FacultyOverview } from '../features/coordinatorMonitoring';
+import { coordinatorSections } from './coordinatorNavigation';
 
 /** /coordinator (#35): faculty tutoring totals and the coordinator's tools. */
 export function CoordinatorHomePage() {
   return (
-    <section className="page">
-      <h1>Coordinator</h1>
-      <p>Tutoring in your faculty at a glance.</p>
-      <FacultyOverview />
-      <h2>Tools</h2>
-      <ul>
-        <li>
-          <Link to="/coordinator/verifications">Student registrations</Link>: approve or reject new students of your faculty.
-        </li>
-        <li>
-          <Link to="/coordinator/no-show-reports">No-show reports</Link>: confirm or reject reports that someone missed a session.
-        </li>
-        <li>
-          <Link to="/coordinator/flags">Flagged accounts</Link>: review repeated violations and suspend or reinstate accounts.
-        </li>
-        <li>
-          <Link to="/coordinator/tutors">Tutors</Link>: activity, schedules and feedback of each tutor; cancel sessions for policy
-          reasons.
-        </li>
-        <li>
-          <Link to="/coordinator/issues">Problem reports</Link>: read and resolve problems reported by students and tutors.
-        </li>
-        <li>
-          <Link to="/coordinator/tutor-applications">Tutor applications</Link>: approve or reject students who want to tutor.
-        </li>
-        <li>
-          <Link to="/coordinator/sponsor-reports">Sponsor reports</Link>: anonymous figures of a past semester for a sponsor.
-        </li>
-      </ul>
+    <section className="page coord-overview">
+      <header className="coord-page-heading">
+        <h1>Coordinator</h1>
+      </header>
+      <div className="coord-tool-groups">
+        {coordinatorSections.map((section) => (
+          <section aria-label={section.title} className="coord-tool-group" key={section.title}>
+            <h2>{section.title}</h2>
+            <ul>
+              {section.links.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} aria-label={link.label}>
+                    <span>
+                      <strong>{link.label}</strong>
+                      <span className="coord-tool-group__description">{link.description}</span>
+                    </span>
+                    <span aria-hidden="true" className="coord-tool-group__arrow">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <section aria-labelledby="faculty-activity-heading" className="coord-activity">
+        <h2 id="faculty-activity-heading">Faculty tutoring activity</h2>
+        <FacultyOverview />
+      </section>
     </section>
   );
 }

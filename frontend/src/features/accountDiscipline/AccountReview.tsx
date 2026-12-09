@@ -77,52 +77,54 @@ export function AccountReview({ userId }: { userId: string }) {
       <h1>Account {reference(userId)}</h1>
       {notice && <Alert kind={notice.kind}>{notice.text}</Alert>}
 
-      <section aria-labelledby="state-heading">
-        <h2 id="state-heading">Suspension</h2>
-        {!current && <Spinner label="Loading the account’s state…" />}
-        {current?.status === 'error' && (
-          <Alert
-            action={
-              <Button variant="secondary" onClick={() => setVersion((n) => n + 1)}>
-                Try again
-              </Button>
-            }
-          >
-            {current.message}
-          </Alert>
-        )}
-        {current?.status === 'ready' && (
-          <>
-            <p>
-              {current.event && (
-                <>
-                  <SuspensionBadge suspended={suspended} />{' '}
-                </>
-              )}
-              {current.event
-                ? `Last decision by your faculty: ${current.event.is_suspended ? 'suspended' : 'reinstated'} on ${formatDateTime(current.event.recorded_at)}.`
-                : 'Your faculty has not suspended this account.'}
-            </p>
-            <p className="muted">
-              Flags never suspend anyone automatically. Only the coordinator of the person’s current home faculty can suspend or
-              reinstate them.
-            </p>
-            <DecisionForm
-              key={`${suspended}-${decisions}`}
-              userId={userId}
-              suspend={!suspended}
-              onDecided={decided}
-              onConflict={(message) => {
-                setNotice({ kind: 'warning', text: message });
-                setDecisions((n) => n + 1);
-                setVersion((n) => n + 1);
-              }}
-            />
-          </>
-        )}
-      </section>
+      <div className="coord-case-grid coord-account-review">
+        <section aria-labelledby="state-heading" className="coord-decision">
+          <h2 id="state-heading">Suspension</h2>
+          {!current && <Spinner label="Loading the account’s state…" />}
+          {current?.status === 'error' && (
+            <Alert
+              action={
+                <Button variant="secondary" onClick={() => setVersion((n) => n + 1)}>
+                  Try again
+                </Button>
+              }
+            >
+              {current.message}
+            </Alert>
+          )}
+          {current?.status === 'ready' && (
+            <>
+              <p>
+                {current.event && (
+                  <>
+                    <SuspensionBadge suspended={suspended} />{' '}
+                  </>
+                )}
+                {current.event
+                  ? `Last decision by your faculty: ${current.event.is_suspended ? 'suspended' : 'reinstated'} on ${formatDateTime(current.event.recorded_at)}.`
+                  : 'Your faculty has not suspended this account.'}
+              </p>
+              <p className="muted">
+                Flags never suspend anyone automatically. Only the coordinator of the person’s current home faculty can suspend or
+                reinstate them.
+              </p>
+              <DecisionForm
+                key={`${suspended}-${decisions}`}
+                userId={userId}
+                suspend={!suspended}
+                onDecided={decided}
+                onConflict={(message) => {
+                  setNotice({ kind: 'warning', text: message });
+                  setDecisions((n) => n + 1);
+                  setVersion((n) => n + 1);
+                }}
+              />
+            </>
+          )}
+        </section>
 
-      <AccountHistory key={decisions} userId={userId} />
+        <AccountHistory key={decisions} userId={userId} />
+      </div>
     </>
   );
 }

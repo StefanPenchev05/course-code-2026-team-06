@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, Spinner } from '../../shared/ui';
+import { Alert, Button, DateMarker, Spinner } from '../../shared/ui';
 import { tutorsApi } from './api';
 import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import type { FreeSlot } from './types';
@@ -24,6 +24,8 @@ async function loadWindow(tutorId: string, from: Date, to: Date, signal: AbortSi
 
 interface FreeTimesProps {
   tutorId: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+  selected?: FreeSlot | null;
   /** When given, each free time is a button that starts booking it (#32). */
   onSelect?: (slot: FreeSlot) => void;
   /** Reload after a booking took some of the free time. */
@@ -39,7 +41,7 @@ interface FreeTimesProps {
  * The tutor's free time, two weeks at a time. This is a snapshot: the booking
  * step (#32) re-checks availability on the server.
  */
-export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
+export function FreeTimes({ tutorId, headingRef, selected, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
   const [start] = useState(() => now ?? new Date());
   const [windowIndex, setWindowIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -80,8 +82,8 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
   const range = new Intl.DateTimeFormat(undefined, { timeZone, day: 'numeric', month: 'long' });
 
   return (
-    <section aria-labelledby="free-times-heading">
-      <h2 id="free-times-heading">Free times</h2>
+    <section className="free-times" aria-labelledby="free-times-heading">
+      <h2 id="free-times-heading" ref={headingRef} tabIndex={-1}>Free times</h2>
       <p className="muted">
         {range.format(from)} – {range.format(new Date(to.getTime() - 1))}, shown in your time zone ({timeZone}).
       </p>
@@ -104,8 +106,8 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
       {current?.status === 'ok' && current.slots.length > 0 && (
         <div className="day-list">
           {groupByDay(current.slots, timeZone).map((day) => (
-            <div key={day.key} className="day">
-              <h3 className="day__title">{day.label}</h3>
+            <div key={day.key} className="agenda-item free-times__day">
+              <DateMarker dateTime={day.items[0].starts_at} timeZone={timeZone} />
               <ul className="slot-list">
                 {day.items.map((slot) => (
                   <li key={`${slot.id}-${slot.starts_at}`} className="slot">
@@ -113,6 +115,7 @@ export function FreeTimes({ tutorId, onSelect, reloadKey = 0, onSlots, now, time
                       <button
                         type="button"
                         className="slot__button"
+                        aria-pressed={selected?.id === slot.id && selected.starts_at === slot.starts_at}
                         onClick={() => onSelect(slot)}
                         aria-label={`Book ${day.label}, ${timeRange(slot, timeZone)}, ${MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}`}
                       >

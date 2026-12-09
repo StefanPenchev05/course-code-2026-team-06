@@ -124,41 +124,42 @@ export function LoginPage() {
   const notice = ended ? ENDED_NOTICE[ended] : unfinished ? UNFINISHED_NOTICE : null;
 
   return (
-    <section className="page page--narrow">
-      <h1>Log in</h1>
-      {notice && (
-        <Alert kind={notice.kind} title={notice.title}>
-          {notice.text}
-        </Alert>
-      )}
-      <div ref={alertRef} tabIndex={-1}>
-        {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
+    <section className="page sign-in">
+      <div className="sign-in__intro">
+        <p>Peer tutoring</p>
+        <strong>Study together.</strong>
+        <div className="sign-in__graphic" aria-hidden="true"><i /><i /><i /></div>
       </div>
-      <p>
-        {demo
-          ? 'Use a fictional account from the local Keycloak demo.'
-          : "Students, tutors and faculty coordinators sign in with their University of Luxembourg account. You type your university password only on the university's own page, never in Tutti."}
-      </p>
-      <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
-        {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
-      </Button>
-      <h2>Good to know</h2>
-      <ul className="link-list">
-        <li>
-          Signing in works for Tutti accounts that are connected to a university account. If it doesn't finish, contact
-          the coordinator of your faculty.
-        </li>
-        <li>
-          Waiting for approval? You can still sign in and see the status of your registration. Booking tutors opens once a
-          coordinator approves it.
-        </li>
-        <li>
-          Faculty coordinators: your coordinator tools come from Tutti's records for your faculty, not from your university
-          account. If they're missing after you sign in, ask the Tutti administrators.
-        </li>
-        <li>Logging out of Tutti doesn't sign you out of your university account.</li>
-      </ul>
-      {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
+      <div className="sign-in__content">
+        <h1>Log in</h1>
+        {notice && (
+          <Alert kind={notice.kind} title={notice.title}>
+            {notice.text}
+          </Alert>
+        )}
+        <div ref={alertRef} tabIndex={-1}>
+          {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
+        </div>
+        <p>
+          {demo
+            ? 'Use a fictional account from the local Keycloak demo.'
+            : 'Use your University of Luxembourg account to access Tutti.'}
+        </p>
+        <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
+          {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
+        </Button>
+        {!demo && <p className="muted">Enter your university password on the university’s sign-in page.</p>}
+        <details className="sign-in__help">
+          <summary>Help with university sign-in</summary>
+          <ul>
+            <li>If sign-in doesn't finish, contact your faculty coordinator to check that your accounts are connected.</li>
+            <li>You can sign in to check the status of your registration while you wait for approval.</li>
+            <li>If coordinator tools are missing, contact the Tutti administrators.</li>
+            <li>Logging out of Tutti doesn't sign you out of your university account.</li>
+          </ul>
+        </details>
+        {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
+      </div>
     </section>
   );
 }

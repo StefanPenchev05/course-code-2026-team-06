@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { hoursText, PolicyGate, usePolicy, type BookingPolicy } from '../../shared/policy';
-import { Alert, Button, TextArea } from '../../shared/ui';
-import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
+import { Alert, Button, DateMarker, TextArea } from '../../shared/ui';
+import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { SessionFeedback } from '../feedback';
 import { ParticipantNoShow } from '../noShowReports';
 import { sessionsApi } from './api';
@@ -26,86 +26,88 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
   const [cancelling, setCancelling] = useState(false);
   const { policy } = usePolicy();
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
   const role = session.viewer_role === 'TUTOR' ? 'You are the tutor' : 'You are the student';
   const byMe = session.cancelled_by_user_id && session.cancelled_by_user_id === (session.viewer_role === 'TUTOR' ? session.tutor_id : session.student_id);
 
   return (
-    <li className="card session">
-      <div className="session__head">
-        <h3 className="card__title">{session.subject_name}</h3>
-        <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>
-      </div>
-      <p className="card__meta">
-        {when.format(new Date(session.starts_at))}–{until.format(new Date(session.ends_at))} · {session.duration_minutes} min ·{' '}
-        {MODE_LABEL[session.mode]} · {PURPOSE_LABEL[session.purpose] ?? session.purpose}
-      </p>
-      <p className="card__meta">{role}</p>
-      <p>{session.description}</p>
-
-      {session.status === 'REQUESTED' && (
-        <p className="muted">The tutor has until {when.format(new Date(session.expires_at))} to answer; otherwise the request expires.</p>
-      )}
-      {session.status === 'ACCEPTED' && session.meeting_link && (
-        <p>
-          Meeting link:{' '}
-          {isWebLink(session.meeting_link) ? (
-            <a href={session.meeting_link} target="_blank" rel="noreferrer noopener">
-              {session.meeting_link}
-            </a>
-          ) : (
-            session.meeting_link
-          )}
+    <li className="card session agenda-item">
+      <DateMarker dateTime={session.starts_at} timeZone={timeZone} />
+      <div className="session__body">
+        <div className="session__head">
+          <h3 className="card__title">{session.subject_name}</h3>
+          <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>
+        </div>
+        <p className="card__meta">
+          {timeRange(session, timeZone)} · {session.duration_minutes} min ·{' '}
+          {MODE_LABEL[session.mode]} · {PURPOSE_LABEL[session.purpose] ?? session.purpose}
         </p>
-      )}
-      {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
-      {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
-      {session.status === 'CANCELLED' && (
-        <p>
-          {byMe ? 'You cancelled' : 'Cancelled'}
-          {session.is_late_cancellation
-            ? policy
-              ? ` less than ${hoursText(policy.booking.late_cancellation_hours)} before the start`
-              : ' late'
-            : ''}
-          {session.cancellation_reason ? `. Reason: ${session.cancellation_reason}` : '.'}
-        </p>
-      )}
+        <p className="card__meta">{role}</p>
+        <p className="preserve-lines">{session.description}</p>
 
-      {session.status === 'COMPLETED' && session.viewer_role && (
-        <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
-      )}
-
-      {CANCELLABLE.includes(session.status) &&
-        !cancellationClosed(session.starts_at) &&
-        (cancelling ? (
-          <PolicyGate>
-            {(rules) => (
-              <CancelForm
-                session={session}
-                booking={rules.booking}
-                onStale={onStale}
-                onCancel={() => setCancelling(false)}
-                onCancelled={(updated) => {
-                  setCancelling(false);
-                  onChanged(updated);
-                }}
-              />
+        {session.status === 'REQUESTED' && (
+          <p className="session__deadline">The tutor has until {when.format(new Date(session.expires_at))} to answer; otherwise the request expires.</p>
+        )}
+        {session.status === 'ACCEPTED' && session.meeting_link && (
+          <p>
+            Meeting link:{' '}
+            {isWebLink(session.meeting_link) ? (
+              <a href={session.meeting_link} target="_blank" rel="noreferrer noopener">
+                {session.meeting_link}
+              </a>
+            ) : (
+              session.meeting_link
             )}
-          </PolicyGate>
-        ) : (
-          <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
-            Cancel session
-          </Button>
-        ))}
-      {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
-        <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
-      )}
-      <p className="session__report">
-        <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
-          Report a problem
-        </Link>
-      </p>
+          </p>
+        )}
+        {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
+        {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
+        {session.status === 'CANCELLED' && (
+          <p>
+            {byMe ? 'You cancelled' : 'Cancelled'}
+            {session.is_late_cancellation
+              ? policy
+                ? ` less than ${hoursText(policy.booking.late_cancellation_hours)} before the start`
+                : ' late'
+              : ''}
+            {session.cancellation_reason ? `. Reason: ${session.cancellation_reason}` : '.'}
+          </p>
+        )}
+
+        {session.status === 'COMPLETED' && session.viewer_role && (
+          <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
+        )}
+
+        {CANCELLABLE.includes(session.status) &&
+          !cancellationClosed(session.starts_at) &&
+          (cancelling ? (
+            <PolicyGate>
+              {(rules) => (
+                <CancelForm
+                  session={session}
+                  booking={rules.booking}
+                  onStale={onStale}
+                  onCancel={() => setCancelling(false)}
+                  onCancelled={(updated) => {
+                    setCancelling(false);
+                    onChanged(updated);
+                  }}
+                />
+              )}
+            </PolicyGate>
+          ) : (
+            <Button variant="link" onClick={() => setCancelling(true)} aria-label={`Cancel session: ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
+              Cancel session
+            </Button>
+          ))}
+        {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
+          <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
+        )}
+        <p className="session__report">
+          <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
+            Report a problem
+          </Link>
+        </p>
+      </div>
     </li>
   );
 }

@@ -57,7 +57,7 @@ export function OneOffForm({ onAdded, timeZone = browserTimeZone() }: { onAdded:
   }
 
   return (
-    <section aria-labelledby="one-off-heading">
+    <section className="teaching-panel teaching-availability-editor" aria-labelledby="one-off-heading">
       <h2 id="one-off-heading">Add a one-off free time</h2>
       <p className="muted">For a single date. Times are in your time zone ({timeZone}) and must fall within a semester.</p>
       <form ref={formRef} noValidate onSubmit={(event) => void handleSubmit(event)} className="form">

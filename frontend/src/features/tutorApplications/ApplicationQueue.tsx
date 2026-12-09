@@ -48,7 +48,7 @@ export function ApplicationQueue({ status }: { status: ApplicationStatus }) {
     return (
       <>
         {announcement}
-        <p>{EMPTY_MESSAGES[status]}</p>
+        <p className="coord-empty">{EMPTY_MESSAGES[status]}</p>
       </>
     );
   }
@@ -56,7 +56,7 @@ export function ApplicationQueue({ status }: { status: ApplicationStatus }) {
   return (
     <>
       {announcement}
-      <ul className="card-list">
+      <ul className="card-list coord-queue" aria-label="Tutor applications">
         {state.items.map((application) => (
           <li key={application.id} className="card">
             <div className="application__head">

@@ -26,6 +26,8 @@ interface BookingFormProps {
   tutorName: string;
   offerings: BookableOffering[];
   window: BookableWindow;
+  /** Incremented only when the student actively chooses a time. */
+  selection?: number;
   /** Pre-select this subject (e.g. the one the student searched for). */
   subjectId?: string | null;
   onCancel: () => void;
@@ -52,6 +54,7 @@ function BookingFields({
   tutorName,
   offerings,
   window,
+  selection,
   subjectId,
   onCancel,
   onBooked,
@@ -81,7 +84,8 @@ function BookingFields({
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Opening the form moves focus to it, so keyboard and screen-reader users land in the next step.
-  useEffect(() => headingRef.current?.focus(), [window.id, window.starts_at]);
+  const focusKey = selection ?? `${window.id}:${window.starts_at}`;
+  useEffect(() => headingRef.current?.focus(), [focusKey]);
 
   const time = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
   const day = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
@@ -125,9 +129,8 @@ function BookingFields({
       <h2 id="booking-heading" ref={headingRef} tabIndex={-1}>
         Book {tutorName} on {day.format(new Date(window.starts_at))}
       </h2>
-      <p className="muted">
-        Free {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))} ({timeZone}). The tutor confirms or
-        declines your request.
+      <p className="booking__window">
+        Available {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))} · {timeZone}
       </p>
       <form ref={formRef} noValidate onSubmit={(event) => void handleSubmit(event)} className="form">
         {formError && (
@@ -212,6 +215,13 @@ function BookingFields({
           error={descriptionError}
           hint="For example the topic, exercise or exam. Only you and the tutor see this."
         />
+        {startValue && !unavailable && (
+          <p className="booking__summary">
+            <strong>Your request</strong>
+            <span>{day.format(new Date(startValue))} · {time.format(new Date(startValue))} · {duration} min · {MODE_LABEL[fixedMode ?? mode]}</span>
+            <span className="muted">The tutor will confirm or decline it.</span>
+          </p>
+        )}
         <div className="button-row">
           <Button type="submit" loading={submitting} disabled={starts.length === 0 || unavailable}>
             Send request

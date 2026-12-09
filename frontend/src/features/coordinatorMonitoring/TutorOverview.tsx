@@ -100,27 +100,28 @@ export function TutorOverview({ id }: { id: string }) {
       <Totals totals={tutor} />
       <p className="muted">Totals count sessions of your faculty that are completed; no-shows are left out.</p>
 
-      <section aria-labelledby={subjectsHeading}>
-        <h2 id={subjectsHeading}>Subjects</h2>
-        {tutor.offerings.length === 0 ? (
-          <p>This tutor has no approved subjects.</p>
-        ) : (
-          <ul className="card-list">
-            {tutor.offerings.map((offering) => (
-              <li key={offering.id} className="card">
-                <div className="session__head">
-                  <h3 className="card__title">{offering.subject_name}</h3>
-                  {!offering.active && <span className="badge badge--inactive">Inactive</span>}
-                </div>
-                {offering.description && <p className="preserve-lines">{offering.description}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {offerings.has_more && <p className="muted">Only the first {tutor.offerings.length} subjects are shown.</p>}
-      </section>
-
-      <TutorSchedule tutorId={tutor.id} />
+      <div className="coord-tutor-record">
+        <TutorSchedule tutorId={tutor.id} />
+        <section aria-labelledby={subjectsHeading} className="coord-evidence">
+          <h2 id={subjectsHeading}>Subjects</h2>
+          {tutor.offerings.length === 0 ? (
+            <p>This tutor has no approved subjects.</p>
+          ) : (
+            <ul className="card-list">
+              {tutor.offerings.map((offering) => (
+                <li key={offering.id} className="card">
+                  <div className="session__head">
+                    <h3 className="card__title">{offering.subject_name}</h3>
+                    {!offering.active && <span className="badge badge--inactive">Inactive</span>}
+                  </div>
+                  {offering.description && <p className="preserve-lines">{offering.description}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {offerings.has_more && <p className="muted">Only the first {tutor.offerings.length} subjects are shown.</p>}
+        </section>
+      </div>
       <TutorFeedback tutorId={tutor.id} />
     </>
   );

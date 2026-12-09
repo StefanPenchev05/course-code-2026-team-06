@@ -6,8 +6,8 @@ export function CoordinatorVerificationPage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page coord-page coord-detail">
+      <p className="coord-back">
         <Link to="/coordinator/verifications">← All registrations</Link>
       </p>
       <VerificationReview key={id} id={id} />

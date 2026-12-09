@@ -21,19 +21,21 @@ export function SponsorReports() {
     <PolicyGate>
       {(policy) => (
         <>
-          <h2>New report</h2>
-          <NewReportForm
-            policy={policy}
-            onCreated={(report) => {
-              setCreated(report);
-              reload();
-            }}
-          />
-          {created && (
-            <Alert kind="success">
-              Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
-            </Alert>
-          )}
+          <section aria-labelledby="create-sponsor-report-heading" className="coord-decision coord-sponsor-form">
+            <h2 id="create-sponsor-report-heading">New report</h2>
+            <NewReportForm
+              policy={policy}
+              onCreated={(report) => {
+                setCreated(report);
+                reload();
+              }}
+            />
+            {created && (
+              <Alert kind="success">
+                Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
+              </Alert>
+            )}
+          </section>
           <h2>Reports of your faculty</h2>
           {state.status === 'loading' && <Spinner label="Loading sponsor reports…" />}
           {state.status === 'error' && (
@@ -47,7 +49,9 @@ export function SponsorReports() {
               {errorMessage(state.error)}
             </Alert>
           )}
-          {state.status === 'ready' && state.items.length === 0 && <p>Your faculty has no sponsor reports yet.</p>}
+          {state.status === 'ready' && state.items.length === 0 && (
+            <p className="coord-empty">Your faculty has no sponsor reports yet.</p>
+          )}
           {state.status === 'ready' && state.items.length > 0 && (
             <>
               <ul className="card-list" aria-label="Sponsor reports">

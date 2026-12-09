@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { catalogApi, SubjectSearch, type Faculty, type Subject } from '../features/catalog';
@@ -21,6 +21,14 @@ export function TutorSearchPage() {
   // The chosen subject's name. After a reload only its ID is in the URL, so look it up.
   const [subject, setSubject] = useState<Subject | null>(null);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const resultsHeading = useRef<HTMLDivElement>(null);
+  const focusResults = useRef(false);
+
+  useEffect(() => {
+    if (!subjectId || !focusResults.current) return;
+    focusResults.current = false;
+    resultsHeading.current?.focus();
+  }, [subjectId]);
 
   useEffect(() => {
     if (!subjectId || subject?.id === subjectId) return;
@@ -49,7 +57,10 @@ export function TutorSearchPage() {
   function chooseSubject(chosen: Subject | null) {
     setSubject(chosen);
     const next = new URLSearchParams(params);
-    if (chosen) next.set('subject_id', chosen.id);
+    if (chosen) {
+      focusResults.current = true;
+      next.set('subject_id', chosen.id);
+    }
     else next.delete('subject_id');
     setParams(next);
   }
@@ -64,11 +75,13 @@ export function TutorSearchPage() {
     : null;
 
   return (
-    <section className="page">
-      <h1>Find a tutor</h1>
-      <p>Tutors are students who were approved by a coordinator for a subject. You can book a tutor from any faculty if the subject is also part of your program.</p>
+    <section className="page discovery">
+      <header className="page-heading">
+        <h1>Find a tutor</h1>
+        <p>Find an approved peer tutor for a subject in your study program.</p>
+      </header>
 
-      <div className="filters">
+      <div className="filters discovery__filters">
         <SubjectSearch selected={shownSubject} onSelect={chooseSubject} programId={user?.program_id} />
         {subjectId && (
           <div className="filters__row">
@@ -91,7 +104,11 @@ export function TutorSearchPage() {
         )}
       </div>
 
-      {filters ? <TutorResults filters={filters} /> : <p className="muted">Choose a subject to see who can help you.</p>}
+      {filters && (
+        <div ref={resultsHeading} tabIndex={-1} aria-label="Tutor results">
+          <TutorResults filters={filters} />
+        </div>
+      )}
     </section>
   );
 }

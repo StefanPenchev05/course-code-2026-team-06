@@ -220,41 +220,45 @@ export function ApplicationReview({ id }: { id: string }) {
         </div>
       )}
 
-      <dl className="details">
-        <dt>Status</dt>
-        <dd>
-          <ApplicationStatusBadge status={application.status} />
-        </dd>
-        <dt>Applicant ref.</dt>
-        <dd>{applicantReference(application.student_id)}</dd>
-        <dt>Submitted</dt>
-        <dd>{formatDateTime(application.submitted_at)}</dd>
-        {application.reviewed_at && (
-          <>
-            <dt>Decided</dt>
-            <dd>{formatDateTime(application.reviewed_at)}</dd>
-          </>
-        )}
-        <dt>Grade</dt>
-        <dd>{application.grade} / 20</dd>
-        {application.rejection_reason && (
-          <>
-            <dt>Rejection reason</dt>
-            <dd className="preserve-lines">{application.rejection_reason}</dd>
-          </>
-        )}
-      </dl>
-      <p className="muted">Grades are private. Only coordinators can see them; students see an approval badge.</p>
+      <div className="coord-case-grid">
+        <section className="coord-evidence" aria-labelledby="case-details-heading">
+          <h2 id="case-details-heading">Application details</h2>
+          <dl className="details">
+            <dt>Status</dt>
+            <dd>
+              <ApplicationStatusBadge status={application.status} />
+            </dd>
+            <dt>Applicant ref.</dt>
+            <dd>{applicantReference(application.student_id)}</dd>
+            <dt>Submitted</dt>
+            <dd>{formatDateTime(application.submitted_at)}</dd>
+            {application.reviewed_at && (
+              <>
+                <dt>Decided</dt>
+                <dd>{formatDateTime(application.reviewed_at)}</dd>
+              </>
+            )}
+            <dt>Grade</dt>
+            <dd>{application.grade} / 20</dd>
+            {application.rejection_reason && (
+              <>
+                <dt>Rejection reason</dt>
+                <dd className="preserve-lines">{application.rejection_reason}</dd>
+              </>
+            )}
+          </dl>
+          <p className="muted">Grades are private. Only coordinators can see them; students see an approval badge.</p>
 
-      <h2>Why they want to tutor this subject</h2>
-      <p className="preserve-lines">{application.description}</p>
-
-      {application.status === 'PENDING' && !success && (
-        <section aria-labelledby="decision-heading">
-          <h2 id="decision-heading">Decision</h2>
-          <DecisionPanel onApprove={() => decide('approve', '')} onReject={(reason) => decide('reject', reason)} />
+          <h2>Why they want to tutor this subject</h2>
+          <p className="preserve-lines">{application.description}</p>
         </section>
-      )}
+        {application.status === 'PENDING' && !success && (
+          <section className="coord-decision" aria-labelledby="decision-heading">
+            <h2 id="decision-heading">Decision</h2>
+            <DecisionPanel onApprove={() => decide('approve', '')} onReject={(reason) => decide('reject', reason)} />
+          </section>
+        )}
+      </div>
     </>
   );
 }

@@ -1,0 +1,218 @@
+.teaching-page {
+  container-type: inline-size;
+}
+
+.teaching-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+.teaching-page__header h1 {
+  margin: 0;
+}
+
+.teaching-page__header p {
+  max-width: 62ch;
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+}
+
+.teaching-grid,
+.teaching-stack {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.teaching-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.teaching-stack {
+  min-width: 0;
+}
+
+.teaching-panel {
+  min-width: 0;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.teaching-panel > h2,
+.teaching-panel > :last-child,
+.teaching-panel__hint {
+  margin: 0;
+}
+
+.teaching-panel__hint,
+.teaching-panel > h2 + p.muted {
+  margin-top: 0.35rem;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.teaching-panel--requests {
+  border-block-start: 3px solid var(--color-primary);
+}
+
+.teaching-panel .teaching-empty {
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.teaching-panel .teaching-queue,
+.teaching-panel .teaching-activity-list,
+.teaching-availability__days {
+  margin-top: 1rem;
+}
+
+.teaching-queue > .teaching-session,
+.teaching-activity-list > .card {
+  padding: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.teaching-queue > .teaching-session:last-child,
+.teaching-activity-list > .card:last-child {
+  padding-bottom: 0;
+}
+
+.teaching-session .teaching-session__deadline {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--color-warning-bg);
+}
+
+.teaching-session__deadline time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.teaching-session .teaching-session__note {
+  margin: 0.75rem 0;
+  white-space: pre-wrap;
+}
+
+.teaching-session > .form {
+  margin: 0.75rem 0 0;
+}
+
+.teaching-availability__days {
+  gap: 1.25rem;
+}
+
+.teaching-availability .day__title {
+  margin: 0;
+}
+
+.teaching-availability .window-list {
+  gap: 0;
+}
+
+.teaching-availability .window {
+  padding: 0.6rem 0.25rem 0.6rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.teaching-availability__window-text > span {
+  display: block;
+}
+
+.teaching-availability__window-text .slot__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.teaching-availability-editor .form {
+  margin-bottom: 0;
+}
+
+.teaching-availability-editor .filters__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+}
+
+.teaching-rule .card__title {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.teaching-rule-form {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.teaching-availability-editor .form > .button {
+  align-self: flex-start;
+}
+
+.teaching-totals {
+  margin-bottom: 1.25rem;
+}
+
+.teaching-totals .stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin-block: 0.75rem;
+}
+
+.teaching-totals .stats__item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.teaching-totals .stats__item dd {
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.teaching-totals .stats__item dd.stats__empty {
+  font-size: 1rem;
+}
+
+.teaching-totals .rating-value {
+  white-space: normal;
+}
+
+@container (min-width: 42rem) {
+  .teaching-grid--queues,
+  .teaching-grid--availability {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+
+  .teaching-grid--activity {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  }
+
+  .teaching-totals .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .teaching-totals .stats__item + .stats__item {
+    border-inline-start: 1px solid var(--color-border);
+  }
+}

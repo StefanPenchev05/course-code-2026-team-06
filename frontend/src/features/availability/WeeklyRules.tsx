@@ -45,7 +45,7 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
   const refreshing = load !== null && load.key !== key;
 
   return (
-    <section aria-labelledby="weekly-heading" aria-busy={refreshing || undefined}>
+    <section className="teaching-panel teaching-availability-editor" aria-labelledby="weekly-heading" aria-busy={refreshing || undefined}>
       <h2 id="weekly-heading">Weekly times</h2>
       <p className="muted">Repeat every week until the end of the semester. Changing one updates its future free times.</p>
       {!current && <Spinner label="Loading weekly times…" />}
@@ -60,9 +60,9 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
           {current.message}
         </Alert>
       )}
-      {current?.status === 'ok' && current.items.length === 0 && <p>You have no weekly times.</p>}
+      {current?.status === 'ok' && current.items.length === 0 && <p className="teaching-empty">You have no weekly times.</p>}
       {current?.status === 'ok' && current.items.length > 0 && (
-        <ul className="card-list">
+        <ul className="card-list teaching-rules">
           {current.items.map((rule) => (
             <RuleItem key={rule.id} rule={rule} onChanged={onChanged} version={`${reloadKey}#${liveKey}`} />
           ))}
@@ -97,7 +97,7 @@ function RuleItem({ rule, onChanged, version }: { rule: Rule; onChanged: () => v
   }
 
   return (
-    <li className="card">
+    <li className="card teaching-rule">
       {editing ? (
         <RuleEditor
           rule={rule}

@@ -11,10 +11,15 @@ type Queues = { requested: Session[]; accepted: Session[]; more: boolean };
 type Load = ({ attempt: number; status: 'ok' } & Queues) | { attempt: number; status: 'error'; message: string };
 
 const byStart = (a: Session, b: Session) => a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id);
+const byDeadline = (a: Session, b: Session) => Date.parse(a.expires_at) - Date.parse(b.expires_at) || byStart(a, b);
 
 async function loadQueues(signal?: AbortSignal): Promise<Queues> {
   const [requested, accepted] = await Promise.all([sessionsApi.tutorQueue('REQUESTED', 0, signal), sessionsApi.tutorQueue('ACCEPTED', 0, signal)]);
-  return { requested: requested.data, accepted: accepted.data, more: requested.pagination.has_more || accepted.pagination.has_more };
+  return {
+    requested: [...requested.data].sort(byDeadline),
+    accepted: accepted.data,
+    more: requested.pagination.has_more || accepted.pagination.has_more,
+  };
 }
 
 /** The tutor's requests waiting for an answer, and confirmed sessions to hold and later complete. */
@@ -105,30 +110,35 @@ export function TutorQueues() {
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}
       </p>
-      <section aria-labelledby="requests-heading">
-        <h2 id="requests-heading">Requests waiting for you ({current.requested.length})</h2>
-        {current.requested.length === 0 ? (
-          <p className="muted">No requests right now.</p>
-        ) : (
-          <ul className="card-list">
-            {current.requested.map((session) => (
-              <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="confirmed-heading">
-        <h2 id="confirmed-heading">Confirmed sessions ({current.accepted.length})</h2>
-        {current.accepted.length === 0 ? (
-          <p className="muted">No confirmed sessions.</p>
-        ) : (
-          <ul className="card-list">
-            {current.accepted.map((session) => (
-              <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="teaching-grid teaching-grid--queues">
+        <section className="teaching-panel teaching-panel--requests" aria-labelledby="requests-heading">
+          <h2 id="requests-heading">Requests waiting for you ({current.requested.length})</h2>
+          {current.requested.length === 0 ? (
+            <p className="teaching-empty">No requests right now.</p>
+          ) : (
+            <>
+              <p className="teaching-panel__hint">Earliest deadline first.</p>
+              <ul className="card-list teaching-queue">
+                {current.requested.map((session) => (
+                  <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        <section className="teaching-panel" aria-labelledby="confirmed-heading">
+          <h2 id="confirmed-heading">Confirmed sessions ({current.accepted.length})</h2>
+          {current.accepted.length === 0 ? (
+            <p className="teaching-empty">No confirmed sessions.</p>
+          ) : (
+            <ul className="card-list teaching-queue">
+              {current.accepted.map((session) => (
+                <TutorSessionCard key={session.id} session={session} onChanged={changed} onStale={stale} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
       {current.more && <p className="muted">Only the first 50 of each list are shown.</p>}
     </>
   );

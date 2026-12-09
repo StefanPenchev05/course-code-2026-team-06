@@ -7,7 +7,7 @@ export function ReportProblemPage() {
   const sessionId = params.get('session');
 
   return (
-    <section className="page">
+    <section className="page page--reading">
       <h1>Report a problem</h1>
       <p>Tell the faculty coordinators about a problem with tutoring, for example with a session, a tutor or a student.</p>
       <p className="muted">

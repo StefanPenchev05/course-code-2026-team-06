@@ -1,8 +1,10 @@
-import { Link } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { ResubmitForm } from '../features/auth/ResubmitForm';
 import { hasRole } from '../features/auth/types';
 import { Alert } from '../shared/ui';
+import { SubjectSearch } from '../features/catalog';
+import { NextSession } from '../features/bookings/NextSession';
 
 function VerificationNotice() {
   const { user } = useAuth();
@@ -32,53 +34,39 @@ function VerificationNotice() {
 
 export function HomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   if (!user) return null;
+  if (hasRole(user, 'coordinator')) return <Navigate to="/coordinator" replace />;
 
   return (
-    <section className="page">
-      <h1>Welcome, {user.name}</h1>
+    <section className="page home">
+      <header className="page-heading home__heading">
+        <h1>Welcome, {user.name}</h1>
+      </header>
       <VerificationNotice />
-      <ul className="link-list">
-        {user.verified_student && (
-          <>
-            <li>
-              <Link to="/tutors">Find a tutor</Link>
-            </li>
-            <li>
-              <Link to="/sessions">My sessions</Link>
-            </li>
-            <li>
-              <Link to="/tutor-applications">Become a tutor</Link>
-            </li>
-            <li>
-              <Link to="/report">Report a problem</Link>
-            </li>
-          </>
-        )}
-        {hasRole(user, 'tutor') && (
-          <>
-            <li>
-              <Link to="/tutor">Teaching</Link>
-            </li>
-            <li>
-              <Link to="/tutor/availability">My availability</Link>
-            </li>
-            <li>
-              <Link to="/tutor/activity">My activity</Link>
-            </li>
-          </>
-        )}
-        {hasRole(user, 'coordinator') && (
-          <li>
-            <Link to="/coordinator/tutor-applications">Review tutor applications</Link>
-          </li>
-        )}
-        {hasRole(user, 'coordinator') && (
-          <li>
-            <Link to="/coordinator">Coordinator tools</Link>
-          </li>
-        )}
-      </ul>
+      {user.verified_student && (
+        <div className="home__desk">
+          <section className="home-search" aria-labelledby="home-search-heading">
+            <h2 id="home-search-heading">Find a tutor</h2>
+            <p>Choose a subject to find approved peer tutors and see their free times.</p>
+            <SubjectSearch
+              selected={null}
+              programId={user.program_id}
+              onSelect={(subject) => {
+                if (subject) navigate(`/tutors?subject_id=${encodeURIComponent(subject.id)}`);
+              }}
+            />
+          </section>
+          <div className="home__side">
+            <NextSession />
+            {hasRole(user, 'tutor') ? (
+              <Link className="destination-link" to="/tutor"><strong>Teaching</strong><span>Review requests and confirmed sessions</span></Link>
+            ) : (
+              <Link className="destination-link" to="/tutor-applications"><strong>Become a tutor</strong><span>Apply to teach a subject</span></Link>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

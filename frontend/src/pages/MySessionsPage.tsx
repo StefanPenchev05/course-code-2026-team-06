@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { browserTimeZone } from '../shared/utils/datetime';
 import { SessionList, type SessionTab } from '../features/bookings/SessionList';
 
 /** My sessions (#32): sessions where I'm the student or the tutor, with status, role and cancellation. */
@@ -8,7 +9,10 @@ export function MySessionsPage() {
 
   return (
     <section className="page">
-      <h1>My sessions</h1>
+      <header className="page-heading">
+        <h1>My sessions</h1>
+        <p>Track requests and confirmed sessions. Times are shown in {browserTimeZone()}.</p>
+      </header>
       <div className="tabs" role="group" aria-label="Which sessions">
         <button type="button" className="tabs__tab" aria-pressed={tab === 'active'} onClick={() => setParams({}, { replace: true })}>
           Requested and confirmed

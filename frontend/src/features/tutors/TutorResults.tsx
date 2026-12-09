@@ -93,14 +93,19 @@ export function TutorResults({ filters }: { filters: TutorSearchFilters }) {
       </h2>
       <ul className="card-list">
         {current.items.map((tutor) => (
-          <li key={tutor.id} className="card">
-            <h3 className="card__title">
-              <Link to={`/tutors/${tutor.id}?subject_id=${encodeURIComponent(filters.subject_id)}`}>{tutor.name}</Link>
-            </h3>
-            <p className="card__meta">
-              {tutor.offering.subject_name} · {ratingText(tutor)}
-            </p>
-            {tutor.offering.description && <p>{tutor.offering.description}</p>}
+          <li key={tutor.id} className="card tutor-result">
+            <div className="tutor-result__summary">
+              <h3>{tutor.name}</h3>
+              <p className="card__meta">{tutor.offering.subject_name} · {ratingText(tutor)}</p>
+              {tutor.offering.description && <p className="preserve-lines">{tutor.offering.description}</p>}
+            </div>
+            <Link
+              className="button button--secondary tutor-result__link"
+              to={`/tutors/${tutor.id}?${new URLSearchParams(Object.entries(filters))}`}
+              aria-label={`View availability for ${tutor.name}`}
+            >
+              View availability <span aria-hidden="true">→</span>
+            </Link>
           </li>
         ))}
       </ul>

@@ -6,8 +6,8 @@ export function CoordinatorIssuePage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page coord-page coord-detail">
+      <p className="coord-back">
         <Link to="/coordinator/issues">← All problem reports</Link>
       </p>
       <IssueReview key={id} id={id} />

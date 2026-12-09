@@ -19,7 +19,7 @@ export function AccountHistory({ userId }: { userId: string }) {
   const heading = useId();
 
   return (
-    <section aria-labelledby={heading}>
+    <section aria-labelledby={heading} className="coord-account-history">
       <h2 id={heading}>History</h2>
       <p className="muted">Only events recorded for your faculty are shown. Names and evidence are not part of this history.</p>
       <div className="filters">
@@ -64,7 +64,7 @@ function HistoryList({ userId, category }: { userId: string; category: AuditCate
     return (
       <>
         {announcement}
-        <p>{EMPTY[category]}</p>
+        <p className="coord-empty">{EMPTY[category]}</p>
       </>
     );
   }
@@ -72,7 +72,7 @@ function HistoryList({ userId, category }: { userId: string; category: AuditCate
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label={CATEGORY_LABEL[category]}>
+      <ul className="card-list coord-history" aria-label={CATEGORY_LABEL[category]}>
         {state.items.map((event) => (
           <li key={event.id} className="card">
             <EventText event={event} />

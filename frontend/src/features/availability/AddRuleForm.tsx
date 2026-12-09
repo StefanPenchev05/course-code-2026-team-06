@@ -97,7 +97,7 @@ export function AddRuleForm({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="form" aria-labelledby="add-rule-heading">
+    <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="form teaching-rule-form" aria-labelledby="add-rule-heading">
       <h3 id="add-rule-heading">Add a weekly time</h3>
       {formError && (
         <div ref={alertRef} tabIndex={-1}>

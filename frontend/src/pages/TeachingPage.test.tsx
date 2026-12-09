@@ -72,6 +72,23 @@ describe('TeachingPage', () => {
     expect(within(requestsSection()).getByText('Waiting for your answer')).toBeInTheDocument();
   });
 
+  it('lists requests by reply deadline, even when the later session needs an earlier reply', async () => {
+    const now = Date.now();
+    const laterDeadline = new Date(now + 12 * HOUR).toISOString();
+    const earlierDeadline = new Date(now + HOUR).toISOString();
+    mockQueues([
+      session({ subject_name: 'Algorithms', expires_at: laterDeadline }),
+      session({ id: 'ses-2', subject_name: 'Databases', starts_at: new Date(now + 72 * HOUR).toISOString(), expires_at: earlierDeadline }),
+    ], []);
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Requests waiting for you (2)' });
+    const [firstRequest, secondRequest] = within(requestsSection()).getAllByRole('listitem');
+    expect(within(firstRequest).getByRole('heading', { name: 'Databases' })).toBeVisible();
+    expect(within(secondRequest).getByRole('heading', { name: 'Algorithms' })).toBeVisible();
+    expect(within(firstRequest).getByText(/^Answer by /).querySelector('time')).toHaveAttribute('datetime', earlierDeadline);
+  });
+
   it('accepts an online request only with a valid meeting link, then moves it to confirmed', async () => {
     const { calls } = mockQueues([session()], [], {
       [`POST ${QUEUE}/ses-1/accept`]: ({ body }) => json(200, { data: session({ status: 'ACCEPTED', ...(body as Record<string, unknown>) }) }),
@@ -93,6 +110,22 @@ describe('TeachingPage', () => {
     expect(within(confirmedSection()).getByRole('link', { name: 'https://teams.example/meet/1' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Requests waiting for you (0)' })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ meeting_link: 'https://teams.example/meet/1' });
+  });
+
+  it('moves focus into an opened decision form and back to its trigger', async () => {
+    mockQueues([session()], []);
+    renderPage();
+    const user = userEvent.setup();
+
+    (await screen.findByRole('button', { name: /^Decline Algorithms/ })).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('Reason for declining')).toHaveFocus();
+
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: /^Decline Algorithms/ })).toHaveFocus();
   });
 
   it('asks for a room for an on-site request', async () => {

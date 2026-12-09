@@ -6,8 +6,8 @@ export function CoordinatorTutorApplicationPage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page coord-page coord-detail">
+      <p className="coord-back">
         <Link to="/coordinator/tutor-applications">← All tutor applications</Link>
       </p>
       <ApplicationReview key={id} id={id} />

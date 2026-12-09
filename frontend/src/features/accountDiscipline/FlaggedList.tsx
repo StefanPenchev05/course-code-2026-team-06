@@ -36,7 +36,7 @@ export function FlaggedList() {
     return (
       <>
         {announcement}
-        <p>No accounts of your faculty are flagged.</p>
+        <p className="coord-empty">No accounts of your faculty are flagged.</p>
       </>
     );
   }
@@ -44,7 +44,7 @@ export function FlaggedList() {
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label="Flagged accounts">
+      <ul className="card-list coord-queue" aria-label="Flagged accounts">
         {state.items.map((flag) => (
           <li key={flag.flag_id} className="card">
             <div className="session__head">

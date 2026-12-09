@@ -4,6 +4,7 @@ import { OneOffForm } from '../features/availability/OneOffForm';
 import { UpcomingWindows } from '../features/availability/UpcomingWindows';
 import { WeeklyRules } from '../features/availability/WeeklyRules';
 import { useLiveRefresh } from '../shared/realtime';
+import '../styles/teaching.css';
 
 /** A tutor manages when students can book them (#31). */
 export function TutorAvailabilityPage() {
@@ -18,12 +19,20 @@ export function TutorAvailabilityPage() {
   useLiveRefresh(['availability.changed'], () => setLiveKey((n) => n + 1), { entityId: user?.id });
 
   return (
-    <section className="page">
-      <h1>My availability</h1>
-      <p>Students can book you only during these times, for any subject you are approved for.</p>
-      <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
-      <OneOffForm onAdded={changed} />
-      <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+    <section className="page teaching-page">
+      <header className="teaching-page__header">
+        <div>
+          <h1>My availability</h1>
+          <p>Publish times for students to request a session in any subject you’re approved to teach.</p>
+        </div>
+      </header>
+      <div className="teaching-grid teaching-grid--availability">
+        <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+        <div className="teaching-stack">
+          <OneOffForm onAdded={changed} />
+          <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+        </div>
+      </div>
     </section>
   );
 }

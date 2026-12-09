@@ -46,7 +46,7 @@ export function StudentApplications() {
   const sentAndWaiting = submitted !== null && !state.items.some((a) => a.id === submitted.id && a.status !== 'PENDING');
 
   return (
-    <>
+    <div className="application-desk">
       <section aria-labelledby="apply-heading">
         <h2 id="apply-heading">Apply for a subject</h2>
         {submitted && sentAndWaiting ? (
@@ -75,6 +75,6 @@ export function StudentApplications() {
           onLoadMore={loadMore}
         />
       </section>
-    </>
+    </div>
   );
 }

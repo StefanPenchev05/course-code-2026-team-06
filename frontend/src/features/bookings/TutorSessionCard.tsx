@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
-import { Alert, Button, ConfirmAction, TextArea, TextField } from '../../shared/ui';
-import { browserTimeZone, MODE_LABEL } from '../../shared/utils/datetime';
+import { Alert, Button, ConfirmAction, DateMarker, TextArea, TextField } from '../../shared/ui';
+import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { ParticipantNoShow } from '../noShowReports';
 import { sessionsApi } from './api';
 import {
@@ -39,9 +39,24 @@ type Panel = 'none' | 'accept' | 'decline';
 export function TutorSessionCard({ session, onChanged, onStale, timeZone = browserTimeZone(), now }: TutorSessionCardProps) {
   const [panel, setPanel] = useState<Panel>('none');
   const [completeError, setCompleteError] = useState<string | null>(null);
+  const acceptButton = useRef<HTMLButtonElement>(null);
+  const declineButton = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<'accept' | 'decline' | null>(null);
   const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
   const label = `${session.subject_name} on ${when.format(new Date(session.starts_at))}`;
+
+  useEffect(() => {
+    if (panel !== 'none' || returnTo.current === null) return;
+    const trigger = returnTo.current === 'accept' ? acceptButton : declineButton;
+    trigger.current?.focus();
+    returnTo.current = null;
+  }, [panel]);
+
+  function closePanel(action: 'accept' | 'decline') {
+    returnTo.current = action;
+    setPanel('none');
+  }
 
   async function complete() {
     setCompleteError(null);
@@ -55,34 +70,43 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
   }
 
   return (
-    <li className="card session">
-      <div className="session__head">
-        <h3 className="card__title">{session.subject_name}</h3>
-        <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>
+    <li className="card session teaching-session">
+      <div className="agenda-item">
+        <DateMarker dateTime={session.starts_at} timeZone={timeZone} />
+        <div>
+          <div className="session__head">
+            <h3 className="card__title">{session.subject_name}</h3>
+            <span className={`badge badge--${session.status.toLowerCase()}`}>{statusLabel(session)}</span>
+          </div>
+          <p className="card__meta">
+            {timeRange(session, timeZone)} · {session.duration_minutes} min · {MODE_LABEL[session.mode]} ·{' '}
+            {PURPOSE_LABEL[session.purpose] ?? session.purpose}
+          </p>
+        </div>
       </div>
-      <p className="card__meta">
-        {when.format(new Date(session.starts_at))}–{until.format(new Date(session.ends_at))} · {session.duration_minutes} min ·{' '}
-        {MODE_LABEL[session.mode]} · {PURPOSE_LABEL[session.purpose] ?? session.purpose}
-      </p>
-      <p>
+      {session.status === 'REQUESTED' && (
+        <p className="teaching-session__deadline">
+          Answer by <time dateTime={session.expires_at}>{when.format(new Date(session.expires_at))}</time>, otherwise the request expires.
+        </p>
+      )}
+      <p className="teaching-session__note">
         <span className="muted">The student wrote:</span> {session.description}
       </p>
 
       {session.status === 'REQUESTED' && (
         <>
-          <p className="muted">Answer by {when.format(new Date(session.expires_at))}, otherwise the request expires.</p>
           {panel === 'none' && (
             <div className="button-row">
-              <Button onClick={() => setPanel('accept')} aria-label={`Accept ${label}`}>
+              <Button ref={acceptButton} onClick={() => setPanel('accept')} aria-label={`Accept ${label}`}>
                 Accept
               </Button>
-              <Button variant="secondary" onClick={() => setPanel('decline')} aria-label={`Decline ${label}`}>
+              <Button ref={declineButton} variant="secondary" onClick={() => setPanel('decline')} aria-label={`Decline ${label}`}>
                 Decline
               </Button>
             </div>
           )}
-          {panel === 'accept' && <AcceptForm session={session} onCancel={() => setPanel('none')} onDone={onChanged} onStale={onStale} />}
-          {panel === 'decline' && <DeclineForm session={session} onCancel={() => setPanel('none')} onDone={onChanged} onStale={onStale} />}
+          {panel === 'accept' && <AcceptForm session={session} onCancel={() => closePanel('accept')} onDone={onChanged} onStale={onStale} />}
+          {panel === 'decline' && <DeclineForm session={session} onCancel={() => closePanel('decline')} onDone={onChanged} onStale={onStale} />}
         </>
       )}
 
@@ -178,6 +202,7 @@ function AcceptForm({
         label={online ? 'Meeting link' : 'Room or place'}
         name={online ? 'meeting_link' : 'meeting_room'}
         type={online ? 'url' : 'text'}
+        autoFocus
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
@@ -246,6 +271,7 @@ function DeclineForm({
       <TextArea
         label="Reason for declining"
         name="reason"
+        autoFocus
         value={reason}
         onChange={(event) => {
           setReason(event.target.value);

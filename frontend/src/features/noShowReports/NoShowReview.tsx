@@ -93,58 +93,62 @@ export function NoShowReview({ id }: { id: string }) {
         </Alert>
       )}
 
-      <dl className="details">
-        <dt>Status</dt>
-        <dd>
-          <NoShowStatusBadge status={report.status} />
-        </dd>
-        <dt>Session</dt>
-        <dd>Ref. {reference(report.session_id)}</dd>
-        <dt>Reported by</dt>
-        <dd>Participant ref. {reference(report.reporter_user_id)}</dd>
-        <dt>Said to be absent</dt>
-        <dd>Participant ref. {reference(report.absent_user_id)}</dd>
-        <dt>Reported</dt>
-        <dd>{formatDateTime(report.reported_at)}</dd>
-        {report.reviewed_at && (
-          <>
-            <dt>Decided</dt>
-            <dd>{formatDateTime(report.reviewed_at)}</dd>
-          </>
+      <div className="coord-case-grid">
+        <section className="coord-evidence" aria-labelledby="case-details-heading">
+          <h2 id="case-details-heading">Report details</h2>
+          <dl className="details">
+            <dt>Status</dt>
+            <dd>
+              <NoShowStatusBadge status={report.status} />
+            </dd>
+            <dt>Session</dt>
+            <dd>Ref. {reference(report.session_id)}</dd>
+            <dt>Reported by</dt>
+            <dd>Participant ref. {reference(report.reporter_user_id)}</dd>
+            <dt>Said to be absent</dt>
+            <dd>Participant ref. {reference(report.absent_user_id)}</dd>
+            <dt>Reported</dt>
+            <dd>{formatDateTime(report.reported_at)}</dd>
+            {report.reviewed_at && (
+              <>
+                <dt>Decided</dt>
+                <dd>{formatDateTime(report.reviewed_at)}</dd>
+              </>
+            )}
+          </dl>
+
+          <h2>What the reporter says</h2>
+          <p className="preserve-lines">{report.description}</p>
+          <p className="muted">
+            This is an allegation, not a fact. If the other participant also reported this session, that report is a separate entry in the
+            list and is decided on its own.
+          </p>
+
+          {report.resolution_note && (
+            <>
+              <h2>Decision note</h2>
+              <p className="preserve-lines">{report.resolution_note}</p>
+            </>
+          )}
+        </section>
+        {report.status === 'PENDING' && (
+          <DecisionForm
+            id={report.id}
+            onDecided={(updated) => {
+              setDone(
+                updated.status === 'CONFIRMED'
+                  ? 'No-show confirmed. A violation was recorded for the absent participant.'
+                  : 'Report rejected. The session’s outcome stays as it was.',
+              );
+              setLoad({ version, status: 'ready', report: updated });
+            }}
+            onConflict={(message) => {
+              setConflict(message);
+              setVersion((n) => n + 1);
+            }}
+          />
         )}
-      </dl>
-
-      <h2>What the reporter says</h2>
-      <p className="preserve-lines">{report.description}</p>
-      <p className="muted">
-        This is an allegation, not a fact. If the other participant also reported this session, that report is a separate entry in the
-        list and is decided on its own.
-      </p>
-
-      {report.resolution_note && (
-        <>
-          <h2>Decision note</h2>
-          <p className="preserve-lines">{report.resolution_note}</p>
-        </>
-      )}
-
-      {report.status === 'PENDING' && (
-        <DecisionForm
-          id={report.id}
-          onDecided={(updated) => {
-            setDone(
-              updated.status === 'CONFIRMED'
-                ? 'No-show confirmed. A violation was recorded for the absent participant.'
-                : 'Report rejected. The session’s outcome stays as it was.',
-            );
-            setLoad({ version, status: 'ready', report: updated });
-          }}
-          onConflict={(message) => {
-            setConflict(message);
-            setVersion((n) => n + 1);
-          }}
-        />
-      )}
+      </div>
     </>
   );
 }
@@ -198,7 +202,7 @@ function DecisionForm({ id, onDecided, onConflict }: DecisionFormProps) {
   }
 
   return (
-    <section aria-labelledby="decision-heading">
+    <section className="coord-decision" aria-labelledby="decision-heading">
       <h2 id="decision-heading">Decision</h2>
       <ul className="muted">
         <li>

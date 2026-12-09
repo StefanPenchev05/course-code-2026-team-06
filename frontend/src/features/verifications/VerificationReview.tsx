@@ -123,61 +123,65 @@ export function VerificationReview({ id }: { id: string }) {
         </div>
       )}
 
-      <dl className="details">
-        <dt>Status</dt>
-        <dd>
-          <VerificationStatusBadge status={verification.status} />
-        </dd>
-        {verification.name && (
-          <>
-            <dt>Name</dt>
-            <dd>{verification.name}</dd>
-          </>
-        )}
-        {verification.email && (
-          <>
-            <dt>University email</dt>
-            <dd>{verification.email}</dd>
-          </>
-        )}
-        {verification.student_number && (
-          <>
-            <dt>Student ID</dt>
-            <dd>{verification.student_number}</dd>
-          </>
-        )}
-        {program && (
-          <>
-            <dt>Program</dt>
-            <dd>{program}</dd>
-          </>
-        )}
-        <dt>Submitted</dt>
-        <dd>{formatDateTime(verification.submitted_at)}</dd>
-        {verification.reviewed_at && (
-          <>
-            <dt>Decided</dt>
-            <dd>{formatDateTime(verification.reviewed_at)}</dd>
-          </>
-        )}
-        {verification.rejection_reason && (
-          <>
-            <dt>Rejection reason</dt>
-            <dd className="preserve-lines">{verification.rejection_reason}</dd>
-          </>
-        )}
-      </dl>
-      {!verification.name && (
-        <p className="muted">The student has moved to another faculty, so their current details are no longer shown here.</p>
-      )}
-
-      {verification.status === 'PENDING' && !success && (
-        <section aria-labelledby="decision-heading">
-          <h2 id="decision-heading">Decision</h2>
-          <p>Check the name, student ID and program against the university’s records before you decide.</p>
-          <DecisionPanel onApprove={() => decide(null)} onReject={(reason) => decide(reason)} />
+      <div className="coord-case-grid">
+        <section className="coord-evidence" aria-labelledby="case-details-heading">
+          <h2 id="case-details-heading">Registration details</h2>
+          <dl className="details">
+            <dt>Status</dt>
+            <dd>
+              <VerificationStatusBadge status={verification.status} />
+            </dd>
+            {verification.name && (
+              <>
+                <dt>Name</dt>
+                <dd>{verification.name}</dd>
+              </>
+            )}
+            {verification.email && (
+              <>
+                <dt>University email</dt>
+                <dd>{verification.email}</dd>
+              </>
+            )}
+            {verification.student_number && (
+              <>
+                <dt>Student ID</dt>
+                <dd>{verification.student_number}</dd>
+              </>
+            )}
+            {program && (
+              <>
+                <dt>Program</dt>
+                <dd>{program}</dd>
+              </>
+            )}
+            <dt>Submitted</dt>
+            <dd>{formatDateTime(verification.submitted_at)}</dd>
+            {verification.reviewed_at && (
+              <>
+                <dt>Decided</dt>
+                <dd>{formatDateTime(verification.reviewed_at)}</dd>
+              </>
+            )}
+            {verification.rejection_reason && (
+              <>
+                <dt>Rejection reason</dt>
+                <dd className="preserve-lines">{verification.rejection_reason}</dd>
+              </>
+            )}
+          </dl>
+          {!verification.name && (
+            <p className="muted">The student has moved to another faculty, so their current details are no longer shown here.</p>
+          )}
         </section>
-      )}
+        {verification.status === 'PENDING' && !success && (
+          <section className="coord-decision" aria-labelledby="decision-heading">
+            <h2 id="decision-heading">Decision</h2>
+            <p>Check the name, student ID and program against the university’s records before you decide.</p>
+            <DecisionPanel onApprove={() => decide(null)} onReject={(reason) => decide(reason)} />
+          </section>
+        )}
+      </div>
     </>
   );
 }

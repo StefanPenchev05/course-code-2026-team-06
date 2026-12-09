@@ -20,22 +20,26 @@ export function CoordinatorTutorApplicationsPage() {
   const status: ApplicationStatus = isApplicationStatus(requested) ? requested : 'PENDING';
 
   return (
-    <section className="page">
-      <h1>Tutor applications</h1>
-      <p>Applications from students in your faculty. Approving one adds the subject to the student's tutor profile.</p>
-      <SelectField
-        label="Show applications"
-        value={status}
-        onChange={(event) =>
-          setParams(event.target.value === 'PENDING' ? {} : { status: event.target.value }, { replace: true })
-        }
-      >
-        {APPLICATION_STATUSES.map((option) => (
-          <option key={option} value={option}>
-            {FILTER_LABELS[option]}
-          </option>
-        ))}
-      </SelectField>
+    <section className="page coord-page">
+      <header className="coord-page-heading">
+        <h1>Tutor applications</h1>
+        <p>Applications from students in your faculty. Approving one adds the subject to the student's tutor profile.</p>
+      </header>
+      <div className="filters">
+        <SelectField
+          label="Show applications"
+          value={status}
+          onChange={(event) =>
+            setParams(event.target.value === 'PENDING' ? {} : { status: event.target.value }, { replace: true })
+          }
+        >
+          {APPLICATION_STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {FILTER_LABELS[option]}
+            </option>
+          ))}
+        </SelectField>
+      </div>
       <ApplicationQueue key={status} status={status} />
     </section>
   );

@@ -50,7 +50,7 @@ export function NoShowList({ status }: { status: NoShowStatus }) {
     return (
       <>
         {announcement}
-        <p>{EMPTY[status]}</p>
+        <p className="coord-empty">{EMPTY[status]}</p>
       </>
     );
   }
@@ -58,7 +58,7 @@ export function NoShowList({ status }: { status: NoShowStatus }) {
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label={LIST_NAME[status]}>
+      <ul className="card-list coord-queue" aria-label={LIST_NAME[status]}>
         {state.items.map((report) => (
           <li key={report.id} className="card">
             <div className="session__head">

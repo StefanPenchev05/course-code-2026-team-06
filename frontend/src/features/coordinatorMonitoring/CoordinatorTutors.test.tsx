@@ -28,6 +28,26 @@ const tutorCalls = (calls: MockCall[]) => calls.filter((c) => c.url.startsWith('
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Coordinator home', () => {
+  it('opens the faculty navigation and returns focus to its toggle after choosing a destination', async () => {
+    mockCoordinator({});
+    renderApp('/coordinator');
+    const user = userEvent.setup();
+
+    const toggle = await screen.findByRole('button', { name: 'Faculty workspace' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    const navigation = screen.getByRole('navigation', { name: 'Faculty workspace' });
+    expect(within(navigation).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await user.click(within(navigation).getByRole('link', { name: 'Tutors' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tutors' })).toBeInTheDocument();
+    expect(within(navigation).getByRole('link', { name: 'Tutors' })).toHaveAttribute('aria-current', 'page');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
   it('shows the faculty totals and links to the tools', async () => {
     mockCoordinator({
       'GET /api/v1/coordinator/statistics': () =>
@@ -53,8 +73,8 @@ describe('Coordinator home', () => {
     expect(await value('Hours taught')).toHaveTextContent('15');
     expect(await value('Average rating')).toHaveTextContent('4.6 / 5');
     expect(await value('Ratings')).toHaveTextContent('9');
-    expect(screen.getByRole('link', { name: 'Tutors' })).toHaveAttribute('href', '/coordinator/tutors');
-    expect(screen.getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
+    expect(within(screen.getByRole('region', { name: 'Manage' })).getByRole('link', { name: 'Tutors' })).toHaveAttribute('href', '/coordinator/tutors');
+    expect(within(screen.getByRole('region', { name: 'Review' })).getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
   });
 
   it('can try again when the totals fail to load', async () => {

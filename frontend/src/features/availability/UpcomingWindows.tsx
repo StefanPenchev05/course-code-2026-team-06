@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
-import { Alert, Button, ConfirmAction, Spinner } from '../../shared/ui';
+import { Alert, Button, ConfirmAction, DateMarker, Spinner } from '../../shared/ui';
 import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { availabilityApi } from './api';
 import { availabilityError } from './errors';
@@ -67,9 +67,9 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
   const refreshing = load !== null && load.key !== key;
 
   return (
-    <section aria-labelledby="upcoming-heading" aria-busy={refreshing || undefined}>
+    <section className="teaching-panel teaching-availability" aria-labelledby="upcoming-heading" aria-busy={refreshing || undefined}>
       <h2 id="upcoming-heading">Upcoming free times</h2>
-      <p className="muted">The next {WEEKS} weeks, shown in your time zone ({timeZone}). Times students booked are included.</p>
+      <p className="teaching-panel__hint">The next {WEEKS} weeks in {timeZone}, including times students have already booked.</p>
       {notice?.reloadKey === reloadKey && <Alert kind="success">{notice.text}</Alert>}
       {!current && <Spinner label="Loading your free times…" />}
       {current?.status === 'error' && (
@@ -84,19 +84,21 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
         </Alert>
       )}
       {current?.status === 'ok' && current.windows.length === 0 && (
-        <p>You have no free times in the next {WEEKS} weeks. Add one below so students can book you.</p>
+        <p className="teaching-empty">You have no free times in the next {WEEKS} weeks. Add a one-off or weekly time so students can book you.</p>
       )}
       {current?.status === 'ok' && current.windows.length > 0 && (
-        <div className="day-list">
+        <div className="day-list teaching-availability__days">
           {groupByDay(current.windows, timeZone).map((day) => (
-            <div key={day.key} className="day">
-              <h3 className="day__title">{day.label}</h3>
+            <div key={day.key} className="day agenda-item">
+              <h3 className="day__title" aria-label={day.label}>
+                <DateMarker dateTime={day.items[0].starts_at} timeZone={timeZone} />
+              </h3>
               <ul className="window-list">
                 {day.items.map((window) => {
                   const when = `${day.label}, ${timeRange(window, timeZone)}`;
                   return (
                     <li key={window.id} className="window">
-                      <span>
+                      <span className="teaching-availability__window-text">
                         <span className="slot__time">{timeRange(window, timeZone)}</span>{' '}
                         <span className="muted">
                           {MODE_LABEL[window.allowed_mode] ?? window.allowed_mode} · {window.is_recurring ? 'Weekly' : 'One-off'}

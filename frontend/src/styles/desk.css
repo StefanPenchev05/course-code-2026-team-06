@@ -1,0 +1,253 @@
+/* Student desk, booking, and public entry layouts */
+.home__desk,
+.booking-desk,
+.application-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: clamp(1.3rem, 3.2vw, 3.25rem);
+  align-items: start;
+}
+.home__side { display: grid; gap: 1rem; }
+.home-search {
+  --color-text: #fff;
+  --color-muted: #c9dde4;
+  color: var(--color-text);
+  background:
+    linear-gradient(118deg, transparent 80%, #284958 80%, #284958 86%, transparent 86%) top right / 100% 11rem no-repeat,
+    #1e3446;
+  padding: clamp(1.25rem, 4vw, 3.4rem);
+  border-radius: var(--radius);
+}
+.home-search h2 { margin: 0; font-size: clamp(2.25rem, 5vw, 4.2rem); letter-spacing: -0.04em; }
+.home-search > p { font-size: 1.1rem; max-width: 36ch; color: #dcebf0; margin: 0.55rem 0 2rem; }
+.home-search .field__input { color: #1e3446; }
+.home-search .field__input:focus-visible,
+.home-search .button:focus-visible { outline-color: #b6e4f2; }
+.home-search .choice-list { --color-muted: #526570; color: #1e3446; }
+.home-search .button--link { color: #e0f3f8; }
+.home-search .field__hint { color: #c9dde4; }
+.home-agenda {
+  background: var(--color-surface);
+  padding: clamp(1.15rem, 2.5vw, 2rem);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
+}
+.home-agenda h2 { margin: 0 0 1rem; }
+.home-agenda__session { margin-bottom: 1.25rem; }
+.home-agenda__session h3 { margin-top: 0.35rem; font-size: 1.35rem; }
+.home-agenda__session p { margin: 0.35rem 0 0; }
+.destination-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  padding: 1rem 1.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-decoration: none;
+}
+.destination-link strong { font-size: 1.25rem; }
+.destination-link span { grid-row: 2; color: var(--color-muted); }
+.destination-link::after { content: '→' / ''; grid-area: 1 / 2 / 3; align-self: center; font-size: 1.35rem; }
+.destination-link:hover { border-color: var(--color-primary); background: var(--color-info-bg); }
+
+.discovery .discovery__filters {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
+  border-radius: var(--radius);
+  padding: clamp(1rem, 3vw, 2rem);
+  max-width: 59rem;
+}
+.discovery .choice-list { max-width: 44rem; }
+.choice-list__item strong { padding-inline-end: 0.3rem; }
+.discovery .tutor-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem 2rem;
+  max-width: 59rem;
+}
+.tutor-result__summary { flex: 1 1 18rem; min-width: 0; }
+.tutor-result h3 { font-size: 1.4rem; }
+
+.back-link { margin: 0 0 0.9rem; font-weight: 600; }
+.profile-heading {
+  background: var(--color-text);
+  color: white;
+  border-radius: var(--radius);
+  padding: clamp(1.35rem, 4vw, 3rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+.profile-heading h1 { margin: 0; }
+.profile-heading p { max-width: 62ch; }
+.profile-heading .profile-heading__rating {
+  background: #e1eef2;
+  color: #1e3446;
+  border-radius: 0.25rem;
+  padding: 0.4rem 0.7rem;
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+}
+.profile-subjects { margin-block: 1.35rem 2rem; }
+.profile-subjects__list {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 0.55rem;
+}
+.profile-subjects__list li {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  max-width: 38rem;
+  overflow-wrap: anywhere;
+}
+.profile-subjects__list p { margin: 0.3rem 0 0; }
+.booking-desk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.booking-desk .free-times,
+.booking-desk .booking {
+  padding: clamp(1rem, 2.5vw, 1.8rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  min-width: 0;
+  margin: 0;
+}
+.booking-desk .booking { border-top: 4px solid var(--color-primary); }
+.free-times > h2 { margin-top: 0; }
+.free-times > p { margin: 0.45rem 0 1.1rem; }
+.free-times__day {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--color-border);
+}
+.free-times__day .slot-list { align-items: start; }
+.free-times__day .slot__button { display: grid; align-content: center; width: 100%; }
+.free-times__day .slot__button[aria-pressed='true'] { background: var(--color-info-bg); box-shadow: inset 0 0 0 2px var(--color-primary); }
+.booking__window {
+  padding: 0.55rem 0.75rem;
+  background: var(--color-info-bg);
+  border-radius: 0.3rem;
+  margin: 0.5rem 0 1.1rem;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.booking__summary {
+  display: grid;
+  margin: 0 0 0.35rem;
+  border-block: 1px solid var(--color-border);
+  padding-block: 0.7rem;
+}
+.booking .form { margin-bottom: 0; }
+
+.agenda-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(0.65rem, 1.8vw, 1.4rem);
+}
+.date-marker {
+  min-width: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  border-top: 3px solid var(--color-primary);
+  border-radius: 0.25rem;
+  padding: 0.34rem 0.45rem 0.48rem;
+  background: var(--color-info-bg);
+  color: var(--color-primary);
+  line-height: 1.08;
+  font-weight: 600;
+  font-size: 0.87rem;
+}
+.date-marker strong {
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-size: 2.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.session .session__body { min-width: 0; }
+.session__body .session__deadline {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.25rem;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
+.application-desk > section,
+.page--reading > form {
+  padding: clamp(1rem, 2.4vw, 1.8rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.application-desk > section > h2:first-child { margin-top: 0; }
+
+.sign-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: min(41rem, 76dvh);
+  max-width: 74rem;
+  margin-inline: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.sign-in__intro {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #1e3446;
+  color: #fff;
+  padding: clamp(2.15rem, 6vw, 5.4rem);
+}
+.sign-in__intro > p { margin: 0 0 0.7rem; font-weight: 600; color: #c9dde4; }
+.sign-in__intro > strong {
+  display: block;
+  font-size: clamp(3rem, 7vw, 6.7rem);
+  letter-spacing: -0.06em;
+  line-height: 0.91;
+  max-width: 6ch;
+}
+.sign-in__graphic {
+  position: absolute;
+  right: -3rem;
+  bottom: -3rem;
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  z-index: -1;
+  rotate: -22deg;
+  opacity: 0.65;
+}
+.sign-in__graphic i { height: 12rem; width: clamp(3rem, 6vw, 6rem); background: #315564; border-radius: 4rem 4rem 0 0; }
+.sign-in__graphic i:nth-child(2) { height: 19rem; background: #376476; }
+.sign-in__graphic i:nth-child(3) { height: 26rem; background: #408395; }
+.sign-in__content { min-width: 0; align-self: center; padding: clamp(1.1rem, 5vw, 4.3rem); }
+.sign-in__content > p { margin: 0 0 1rem; }
+.sign-in__help { padding: 0.35rem 0 0; border-top: 1px solid var(--color-border); }
+.sign-in__help summary { cursor: pointer; color: var(--color-primary); font-weight: 600; padding-block: 0.65rem; }
+.sign-in__help ul { padding-inline-start: 1.15rem; }
+
+@media (max-width: 58rem) {
+  .home__desk, .application-desk { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}
+@media (max-width: 46rem) {
+  .booking-desk, .sign-in { grid-template-columns: minmax(0, 1fr); }
+  .sign-in__intro { padding: 1.25rem; }
+  .sign-in__intro > p { margin-bottom: 0.2rem; }
+  .sign-in__intro > strong { max-width: none; font-size: clamp(1.7rem, 7vw, 3rem); }
+  .sign-in__graphic { scale: 0.6; transform-origin: bottom right; }
+}

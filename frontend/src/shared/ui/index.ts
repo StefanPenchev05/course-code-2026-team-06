@@ -6,3 +6,4 @@ export { SelectField } from './SelectField';
 export { PageLoader, Spinner } from './Spinner';
 export { TextArea } from './TextArea';
 export { TextField } from './TextField';
+export { DateMarker } from './DateMarker';

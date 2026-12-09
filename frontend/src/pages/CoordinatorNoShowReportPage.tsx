@@ -6,8 +6,8 @@ export function CoordinatorNoShowReportPage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page coord-page coord-detail">
+      <p className="coord-back">
         <Link to="/coordinator/no-show-reports">← All no-show reports</Link>
       </p>
       <NoShowReview key={id} id={id} />

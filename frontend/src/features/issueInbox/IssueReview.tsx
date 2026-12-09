@@ -89,48 +89,52 @@ export function IssueReview({ id }: { id: string }) {
         </Alert>
       )}
 
-      <dl className="details">
-        <dt>Status</dt>
-        <dd>
-          <IssueStatusBadge status={issue.status} />
-        </dd>
-        <dt>Sent</dt>
-        <dd>{formatDateTime(issue.created_at)}</dd>
-        <dt>About</dt>
-        <dd>{issue.session_id ? `A session (ref. ${reference(issue.session_id)})` : 'No specific session'}</dd>
-        <dt>Reporter ref.</dt>
-        <dd>{reference(issue.reporter_user_id)}</dd>
-        {issue.resolved_at && (
-          <>
-            <dt>Resolved</dt>
-            <dd>{formatDateTime(issue.resolved_at)}</dd>
-          </>
+      <div className="coord-case-grid">
+        <section className="coord-evidence" aria-labelledby="case-details-heading">
+          <h2 id="case-details-heading">Report details</h2>
+          <dl className="details">
+            <dt>Status</dt>
+            <dd>
+              <IssueStatusBadge status={issue.status} />
+            </dd>
+            <dt>Sent</dt>
+            <dd>{formatDateTime(issue.created_at)}</dd>
+            <dt>About</dt>
+            <dd>{issue.session_id ? `A session (ref. ${reference(issue.session_id)})` : 'No specific session'}</dd>
+            <dt>Reporter ref.</dt>
+            <dd>{reference(issue.reporter_user_id)}</dd>
+            {issue.resolved_at && (
+              <>
+                <dt>Resolved</dt>
+                <dd>{formatDateTime(issue.resolved_at)}</dd>
+              </>
+            )}
+          </dl>
+
+          <h2>What happened</h2>
+          <p className="preserve-lines">{issue.description}</p>
+
+          {issue.resolution_note && (
+            <>
+              <h2>Resolution note</h2>
+              <p className="preserve-lines">{issue.resolution_note}</p>
+            </>
+          )}
+        </section>
+        {issue.status === 'OPEN' && (
+          <ResolveForm
+            id={issue.id}
+            onResolved={(updated) => {
+              setResolved(true);
+              setLoad({ version, status: 'ready', issue: updated });
+            }}
+            onConflict={(message) => {
+              setConflict(message);
+              setVersion((n) => n + 1);
+            }}
+          />
         )}
-      </dl>
-
-      <h2>What happened</h2>
-      <p className="preserve-lines">{issue.description}</p>
-
-      {issue.resolution_note && (
-        <>
-          <h2>Resolution note</h2>
-          <p className="preserve-lines">{issue.resolution_note}</p>
-        </>
-      )}
-
-      {issue.status === 'OPEN' && (
-        <ResolveForm
-          id={issue.id}
-          onResolved={(updated) => {
-            setResolved(true);
-            setLoad({ version, status: 'ready', issue: updated });
-          }}
-          onConflict={(message) => {
-            setConflict(message);
-            setVersion((n) => n + 1);
-          }}
-        />
-      )}
+      </div>
     </>
   );
 }
@@ -173,7 +177,7 @@ function ResolveForm({ id, onResolved, onConflict }: ResolveFormProps) {
   }
 
   return (
-    <section aria-labelledby="resolve-heading">
+    <section className="coord-decision" aria-labelledby="resolve-heading">
       <h2 id="resolve-heading">Resolve</h2>
       <p className="muted">
         Resolving closes the report for good; it can’t be reopened or edited. It doesn’t change any session, attendance record or

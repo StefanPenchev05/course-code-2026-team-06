@@ -3,7 +3,7 @@ import { ApiError } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, Spinner, TextArea } from '../../shared/ui';
+import { Alert, Button, DateMarker, Spinner, TextArea } from '../../shared/ui';
 import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { monitoringApi } from './api';
 import { addDays, cancellationError, isCancellable, reasonProblem, startOfWeek, STATUS_LABEL } from './rules';
@@ -96,7 +96,7 @@ export function TutorSchedule({ tutorId, now }: TutorScheduleProps) {
   }
 
   return (
-    <section aria-labelledby={heading}>
+    <section aria-labelledby={heading} className="coord-schedule">
       <h2 id={heading}>Schedule</h2>
       <p className="muted">
         Week of {day.format(from)} – {day.format(addDays(from, 6))}, shown in your time zone ({timeZone}).
@@ -132,8 +132,10 @@ export function TutorSchedule({ tutorId, now }: TutorScheduleProps) {
       {current?.status === 'ready' && current.entries.length > 0 && (
         <div className="day-list">
           {groupByDay(current.entries, timeZone).map((group) => (
-            <div key={group.key}>
-              <h3 className="day__title">{group.label}</h3>
+            <div key={group.key} className="coord-date-group">
+              <h3 className="coord-date-group__label">
+                <DateMarker dateTime={group.items[0].starts_at} timeZone={timeZone} />
+              </h3>
               <ul className="schedule-list">
                 {group.items.map((entry) =>
                   entry.kind === 'AVAILABILITY' ? (

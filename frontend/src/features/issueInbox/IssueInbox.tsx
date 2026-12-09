@@ -43,7 +43,7 @@ export function IssueInbox({ status }: { status: IssueStatus }) {
     return (
       <>
         {announcement}
-        <p>{EMPTY[status]}</p>
+        <p className="coord-empty">{EMPTY[status]}</p>
       </>
     );
   }
@@ -51,7 +51,7 @@ export function IssueInbox({ status }: { status: IssueStatus }) {
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label={status === 'OPEN' ? 'Open reports' : 'Resolved reports'}>
+      <ul className="card-list coord-queue" aria-label={status === 'OPEN' ? 'Open reports' : 'Resolved reports'}>
         {state.items.map((issue) => (
           <li key={issue.id} className="card">
             <div className="session__head">

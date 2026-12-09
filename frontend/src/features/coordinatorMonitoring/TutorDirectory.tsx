@@ -120,7 +120,7 @@ function TutorList({ programId, subjectId }: { programId: string; subjectId: str
     return (
       <>
         {announcement}
-        <p>{programId || subjectId ? 'No tutors match these filters.' : 'Your faculty has no approved tutors yet.'}</p>
+        <p className="coord-empty">{programId || subjectId ? 'No tutors match these filters.' : 'Your faculty has no approved tutors yet.'}</p>
       </>
     );
   }
@@ -128,7 +128,7 @@ function TutorList({ programId, subjectId }: { programId: string; subjectId: str
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label="Tutors">
+      <ul className="card-list coord-queue" aria-label="Tutors">
         {state.items.map((tutor) => (
           <li key={tutor.id} className="card">
             <div className="session__head">

@@ -33,7 +33,7 @@ export function VerificationQueue() {
     return (
       <>
         {announcement}
-        <p>No registrations are waiting for review.</p>
+        <p className="coord-empty">No registrations are waiting for review.</p>
       </>
     );
   }
@@ -41,7 +41,7 @@ export function VerificationQueue() {
   return (
     <>
       {announcement}
-      <ul className="card-list" aria-label="Registrations waiting for review">
+      <ul className="card-list coord-queue" aria-label="Registrations waiting for review">
         {state.items.map((verification) => (
           <li key={verification.id} className="card">
             <h2 className="tutor-card__name">

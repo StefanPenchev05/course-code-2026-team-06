@@ -13,13 +13,15 @@ export function CoordinatorNoShowReportsPage() {
   const reportHours = usePolicy().policy?.attendance.no_show_report_hours;
 
   return (
-    <section className="page">
-      <h1>No-show reports</h1>
-      <p>
-        Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
-        {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each report is an
-        allegation that you confirm or reject. General problem reports are separate.
-      </p>
+    <section className="page coord-page">
+      <header className="coord-page-heading">
+        <h1>No-show reports</h1>
+        <p>
+          Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
+          {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each report is an
+          allegation that you confirm or reject. General problem reports are separate.
+        </p>
+      </header>
       <div className="filters">
         <SelectField
           label="Show reports"

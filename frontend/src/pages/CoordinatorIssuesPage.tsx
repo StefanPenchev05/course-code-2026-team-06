@@ -11,12 +11,14 @@ export function CoordinatorIssuesPage() {
   const status: IssueStatus = isIssueStatus(requested) ? requested : 'OPEN';
 
   return (
-    <section className="page">
-      <h1>Problem reports</h1>
-      <p>
-        General problems that students and tutors reported to your faculty: about a session of one of your faculty’s tutors, or
-        from a student of your faculty. No-show reports are separate.
-      </p>
+    <section className="page coord-page">
+      <header className="coord-page-heading">
+        <h1>Problem reports</h1>
+        <p>
+          General problems that students and tutors reported to your faculty: about a session of one of your faculty’s tutors, or
+          from a student of your faculty. No-show reports are separate.
+        </p>
+      </header>
       <div className="filters">
         <SelectField
           label="Show reports"
