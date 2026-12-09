@@ -5,13 +5,14 @@ x-demo-env: &demo-env
   DATABASE_URL: postgres://tutti:tutti_dev@127.0.0.1:5432/tutti_demo?sslmode=disable
   REDIS_URL: redis://redis:6379/0
 
-  PUBLIC_ORIGIN: http://127.0.0.1:5175
+  PUBLIC_ORIGIN: &demo-origin http://127.0.0.1:5175
   HTTP_ADDR: 127.0.0.1:18180
 
   DEVELOPMENT_PASSWORD_AUTH: "false"
   UNIVERSITY_EMAIL_DOMAINS: example.test
 
   OIDC_ENABLED: "true"
+  OIDC_PROMPT_LOGIN: "true"
   OIDC_ISSUER_URL: http://127.0.0.1:8182/realms/tutti-demo
   OIDC_CLIENT_ID: tutti-backend
   OIDC_CLIENT_SECRET: tutti-local-demo-client
@@ -51,6 +52,9 @@ services:
       - --import-realm
 
     environment:
+      # Keep the local demo JVM within a small Docker Desktop VM.
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx256m"
+      JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2"
       KC_HTTP_PORT: "8182"
       KC_HOSTNAME: http://127.0.0.1:8182
       KC_HEALTH_ENABLED: "true"
@@ -135,10 +139,12 @@ services:
     network_mode: service:postgres
 
     environment:
+      TUTTI_VITE_PUBLIC_ORIGIN: *demo-origin
       TUTTI_VITE_PORT: "5175"
       TUTTI_VITE_API_TARGET: http://127.0.0.1:18180
       VITE_DEV_PASSWORD_LOGIN: "false"
       VITE_SSO_DEMO: "true"
+      VITE_DEMO_LOGOUT_URL: "http://127.0.0.1:8182/realms/tutti-demo/protocol/openid-connect/logout?client_id=tutti-backend&post_logout_redirect_uri=http%3A%2F%2F127.0.0.1%3A5175%2Flogin"
 
     depends_on:
       api:

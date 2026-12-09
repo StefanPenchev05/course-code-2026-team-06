@@ -1,3 +1,4 @@
+import { Alert } from '../shared/ui/Alert';
 import { Button } from '../shared/ui/Button';
 import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
@@ -38,11 +39,20 @@ export function AppLayout() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   async function signOut() {
+    setLogoutFailed(false);
     setBusy(true);
     try {
       await logout();
+      const providerLogout = import.meta.env.DEV && import.meta.env.VITE_DEMO_LOGOUT_URL;
+      if (providerLogout) {
+        window.location.replace(providerLogout);
+        return;
+      }
       navigate('/login', { replace: true });
+    } catch {
+      setLogoutFailed(true);
     } finally {
       setBusy(false);
       setOpen(false);
@@ -208,6 +218,7 @@ export function AppLayout() {
       <div className={user && hasRole(user, 'coordinator') ? 'workspace faculty-workspace' : 'workspace'}>
         <RealtimeNotice />
         <main className="app-main" id="main" tabIndex={-1}>
+          {logoutFailed && <Alert title="Log out failed">Please try Log out again.</Alert>}
           <Outlet />
         </main>
         <SponsorAcknowledgement />

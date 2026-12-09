@@ -2,6 +2,7 @@ import os
 import json
 from hashlib import md5
 from uuid import UUID
+from urllib.parse import urlencode
 
 import demo
 
@@ -64,16 +65,20 @@ existing = json.loads(demo.run([
     "-v", "issuer=" + demo.ISSUER,
 ], env, capture=True, input_data=query))
 
-# A disposable Docker realm can be recreated while PostgreSQL is retained.
-# Rebind synthetic provider subjects instead of treating stale subjects as
-# conflicting identities.
-demo.run([
-    "psql",
-    database_url,
-    "-X",
-    "-v", "ON_ERROR_STOP=1",
-    "-v", "issuer=" + demo.ISSUER,
-], env, input_data="DELETE FROM oidc_identities WHERE issuer = :'issuer';\n")
+# Realm imports skip existing clients. Configure the exact logout destination
+# for both fresh projects and retained demo volumes.
+admin = demo.admin_token(env)
+clients_path = "/admin/realms/tutti-demo/clients"
+clients = demo.provider_request(clients_path + "?" + urlencode({"clientId": env["OIDC_CLIENT_ID"]}), token=admin)
+if len(clients) != 1 or clients[0]["clientId"] != env["OIDC_CLIENT_ID"]:
+    raise ValueError("Expected the configured Docker demo client.")
+client_path = clients_path + "/" + clients[0]["id"]
+client = demo.provider_request(client_path, token=admin)
+attributes = client["attributes"]
+logout_destination = env["PUBLIC_ORIGIN"] + "/login"
+if attributes.get("post.logout.redirect.uris") != logout_destination:
+    attributes["post.logout.redirect.uris"] = logout_destination
+    demo.provider_request(client_path, token=admin, method="PUT", data={"attributes": attributes})
 
 # 5. Provision the original Keycloak accounts.
 

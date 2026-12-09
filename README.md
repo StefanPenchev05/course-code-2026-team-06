@@ -19,11 +19,19 @@ Semester project for Team 6 | Software Engineering (2026). Focused on Agile plan
 - Containerization: Docker
 - CI/CD: GitHub Actions
 
+## Quick start with Docker
+
+From the repository root, run `docker compose up`. Compose starts PostgreSQL, Redis, Keycloak, Mailpit, the Go API, the worker and the frontend. The one-time initializer applies migrations and provisions demo accounts. An `init` exit code of 0 is expected.
+
+Open [Tutti](http://127.0.0.1:5175/login) (`localhost:5175` redirects here before sign-in). Choose university sign-in and use `tutti-demo-student` with the local demo password in `DEMO_IDP_PASSWORD` in `compose.override.yaml`. The Docker demo asks for credentials on each sign-in. Use one of the provisioned demo accounts. Self-registration is disabled in this realm. To end both sessions, click **Log out** in Tutti and confirm **Logout** on the Keycloak page. You will return to Tutti’s `/login` page. The [demo inbox](http://127.0.0.1:8027) is also available locally.
+
+After pulling changes to the initializer or application images, run `docker compose up --build` once. Stop with `docker compose down` to retain the database and realm for the next start.
+
 ## Frontend rebuild demo
 
 The student marketplace, teaching calendar and coordinator workspace run with a dedicated local SSO environment. See the [startup and account guide](docs/frontend-rebuild/run.md) and [technical verification](docs/frontend-rebuild/verification.md).
 
-## Quick start
+## Running the API and frontend outside Docker
 
 Use Go 1.24+, Node.js 24 and npm, Python 3, Docker with Compose v2, PostgreSQL
 client tools, and the PostgreSQL-enabled `migrate` CLI. CI uses PostgreSQL 17,

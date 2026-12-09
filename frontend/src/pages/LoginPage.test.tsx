@@ -199,6 +199,19 @@ describe('after the university sign-in', () => {
 });
 
 describe('logging out', () => {
+  it('keeps the user signed in and offers another attempt when revocation fails', async () => {
+    mockApi({
+      'GET /api/v1/auth/me': () => json(200, verifiedStudent),
+      'POST /api/v1/auth/logout': () => json(503, { error: 'service unavailable' }),
+    });
+    renderAt(['/sessions']);
+    const button = await screen.findByRole('button', { name: 'Log out' });
+    await userEvent.click(button);
+    expect(await screen.findByText('Log out failed')).toBeInTheDocument();
+    expect(button).toBeEnabled();
+    expect(screen.queryByText("You're logged out of Tutti")).not.toBeInTheDocument();
+  });
+
   it('ends the Tutti session, explains the university session, and Back does not reopen protected pages', async () => {
     let session = true;
     const { calls } = mockApi({

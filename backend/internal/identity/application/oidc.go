@@ -14,6 +14,7 @@ import (
 )
 
 type OIDCConfig struct {
+	PromptLogin                                 bool
 	Issuer, ClientID, RedirectURL, PublicOrigin string
 	ClientSecret                                string
 	TransactionTTL                              time.Duration

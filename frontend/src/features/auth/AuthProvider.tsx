@@ -78,13 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } catch (error) {
-      // Already logged out on the server is fine; anything else still ends the local session.
-      if (!(error instanceof ApiError)) throw error;
-    } finally {
-      // Logging out on purpose: no "session ended" warning, but the login page
-      // explains that this doesn't sign the user out of the university account.
-      setState({ status: 'anonymous', user: null, ended: 'signed-out' });
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
     }
+    setState({ status: 'anonymous', user: null, ended: 'signed-out' });
   }, []);
 
   const value = useMemo<AuthContextValue>(

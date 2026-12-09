@@ -46,6 +46,15 @@ func TestDiscoveryAndAuthorization(t *testing.T) {
 	if len(q) != len(want) || q.Get("code_verifier") != "" || q.Get("client_secret") != "" {
 		t.Fatal("unexpected authorization parameters")
 	}
+	p.config.PromptLogin = true
+	target, err = p.AuthorizationURL(context.Background(), "the-state", verifier, "the-nonce")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompted, err := url.Parse(target)
+	if err != nil || prompted.Query().Get("prompt") != "login" {
+		t.Fatal("missing explicit login prompt")
+	}
 	issuer = server.URL + "/wrong" // Exact issuer validation must not be bypassed.
 	if _, err := New(context.Background(), cfg); err == nil {
 		t.Fatal("accepted mismatched issuer")

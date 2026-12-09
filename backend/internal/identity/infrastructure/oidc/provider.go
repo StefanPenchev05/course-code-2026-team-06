@@ -86,5 +86,9 @@ func (p *Provider) AuthorizationURL(ctx context.Context, state, verifier, nonce 
 		return "", err
 	}
 	c := oauth2.Config{ClientID: p.config.ClientID, RedirectURL: p.config.RedirectURL, Endpoint: provider.Endpoint(), Scopes: []string{coreoidc.ScopeOpenID, "profile", "email"}}
-	return c.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), coreoidc.Nonce(nonce)), nil
+	options := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(verifier), coreoidc.Nonce(nonce)}
+	if p.config.PromptLogin {
+		options = append(options, oauth2.SetAuthURLParam("prompt", "login"))
+	}
+	return c.AuthCodeURL(state, options...), nil
 }

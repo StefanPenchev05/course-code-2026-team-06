@@ -146,7 +146,11 @@ export function LoginPage() {
       <details className="sign-in-help">
         <summary>Account and enrollment</summary>
         <p>Sign in to check your registration. Your faculty coordinator verifies your enrollment before you can request a session.</p>
-        <p>If your account is missing or your faculty tools are unavailable, contact your coordinator. Signing out of Tutti leaves your university session open.</p>
+        <p>If your account is missing or your faculty tools are unavailable, contact your coordinator. {
+          import.meta.env.DEV && import.meta.env.VITE_DEMO_LOGOUT_URL
+            ? 'Confirm Log out on the Keycloak page to finish signing out of the demo.'
+            : 'Signing out of Tutti leaves your university session open.'
+        }</p>
       </details>
       {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
     </section></div>

@@ -24,7 +24,11 @@ func oidcSettings(origin string) (*application.OIDCConfig, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg := &application.OIDCConfig{RequestTimeout: timeout, PostLoginPath: env("OIDC_POST_LOGIN_PATH", "/"), PublicOrigin: origin, Issuer: os.Getenv("OIDC_ISSUER_URL"), ClientID: os.Getenv("OIDC_CLIENT_ID"), ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"), RedirectURL: os.Getenv("OIDC_REDIRECT_URL"), TransactionTTL: ttl}
+	promptLogin, err := strconv.ParseBool(env("OIDC_PROMPT_LOGIN", "false"))
+	if err != nil {
+		return nil, fmt.Errorf("OIDC_PROMPT_LOGIN must be a boolean")
+	}
+	cfg := &application.OIDCConfig{PromptLogin: promptLogin, RequestTimeout: timeout, PostLoginPath: env("OIDC_POST_LOGIN_PATH", "/"), PublicOrigin: origin, Issuer: os.Getenv("OIDC_ISSUER_URL"), ClientID: os.Getenv("OIDC_CLIENT_ID"), ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"), RedirectURL: os.Getenv("OIDC_REDIRECT_URL"), TransactionTTL: ttl}
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}

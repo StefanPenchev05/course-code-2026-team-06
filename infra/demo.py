@@ -113,7 +113,7 @@ def verify_project(environment):
             raise ValueError("Unexpected container belongs to the demo project.")
 
 
-def provider_request(path, *, token="", fields=None, data=None):
+def provider_request(path, *, token="", fields=None, data=None, method=None):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     payload = None
     if fields is not None:
@@ -122,10 +122,19 @@ def provider_request(path, *, token="", fields=None, data=None):
     if data is not None:
         payload = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
-    with urlopen(Request(ISSUER.split("/realms/")[0] + path, data=payload, headers=headers), timeout=10) as response:
+    with urlopen(Request(ISSUER.split("/realms/")[0] + path, data=payload, headers=headers, method=method), timeout=10) as response:
         if response.status == 201:
             return response.headers["Location"].rsplit("/", 1)[-1]
+        if response.status == 204:
+            return None
         return json.load(response)
+
+
+def admin_token(environment):
+    return provider_request("/realms/master/protocol/openid-connect/token", fields={
+        "client_id": "admin-cli", "grant_type": "password",
+        "username": environment["KEYCLOAK_ADMIN_USERNAME"], "password": environment["KEYCLOAK_ADMIN_PASSWORD"],
+    })["access_token"]
 
 
 def bind_demo_accounts(environment, accounts=None, existing=None):
@@ -133,10 +142,7 @@ def bind_demo_accounts(environment, accounts=None, existing=None):
         accounts = [(f"tutti-demo-{role}", f"{role}@example.test", "Tutti Demo", last_name,
                      f"f6000000-0000-4000-8000-000000000{suffix}")
                     for role, (last_name, suffix) in ACCOUNTS.items()]
-    token = provider_request("/realms/master/protocol/openid-connect/token", fields={
-        "client_id": "admin-cli", "grant_type": "password",
-        "username": environment["KEYCLOAK_ADMIN_USERNAME"], "password": environment["KEYCLOAK_ADMIN_PASSWORD"],
-    })["access_token"]
+    token = admin_token(environment)
     users = "/admin/realms/tutti-demo/users"
     with tempfile.TemporaryDirectory(prefix="tutti-demo-") as directory:
         operator = str(Path(directory) / ("oidc-provision.exe" if os.name == "nt" else "oidc-provision"))

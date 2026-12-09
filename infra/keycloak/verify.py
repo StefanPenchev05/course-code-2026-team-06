@@ -21,8 +21,9 @@ def check_client(client):
     assert client["standardFlowEnabled"] is True
     for flag in ("implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled", "fullScopeAllowed"):
         assert client[flag] is False, flag
-    assert client["redirectUris"] == [CALLBACK, "http://localhost:5173/api/v1/auth/oidc/callback"]
-    assert client["webOrigins"] == ["http://localhost:8080", "http://localhost:5173"]
+    origins = {"http://localhost:8080", "http://localhost:5173", "http://127.0.0.1:5175"}
+    assert set(client["redirectUris"]) == {origin + "/api/v1/auth/oidc/callback" for origin in origins}
+    assert set(client["webOrigins"]) == origins
     assert client["attributes"]["pkce.code.challenge.method"] == "S256"
     for grant in ("oauth2.device.authorization.grant.enabled", "oidc.ciba.grant.enabled",
                   "standard.token.exchange.enabled", "oauth2.jwt.authorization.grant.enabled"):
