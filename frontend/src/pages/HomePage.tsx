@@ -69,7 +69,7 @@ export function HomePage() {
           </div>
           <div className="overview-links">
             <Link to="/sessions?show=COMPLETED">Completed sessions and feedback</Link>
-            <Link to="/tutor-applications">View tutor applications</Link>
+            <Link to="/tutor-applications">My tutor applications</Link>
           </div>
         </>
       )}

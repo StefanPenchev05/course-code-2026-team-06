@@ -133,3 +133,32 @@ func TestRemindersRunCycleDrainsBatches(t *testing.T) {
 		t.Fatal(n, err)
 	}
 }
+
+type completer func(context.Context, time.Time, int) (int, error)
+
+func (f completer) CompleteEndedSessionsBatch(ctx context.Context, now time.Time, limit int) (int, error) {
+	return f(ctx, now, limit)
+}
+
+// D21: ended sessions are completed in the same bounded way as expirations.
+func TestCompletionsRunCycleDrainsBatches(t *testing.T) {
+	ended, calls := 120, 0
+	w := Completions{BatchSize: 50, MaxBatches: 20, Now: func() time.Time { return time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC) },
+		Service: completer(func(ctx context.Context, _ time.Time, limit int) (int, error) {
+			if _, ok := ctx.Deadline(); !ok || limit != 50 {
+				t.Fatal("each completion batch must be bounded", limit)
+			}
+			calls++
+			n := min(ended, limit)
+			ended -= n
+			return n, nil
+		})}
+	if n, err := w.RunCycle(context.Background()); err != nil || n != 120 || calls != 3 || ended != 0 {
+		t.Fatalf("completed %d sessions in %d batches: %v", n, calls, err)
+	}
+	failure := errors.New("temporary database failure")
+	w.Service = completer(func(context.Context, time.Time, int) (int, error) { return 0, failure })
+	if n, err := w.RunCycle(context.Background()); !errors.Is(err, failure) || n != 0 {
+		t.Fatal(n, err)
+	}
+}

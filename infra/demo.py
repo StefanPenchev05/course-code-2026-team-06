@@ -1,22 +1,21 @@
-#!/usr/bin/env python3
-"""Manage the isolated Tutti course demo using existing Compose and Go commands."""
+"""Shared helpers for the local demo launchers. This file is not run on its own.
+
+infra/rebuild.py (local launcher) and infra/docker-init.py (Docker quick start) import it and set
+PROJECT, ISSUER and COMPOSE for their own environment before calling these functions.
+"""
 import json
 import os
 from pathlib import Path
-import re
-import secrets
 import subprocess
-import sys
 import tempfile
-from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parent.parent
-ENV_FILE = ROOT / ".env.demo"
-PROJECT = "tutti-demo"
-ISSUER = "http://localhost:8180/realms/tutti-demo"
+PROJECT = None  # Compose project name, set by the launcher
+ISSUER = None  # Keycloak realm URL, set by the launcher
+COMPOSE = None  # docker compose command with the launcher's files, set by the launcher
 MARKER = "org.tutti.disposable-demo"
 ACCOUNTS = {
     "coordinator": ("Coordinator", "010"),
@@ -24,63 +23,6 @@ ACCOUNTS = {
     "tutor": ("Tutor", "012"),
     "pending": ("Pending Student", "013"),
 }
-COMPOSE = [
-    "docker", "compose", "--project-name", PROJECT, "--env-file", str(ENV_FILE),
-    "-f", "compose.yaml", "-f", "compose.sso.yaml", "-f", "compose.demo.yaml",
-    "--profile", "workers",
-]
-
-
-def read_environment(create=False):
-    if create and not ENV_FILE.exists():
-        values = {
-            **{key: secrets.token_hex(24) for key in (
-                "POSTGRES_PASSWORD", "KEYCLOAK_ADMIN_PASSWORD", "TUTTI_OIDC_CLIENT_SECRET", "DEMO_IDP_PASSWORD"
-            )},
-            "POSTGRES_DB": "tutti_demo", "POSTGRES_USER": "tutti", "POSTGRES_PORT": "55432",
-            "REDIS_PORT": "56379", "REDIS_URL": "redis://127.0.0.1:56379/0",
-            "KEYCLOAK_ADMIN_USERNAME": "tutti-demo-admin",
-            "APP_ENV": "development", "DEVELOPMENT_PASSWORD_AUTH": "false", "OIDC_ENABLED": "true",
-            "PUBLIC_ORIGIN": "http://localhost:5173", "HTTP_ADDR": "127.0.0.1:18080",
-            "TUTTI_VITE_API_TARGET": "http://127.0.0.1:18080",
-            "UNIVERSITY_EMAIL_DOMAINS": "example.test", "REALTIME_NAMESPACE": PROJECT,
-            "OIDC_ISSUER_URL": ISSUER, "OIDC_CLIENT_ID": "tutti-backend",
-            "OIDC_REDIRECT_URL": "http://localhost:5173/api/v1/auth/oidc/callback",
-            "VITE_DEV_PASSWORD_LOGIN": "false", "VITE_SSO_DEMO": "true",
-        }
-        password = values["POSTGRES_PASSWORD"]
-        values.update(
-            DATABASE_URL=f"postgres://tutti:{password}@127.0.0.1:55432/tutti_demo?sslmode=disable",
-            WORKER_DATABASE_URL=f"postgres://tutti:{password}@postgres:5432/tutti_demo?sslmode=disable",
-            OIDC_CLIENT_SECRET=values["TUTTI_OIDC_CLIENT_SECRET"],
-        )
-        with os.fdopen(os.open(ENV_FILE, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as config:
-            config.writelines(f"{key}='{value}'\n" for key, value in values.items())
-    if not ENV_FILE.exists() or ENV_FILE.is_symlink():
-        raise ValueError("Generate the disposable .env.demo with setup first.")
-    values = {}
-    for line in ENV_FILE.read_text().splitlines():
-        match = re.fullmatch(r"([A-Z_]+)='([^']*)'", line)
-        if not match:
-            raise ValueError("Invalid .env.demo format.")
-        key, value = match.groups()
-        if key in values:
-            raise ValueError("Duplicate .env.demo entry.")
-        values[key] = value
-    password = values["POSTGRES_PASSWORD"]
-    for key in ("POSTGRES_PASSWORD", "KEYCLOAK_ADMIN_PASSWORD", "TUTTI_OIDC_CLIENT_SECRET", "DEMO_IDP_PASSWORD"):
-        if not re.fullmatch(r"[a-f0-9]{48}", values[key]):
-            raise ValueError("Use a generated demo credential.")
-    expected = {
-        "POSTGRES_DB": "tutti_demo", "POSTGRES_USER": "tutti", "POSTGRES_PORT": "55432",
-        "REDIS_PORT": "56379", "APP_ENV": "development", "OIDC_ISSUER_URL": ISSUER,
-        "DATABASE_URL": f"postgres://tutti:{password}@127.0.0.1:55432/tutti_demo?sslmode=disable",
-        "WORKER_DATABASE_URL": f"postgres://tutti:{password}@postgres:5432/tutti_demo?sslmode=disable",
-        "OIDC_CLIENT_SECRET": values["TUTTI_OIDC_CLIENT_SECRET"],
-    }
-    if any(values.get(key) != value for key, value in expected.items()):
-        raise ValueError("The demo database and provider must use their generated local settings.")
-    return os.environ | values
 
 
 def run(args, environment, *, capture=False, input_data=None):
@@ -166,32 +108,3 @@ def bind_demo_accounts(environment, accounts=None, existing=None):
             record = json.dumps({"user_id": local_id, "subject": subject})
             run([operator, "--verified-record", "link"], environment, input_data=record)
 
-
-def main(args):
-    if args not in (["setup"], ["stop"], ["reset", "--confirm", PROJECT]):
-        raise ValueError("Usage: python3 infra/demo.py setup | stop | reset --confirm tutti-demo")
-    action = args[0]
-    environment = read_environment(create=(action == "setup"))
-    verify_project(environment)
-    if action == "reset":
-        run(COMPOSE + ["down", "--volumes"], environment)
-    elif action == "stop":
-        run(COMPOSE + ["down"], environment)
-    else:
-        run(COMPOSE + ["config", "--quiet"], environment)
-        run(COMPOSE + ["up", "-d", "--wait", "--wait-timeout", "180", "postgres", "redis", "keycloak", "mailpit"], environment)
-        # The connection string is generated for this disposable Compose project.
-        run(["migrate", "-path", "backend/migrations", "-database", environment["DATABASE_URL"], "up"], environment, capture=True)
-        run(["go", "-C", "backend", "run", "./cmd/seed-demo", "--local-demo", "--sso-only"], environment)
-        bind_demo_accounts(environment)
-        run(COMPOSE + ["up", "-d", "--build", "--wait", "worker"], environment)
-        print("Demo ready. See docs/guides/local-demo.md to start the API and frontend.")
-
-
-if __name__ == "__main__":
-    try:
-        main(sys.argv[1:])
-    except HTTPError as error:
-        sys.exit(f"Local provider request failed (HTTP {error.code}).")
-    except (OSError, RuntimeError, ValueError, KeyError) as error:
-        sys.exit(str(error))

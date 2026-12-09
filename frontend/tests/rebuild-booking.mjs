@@ -15,7 +15,7 @@ const emailTitles = {
 };
 const reason = 'Browser verification complete; releasing this demonstration slot.';
 const description = 'Demo browser verification ' + Date.now();
-const subject = 'Demo Software Engineering';
+const subject = 'Software Engineering';
 const ok = (msg) => console.log('PASS ' + msg);
 let stage = 'starting browser';
 let browser,
@@ -98,10 +98,10 @@ async function main() {
   stage = 'tutor discovery and availability';
   await student.getByRole('link', { name: 'Find a tutor', exact: true }).first().click();
   await student.getByRole('button',{name:'Search by subject'}).click();
-  await student.getByLabel('Subject',{exact:true}).fill('Demo Software Engineering');
+  await student.getByLabel('Subject',{exact:true}).fill(subject);
   await student
     .getByRole('list', { name: 'Matching subjects' })
-    .getByRole('button', { name: /Demo Software Engineering/ })
+    .getByRole('button', { name: /Software Engineering/ })
     .click();
   await student.getByRole('link', { name: 'Demo Tutor', exact: true }).click();
   await student.getByRole('heading', { name: 'Demo Tutor', exact: true }).waitFor();

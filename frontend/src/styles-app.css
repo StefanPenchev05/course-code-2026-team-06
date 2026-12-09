@@ -695,10 +695,10 @@ time,
 .tutor-results h2 {
   margin: 1.5rem 0 0.75rem;
 }
-.market-results {
+.tutor-result-list {
   display: block;
 }
-.market-results .card {
+.tutor-result-list .card {
   display: grid;
   grid-template-columns: auto minmax(0, 1.3fr) minmax(8rem, 0.4fr) minmax(11rem, 0.45fr);
   gap: 1.25rem;
@@ -709,7 +709,7 @@ time,
   background: transparent;
   padding: 1.35rem 0;
 }
-.market-results .card:last-child {
+.tutor-result-list .card:last-child {
   border-bottom: 1px solid var(--color-border);
 }
 .avatar {
@@ -738,7 +738,7 @@ time,
   text-decoration: underline;
 }
 .result-subject,
-.market-results .card__meta {
+.tutor-result-list .card__meta {
   font-size: 0.875rem;
 }
 .result-rating {
@@ -1261,11 +1261,11 @@ time,
   .academic-fields[data-compact='true'] {
     display: none;
   }
-  .market-results .card {
+  .tutor-result-list .card {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.6rem 0.85rem;
   }
-  .market-results .result-rating {
+  .tutor-result-list .result-rating {
     grid-column: 2;
     margin: 0;
   }
@@ -1364,13 +1364,13 @@ time,
   }
 }
 @media (min-width: 601px) and (max-width: 1050px) {
-  .market-results .card {
+  .tutor-result-list .card {
     grid-template-columns: auto minmax(0, 1fr) minmax(10rem, 12rem);
   }
-  .market-results .result-rating {
+  .tutor-result-list .result-rating {
     grid-column: 2;
   }
-  .market-results .result-actions {
+  .tutor-result-list .result-actions {
     grid-column: 3;
     grid-row: 1 / span 2;
   }

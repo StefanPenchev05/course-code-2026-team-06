@@ -114,7 +114,7 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
         {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
         {current.hasMore ? ' so far' : ''}
       </h2>
-      <ul className="card-list market-results">
+      <ul className="card-list tutor-result-list">
         {current.items.map((tutor) => (
           <li key={tutor.id} className="card">
             <Avatar name={tutor.name} />

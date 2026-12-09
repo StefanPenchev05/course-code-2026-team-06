@@ -308,3 +308,17 @@ mechanism. See [sponsor reports](../modules/coordination.md#sponsor-reports-and-
 ## C3 transcript evidence
 
 Migration 23 links a single evidence record to the application and its actual applicant by composite foreign key. PostgreSQL BYTEA keeps PDF storage, the immutable qualification, history and outbox in one transaction. Terminal records retain the finding, selected extracted grade, file size, upload, processing and removal timestamps, and any manual verification. The original filename and extracted text are discarded. Removing the active BYTEA does not erase backups, WAL or historical snapshots. The down migration refuses to destroy existing evidence. Production handling, backup retention and any exception or hold require university and DPO approval under U03/U04. See the [technical demonstration guide](../guides/transcript-verification.md).
+
+## Migration 24: automatic completion (D21)
+
+`000024_automatic_completion` lets the worker complete ended sessions. It
+replaces the completion check `tutoring_sessions_check14` with
+`tutoring_sessions_completion_check`: a completed session still needs
+`completed_at` at or after `ends_at`, but `completed_by_tutor_id` may now stay
+empty for a completion by the worker, and only the session's own tutor may ever
+be recorded there. It also adds the partial index
+`tutoring_sessions_accepted_ends_at_idx` on `ends_at` for `ACCEPTED` sessions
+(see [automatic completion](../modules/workers.md#automatic-completion)). No
+existing row changes. The down migration drops the index, records each session's
+own tutor on the sessions the worker completed and restores the earlier check;
+their history still shows actor `SYSTEM`.

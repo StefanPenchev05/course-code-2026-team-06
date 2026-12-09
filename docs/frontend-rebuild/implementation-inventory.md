@@ -16,11 +16,11 @@ The existing React route guards, feature API clients, policy provider, and authe
 | /coordinator/issues, /coordinator/no-show-reports and detail | Assigned faculty, FR17, UC13 | coordinator/issues, coordinator/no-show-reports | attendance, issues and live-coordination |
 | /coordinator/flags, /coordinator/users/:id | Home faculty, FR18/19, UC14/16 | coordinator flag, user, suspension and reinstatement APIs | suspension integration, live-access |
 | /coordinator/sponsor-reports and public footer | Coordinator snapshots and public acknowledgement, FR21/22 | coordinator/sponsor-reports, public/sponsors | sponsor domain, component and integration tests |
-| Worker | System, FR6/7/20, UC15 | Transactional expiry, notifications and reminders | worker, notification delivery and reminder integration |
+| Worker | System, FR6/7/14/20, UC15 | Transactional expiry, notifications, reminders and automatic completion of ended sessions (D21) | worker, notification delivery and reminder integration |
 
 The baseline passed 316 frontend tests. The baseline screenshot set covers all four account types. The original interface exposed most workflows through lists, with limited visual hierarchy and no theme control. Preserve the existing loading, error, empty, retry and live-refresh paths.
 
-See [requirements traceability](../requirements/requirements-traceability.md) and [decisions D01–D20](../requirements/requirements-decisions.md). U01 remains open on start-time alignment, U02 on institutional SSO, U03 on academic evidence and U04 on retention. FR24 is optional and FR25–27 are excluded.
+See [requirements traceability](../requirements/requirements-traceability.md) and [decisions D01–D21](../requirements/requirements-decisions.md). U01 remains open on start-time alignment, U02 on institutional SSO, U03 on academic evidence and U04 on retention. FR24 is optional and FR25–27 are excluded.
 
 
 ## Contracts, invalidation and failure states

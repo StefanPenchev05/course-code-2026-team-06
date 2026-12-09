@@ -4,6 +4,7 @@ import { testPolicy } from '../../test/policy';
 import {
   bookingError,
   cancellationClosed,
+  firstBookableTime,
   hasEnded,
   isLateCancellation,
   isWebLink,
@@ -53,6 +54,37 @@ describe('startOptions', () => {
 
   it('offers nothing when the session no longer fits', () => {
     expect(startOptions({ starts_at: '2030-01-07T09:00:00Z', ends_at: '2030-01-07T11:00:00Z' }, 60, booking, now)).toEqual([]);
+  });
+});
+
+describe('firstBookableTime', () => {
+  const now = new Date('2030-01-07T08:00:00Z');
+  const slot = (starts_at: string, ends_at: string) => ({ starts_at, ends_at, allowed_mode: 'ONLINE' as const });
+
+  it('starts where the booking form would start: after the minimum notice, on the half hour', () => {
+    // Free from 09:00, but the notice (3 hours and the margin) allows 11:30 at the earliest.
+    expect(firstBookableTime([slot('2030-01-07T09:00:00Z', '2030-01-07T14:00:00Z')], booking, now)).toEqual(
+      slot('2030-01-07T11:30:00.000Z', '2030-01-07T14:00:00Z'),
+    );
+  });
+
+  it('skips free time where not even the shortest session fits after the notice', () => {
+    const early = slot('2030-01-07T09:00:00Z', '2030-01-07T11:40:00Z'); // 11:30–11:40 is too short
+    const later = slot('2030-01-08T10:00:00Z', '2030-01-08T10:30:00Z'); // exactly one introduction
+    expect(firstBookableTime([early, later], booking, now)).toEqual(slot('2030-01-08T10:00:00.000Z', '2030-01-08T10:30:00Z'));
+    expect(firstBookableTime([early], booking, now)).toBeNull();
+    expect(firstBookableTime([], booking, now)).toBeNull();
+  });
+
+  it('takes the earliest start whatever the order of the list', () => {
+    const tomorrow = slot('2030-01-08T09:00:00Z', '2030-01-08T12:00:00Z');
+    const today = slot('2030-01-07T15:00:00Z', '2030-01-07T16:00:00Z');
+    expect(firstBookableTime([tomorrow, today], booking, now)?.starts_at).toBe('2030-01-07T15:00:00.000Z');
+  });
+
+  it('uses the shortest length of the policy', () => {
+    const half = slot('2030-01-08T09:00:00Z', '2030-01-08T09:30:00Z');
+    expect(firstBookableTime([half], { ...booking, introduction_minutes: [45] }, now)).toBeNull();
   });
 });
 

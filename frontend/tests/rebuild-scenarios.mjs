@@ -99,14 +99,14 @@ try {
   const base = '/coordinator/sponsor-reports';
   const options = (await request(staff, base + '/options')).data;
   const saved = (await request(staff, base)).data;
-  for (const termName of ['Pilot term', 'Previous studio term']) {
+  for (const termName of ['Pilot semester', 'Previous semester']) {
     const term = options.semesters.find((t) => t.name === termName);
     let snapshot;
     for (const sponsor of options.sponsors) {
       const report =
         saved.find((r) => r.sponsor_name === sponsor.name && r.semester_name === termName) ??
         (await request(staff, base, { sponsor_id: sponsor.id, semester_id: term.id })).data;
-      assert.equal(report.figures_hidden, termName === 'Pilot term');
+      assert.equal(report.figures_hidden, termName === 'Pilot semester');
       const measures = [report.active_users, report.sessions_held, report.average_rating];
       if (snapshot) assert.deepEqual(measures, snapshot);
       snapshot = measures;
@@ -114,7 +114,7 @@ try {
       assert.equal(csv.status(), 200);
       assert.doesNotMatch(
         await csv.text(),
-        /@example\.test|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-|STUDIO-S|student_number|user_id/i,
+        /@example\.test|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-|DEMO-S|student_number|user_id/i,
       );
     }
   }

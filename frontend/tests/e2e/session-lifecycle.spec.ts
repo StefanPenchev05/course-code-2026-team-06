@@ -38,7 +38,7 @@ async function signIn(page: Page, user: { email: string; password: string }, pat
   await page.goto(path);
 }
 
-test('an ended session is completed by its tutor and remains completed for both participants after reload', async ({ page, browser }) => {
+test('an ended session is completed automatically and remains completed for both participants after reload', async ({ page, browser }) => {
   const session = await requestedSession('completion');
   const description = `Historical session with ${session.tutor.name}`;
   const id = historicalAcceptedSession(session.id, description);
@@ -48,19 +48,19 @@ test('an ended session is completed by its tutor and remains completed for both 
     expect((await api.post(`/api/v1/tutors/me/session-requests/${session.id}/decline`, {
       data: { reason: 'Future request used only to provision the historical fixture.' },
     })).status()).toBe(200);
-    await signIn(page, session.tutor, '/tutor');
-    const card = page.getByRole('region', { name: /^Confirmed sessions/ }).getByRole('listitem').filter({ hasText: description });
-    await card.getByRole('button', { name: /^Mark as completed/ }).click(); // name is "Mark as completed: <subject> on <time>" (#59)
-    await expect(card.getByText('Did this session take place?')).toBeVisible();
-    await card.getByRole('button', { name: 'Yes, it took place' }).click();
-    await expect(page.getByText('Marked as completed. The student can now rate the session.')).toBeVisible();
-    await expect(card).toHaveCount(0);
+    // D21: the real worker (one-second cycle in this run) completes the ended session; nobody clicks.
+    await expect
+      .poll(async () => (await (await api.get(`/api/v1/sessions/${id}`)).json()).data.status, { timeout: 15_000 })
+      .toBe('COMPLETED');
     const result = await api.get(`/api/v1/sessions/${id}`);
     expect(result.status()).toBe(200);
-    expect((await result.json()).data).toMatchObject({ status: 'COMPLETED', completed_by_tutor_id: session.tutorId });
-    // Verify the durable transition and reservation release, not just the returned DTO.
-    expect(runSql(`SELECT to_status::text FROM session_status_history WHERE session_id=:'id'::uuid ORDER BY changed_at DESC LIMIT 1`, { id })).toBe('COMPLETED');
+    expect((await result.json()).data.completed_by_tutor_id).toBeUndefined();
+    // Verify the durable system transition and reservation release, not just the returned DTO.
+    expect(runSql(`SELECT to_status::text || ' ' || actor_kind::text FROM session_status_history WHERE session_id=:'id'::uuid ORDER BY changed_at DESC LIMIT 1`, { id })).toBe('COMPLETED SYSTEM');
     expect(runSql(`SELECT count(*) FROM session_participant_blocks WHERE session_id=:'id'::uuid`, { id })).toBe('0');
+    await signIn(page, session.tutor, '/tutor');
+    await expect(page.getByRole('heading', { name: /^Confirmed sessions/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Confirmed sessions/ }).getByRole('listitem').filter({ hasText: description })).toHaveCount(0);
     await page.goto('/sessions?show=all');
     await page.reload();
     await expect(page.getByRole('listitem').filter({ hasText: description }).getByText('Completed', { exact: true })).toBeVisible();
@@ -195,10 +195,13 @@ test('feedback, no-show corrections, flags and discipline use the persisted sess
     const tutor = await tutorContext.newPage();
     const staff = await coordinatorContext.newPage();
     await signIn(tutor, session.tutor, '/tutor');
-    const completed = tutor.getByRole('listitem').filter({ hasText: first });
-    await completed.getByRole('button', { name: /^Mark as completed/ }).click();
-    await completed.getByRole('button', { name: 'Yes, it took place' }).click();
-    await expect(tutor.getByText('Marked as completed. The student can now rate the session.')).toBeVisible();
+    // D21: the real worker completes both ended sessions on its own.
+    await expect
+      .poll(
+        () => runSql("SELECT count(*) FROM tutoring_sessions WHERE id IN (:'first'::uuid,:'second'::uuid) AND status='COMPLETED'", { first: completedId, second: secondId }),
+        { timeout: 15_000 },
+      )
+      .toBe('2');
 
     await signIn(learner, session.learner, '/sessions?show=all');
     const rated = learner.getByRole('listitem').filter({ hasText: first });

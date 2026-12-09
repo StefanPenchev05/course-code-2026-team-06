@@ -246,7 +246,7 @@ paths:
   /api/v1/tutors/me/sessions/{id}/complete:
     post:
       summary: Complete an ended accepted session
-      description: An active verified tutor accessing their own records.
+      description: An active verified tutor accessing their own records. Optional since D21, because the worker also completes an ended accepted session on its own unless a pending no-show report or an open problem report holds it; a session the worker already completed answers 409.
       parameters:
       - {$ref: '#/components/parameters/Identifier'}
       - {$ref: '#/components/parameters/Origin'}
@@ -1812,7 +1812,10 @@ components:
         cancellation_reason: {type: string}
         is_late_cancellation: {type: boolean}
         completed_at: {type: string, format: date-time}
-        completed_by_tutor_id: {type: string, format: uuid}
+        completed_by_tutor_id:
+          type: string
+          format: uuid
+          description: The tutor who marked the session as completed. Absent when the worker completed it at its end (D21).
         viewer_role:
           type: string
           enum:

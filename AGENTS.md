@@ -101,7 +101,7 @@ course-code-2026-team-06/
     ├── README.md                     # Map of the documentation folders
     ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
     ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
-    ├── requirements/                 # Decisions D01–D19 and the traceability matrix
+    ├── requirements/                 # Decisions D01–D21 and the traceability matrix
     ├── modules/
     │   ├── identity.md               # Auth, cookies, verification, activation, API
     │   ├── catalog.md                # Catalog endpoints, shared subject membership

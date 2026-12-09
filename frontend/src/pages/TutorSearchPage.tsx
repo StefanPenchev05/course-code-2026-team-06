@@ -1,9 +1,14 @@
+import { useAuth } from '../features/auth/AuthContext';
 import { AcademicFilters } from '../features/catalog/AcademicFilters';
 import { useAcademicSelection } from '../features/catalog/useAcademicSelection';
 import { TutorResults } from '../features/tutors/TutorResults';
 
 export function TutorSearchPage() {
+  const { user } = useAuth();
   const selection = useAcademicSelection();
+  // D03: a student can only book subjects of their own study program, so every
+  // subject list here keeps only those; other programs then show the shared ones.
+  const ownProgram = user?.program_id || undefined;
   const filters =
     selection.subject && (selection.direct || selection.program)
       ? {
@@ -20,10 +25,11 @@ export function TutorSearchPage() {
           <h1>Find a tutor</h1>
           <p>
             Choose a faculty and program, or search for a subject across faculties.
+            {ownProgram && ' Only subjects that are also part of your study program are offered.'}
           </p>
         </div>
       </header>
-      <AcademicFilters selection={selection} />
+      <AcademicFilters selection={selection} sharedWith={ownProgram} />
       {filters && <TutorResults key={JSON.stringify(filters)} filters={filters} onClear={selection.reset} />}
     </section>
   );

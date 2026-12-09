@@ -58,7 +58,8 @@ docker compose -p tutti-browser-e2e down --volumes
 
 The runner applies migrations, starts the API and worker, launches Chromium
 via Playwright, and stops its processes afterward. Set `E2E_BASE_URL` to
-`http://localhost:5174` if the development frontend already uses 5173.
+`http://localhost:5176` if the development frontend already uses 5173 (the local
+launcher demo uses 5174 and the Docker demo 5175).
 The teardown command deletes the disposable browser test data.
 
 ## How the test data is made
@@ -144,10 +145,10 @@ Luxembourg" (#68, see `frontend/README.md` section 10).
   offered and the real server also refuses completion (409); answering the declined request again
   is refused (409). The students' real API views show ACCEPTED with the link and DECLINED with the
   reason, and the accepted student sees the link in My sessions.
-- `session-lifecycle.spec.ts` adds an ended-session completion journey. The tutor confirms that
-  it took place, it leaves the teaching queue, and both participants see Completed after a fresh
-  read. An authenticated API read verifies the completing tutor; SQL reads verify status history
-  and released participant reservations.
+- `session-lifecycle.spec.ts` adds an ended-session completion journey. The real worker completes
+  the ended session on its own (D21), it leaves the teaching queue, and both participants see
+  Completed after a fresh read. An authenticated API read verifies that no tutor is recorded as
+  completing it; SQL reads verify the SYSTEM status history and released participant reservations.
 - Onsite acceptance requires a room. A separate student browser sees the accepted room; the tutor
   cancels from My sessions with a reason, both browsers see the cancellation, and the database
   confirms reservation release.

@@ -271,6 +271,11 @@ paths:
         in: query
         required: false
         schema: {type: integer, minimum: 0}
+      - name: shared_with
+        in: query
+        required: false
+        description: Lists only subjects that also belong to this program. Find a tutor passes the student's own program, so a student browsing other programs sees only subjects they can book (D03). An unknown program gives an empty list.
+        schema: {type: string, format: uuid}
       responses:
         '200':
           description: Successful response
@@ -315,6 +320,11 @@ paths:
         in: query
         required: false
         schema: {type: integer, minimum: 0}
+      - name: shared_with
+        in: query
+        required: false
+        description: Lists only subjects that also belong to this program. Find a tutor passes the student's own program, so a student browsing other programs sees only subjects they can book (D03). An unknown program gives an empty list.
+        schema: {type: string, format: uuid}
       responses:
         '200':
           description: Successful response

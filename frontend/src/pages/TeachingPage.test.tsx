@@ -154,7 +154,7 @@ describe('TeachingPage', () => {
 
     const upcomingCard = (await screen.findByRole('heading', { name: 'Databases' })).closest('li')!;
     expect(within(upcomingCard).queryByRole('button', { name: /completed/i })).not.toBeInTheDocument();
-    expect(within(upcomingCard).getByText(/You can mark it as completed after it ends/)).toBeInTheDocument();
+    expect(within(upcomingCard).getByText(/marked as completed automatically when it ends/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Mark as completed: Algorithms/ }));
     await user.click(screen.getByRole('button', { name: 'Yes, it took place' }));
