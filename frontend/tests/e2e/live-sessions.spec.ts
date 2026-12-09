@@ -145,7 +145,7 @@ test('a request sent while the tutor is moving between pages shows up exactly on
 
   // The booking happens while the route changes to My availability.
   await Promise.all([
-    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My availability' }).click(),
+    page.getByRole('navigation', { name: 'Teaching' }).getByRole('link', { name: 'My availability' }).click(),
     bookWindow(student, tutorId, slotId, startsAt.toISOString(), 'Live: sent during navigation.'),
   ]);
   await expect(page.getByRole('heading', { name: 'My availability', level: 1 })).toBeVisible();

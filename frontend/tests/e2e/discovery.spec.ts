@@ -50,20 +50,20 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await ownSubjects.getByRole('button', { name: new RegExp(subjectName) }).click();
 
   // Only the approved tutor is listed, with the matching offering and aggregate rating.
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name }) });
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: `View availability for ${tutor.name}` }) });
   await expect(card).toContainText(`${subjectName} · No ratings yet`);
   await expect(card).toContainText(description);
   // (Other journeys may add approved tutors for the same subject, so the total isn't checked.)
-  await expect(page.getByRole('link', { name: applicant.name })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: `View availability for ${applicant.name}` })).toHaveCount(0);
 
   // Academic filter: the tutor's degree level (the test program is a bachelor).
   await page.getByLabel("Tutor's degree").selectOption('MASTER');
   await expect(page.getByText('No tutors found')).toBeVisible();
   await page.getByLabel("Tutor's degree").selectOption('BACHELOR');
-  await expect(page.getByRole('link', { name: tutor.name })).toBeVisible();
+  await expect(page.getByRole('link', { name: `View availability for ${tutor.name}` })).toBeVisible();
 
   // Profile: offering, rating count and the published free time in the student's time zone.
-  await page.getByRole('link', { name: tutor.name }).click();
+  await page.getByRole('link', { name: `View availability for ${tutor.name}` }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
   await expect(page.getByText('No ratings yet')).toBeVisible();
   await expect(page.getByRole('heading', { name: subjectName })).toBeVisible();

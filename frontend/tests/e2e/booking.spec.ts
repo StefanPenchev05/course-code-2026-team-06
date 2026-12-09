@@ -20,7 +20,7 @@ async function openProfileFromSearch(page: Page, tutor: Student) {
   const { subjectName } = testCatalog();
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
   await page.getByRole('list', { name: 'Subjects in your program' }).getByRole('button', { name: new RegExp(subjectName) }).click();
-  await page.getByRole('link', { name: tutor.name }).click();
+  await page.getByRole('link', { name: `View availability for ${tutor.name}` }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
 }
 

@@ -9,9 +9,9 @@ export function TutorApplicationsPage() {
       <header className="page-heading">
         <h1>Become a tutor</h1>
         <p>
-        Apply to tutor one subject at a time. You need a good grade
-        {range ? ` (at least ${range.min_grade}/${range.max_grade})` : ''} in that subject. The coordinator of your faculty reviews
-        each application, and you get an email with the decision.
+          Apply to tutor one subject at a time. You need a good grade
+          {range ? ` (at least ${range.min_grade}/${range.max_grade})` : ''} in that subject. The coordinator of your faculty reviews
+          each application, and you get an email with the decision.
         </p>
       </header>
       <StudentApplications />

@@ -75,7 +75,7 @@ describe('TutorSearchPage', () => {
     await user.clear(screen.getByLabelText('Subject'));
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
-    expect(await screen.findByRole('link', { name: 'Tom Tutor' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'View availability for Tom Tutor' })).toBeInTheDocument();
     // The global subject search is not used when the program is known.
     expect(calls.some((c) => c.url.startsWith('/api/v1/subjects?'))).toBe(false);
   });
@@ -100,7 +100,7 @@ describe('TutorSearchPage', () => {
     await user.type(await screen.findByLabelText('Subject'), 'algo');
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
-    const card = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('li')!;
+    const card = (await screen.findByRole('link', { name: 'View availability for Tom Tutor' })).closest('li')!;
     expect(within(card).getByText('Algorithms · 4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('TutorSearchPage', () => {
     await user.selectOptions(await screen.findByLabelText("Tutor's faculty"), 'f1');
     await user.selectOptions(screen.getByLabelText("Tutor's degree"), 'MASTER');
 
-    await screen.findByRole('link', { name: 'Tom Tutor' });
+    await screen.findByRole('link', { name: 'View availability for Tom Tutor' });
     const last = calls.filter((c) => c.url.startsWith('/api/v1/tutors?')).at(-1)!;
     expect(new URL(last.url, 'http://x').searchParams.get('faculty_id')).toBe('f1');
     expect(new URL(last.url, 'http://x').searchParams.get('level')).toBe('MASTER');
@@ -164,7 +164,7 @@ describe('TutorSearchPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Show more tutors' }));
 
-    expect(await screen.findByRole('link', { name: 'Tina Tutor' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'View availability for Tina Tutor' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2 tutors' })).toBeInTheDocument();
   });
 });

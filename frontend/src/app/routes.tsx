@@ -28,6 +28,7 @@ import { CoordinatorNoShowReportsPage } from '../pages/CoordinatorNoShowReportsP
 import { CoordinatorFlagsPage } from '../pages/CoordinatorFlagsPage';
 import { CoordinatorUserPage } from '../pages/CoordinatorUserPage';
 import { CoordinatorSponsorReportsPage } from '../pages/CoordinatorSponsorReportsPage';
+import { CoordinatorWorkspace } from '../pages/CoordinatorWorkspace';
 
 /**
  * All screens of the app. Replace a ComingSoonPage with the real page when
@@ -71,20 +72,25 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="coordinator" />,
             children: [
-              { path: 'coordinator/tutor-applications', element: <CoordinatorTutorApplicationsPage /> },
-              { path: 'coordinator/tutor-applications/:id', element: <CoordinatorTutorApplicationPage /> },
-              { path: 'coordinator', element: <CoordinatorHomePage /> },
-              { path: 'coordinator/tutors', element: <CoordinatorTutorsPage /> },
-              { path: 'coordinator/tutors/:id', element: <CoordinatorTutorPage /> },
-              { path: 'coordinator/verifications', element: <CoordinatorVerificationsPage /> },
-              { path: 'coordinator/verifications/:id', element: <CoordinatorVerificationPage /> },
-              { path: 'coordinator/issues', element: <CoordinatorIssuesPage /> },
-              { path: 'coordinator/issues/:id', element: <CoordinatorIssuePage /> },
-              { path: 'coordinator/no-show-reports', element: <CoordinatorNoShowReportsPage /> },
-              { path: 'coordinator/no-show-reports/:id', element: <CoordinatorNoShowReportPage /> },
-              { path: 'coordinator/flags', element: <CoordinatorFlagsPage /> },
-              { path: 'coordinator/users/:id', element: <CoordinatorUserPage /> },
-              { path: 'coordinator/sponsor-reports', element: <CoordinatorSponsorReportsPage /> },
+              {
+                element: <CoordinatorWorkspace />,
+                children: [
+                  { path: 'coordinator/tutor-applications', element: <CoordinatorTutorApplicationsPage /> },
+                  { path: 'coordinator/tutor-applications/:id', element: <CoordinatorTutorApplicationPage /> },
+                  { path: 'coordinator', element: <CoordinatorHomePage /> },
+                  { path: 'coordinator/tutors', element: <CoordinatorTutorsPage /> },
+                  { path: 'coordinator/tutors/:id', element: <CoordinatorTutorPage /> },
+                  { path: 'coordinator/verifications', element: <CoordinatorVerificationsPage /> },
+                  { path: 'coordinator/verifications/:id', element: <CoordinatorVerificationPage /> },
+                  { path: 'coordinator/issues', element: <CoordinatorIssuesPage /> },
+                  { path: 'coordinator/issues/:id', element: <CoordinatorIssuePage /> },
+                  { path: 'coordinator/no-show-reports', element: <CoordinatorNoShowReportsPage /> },
+                  { path: 'coordinator/no-show-reports/:id', element: <CoordinatorNoShowReportPage /> },
+                  { path: 'coordinator/flags', element: <CoordinatorFlagsPage /> },
+                  { path: 'coordinator/users/:id', element: <CoordinatorUserPage /> },
+                  { path: 'coordinator/sponsor-reports', element: <CoordinatorSponsorReportsPage /> },
+                ],
+              },
             ],
           },
         ],
