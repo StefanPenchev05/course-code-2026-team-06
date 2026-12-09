@@ -26,12 +26,16 @@ async function loadQueues(signal?: AbortSignal): Promise<Queues> {
 export function TutorQueues() {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string } | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const noticeRef = useRef<HTMLDivElement>(null);
   const shown = useRef<Load | null>(null);
   useEffect(() => {
     shown.current = load;
   }, [load]);
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,22 +94,26 @@ export function TutorQueues() {
       const accepted = updated.status === 'ACCEPTED' ? [...others, updated].sort(byStart) : others;
       return { ...previous, requested, accepted };
     });
-    setNotice(
-      updated.status === 'ACCEPTED'
+    setNotice({
+      message: updated.status === 'ACCEPTED'
         ? `Accepted. The student was notified and sees the ${updated.mode === 'ONLINE' ? 'meeting link' : 'room'}.`
         : updated.status === 'DECLINED'
           ? 'Declined. The student was notified with your reason.'
           : updated.status === 'COMPLETED'
             ? 'Marked as completed. The student can now rate the session.'
             : `The session is now ${updated.status.toLowerCase()}.`,
-    );
+    });
   }
 
   const stale = () => void refresh();
 
   return (
     <>
-      {notice && <Alert kind="success">{notice}</Alert>}
+      {notice && (
+        <div ref={noticeRef} tabIndex={-1}>
+          <Alert kind="success">{notice.message}</Alert>
+        </div>
+      )}
       {/* Changes made by students or the system, announced politely. */}
       <p className="live-announcement" role="status" aria-live="polite">
         {announcement}

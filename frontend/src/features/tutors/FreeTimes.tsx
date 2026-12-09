@@ -107,7 +107,9 @@ export function FreeTimes({ tutorId, headingRef, selected, onSelect, reloadKey =
         <div className="day-list">
           {groupByDay(current.slots, timeZone).map((day) => (
             <div key={day.key} className="agenda-item free-times__day">
-              <DateMarker dateTime={day.items[0].starts_at} timeZone={timeZone} />
+              <h3 aria-label={day.label}>
+                <DateMarker dateTime={day.items[0].starts_at} timeZone={timeZone} />
+              </h3>
               <ul className="slot-list">
                 {day.items.map((slot) => (
                   <li key={`${slot.id}-${slot.starts_at}`} className="slot">
@@ -136,7 +138,7 @@ export function FreeTimes({ tutorId, headingRef, selected, onSelect, reloadKey =
         </div>
       )}
 
-      <div className="button-row">
+      <div className="button-row free-times__navigation">
         {windowIndex > 0 && (
           <Button variant="secondary" onClick={() => setWindowIndex((n) => n - 1)}>
             Previous two weeks

@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { ResubmitForm } from '../features/auth/ResubmitForm';
 import { hasRole } from '../features/auth/types';
@@ -35,8 +35,7 @@ function VerificationNotice() {
 export function HomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  if (!user) return null;
-  if (hasRole(user, 'coordinator')) return <Navigate to="/coordinator" replace />;
+  if (!user || hasRole(user, 'coordinator')) return null;
 
   return (
     <section className="page home">
@@ -53,7 +52,7 @@ export function HomePage() {
               selected={null}
               programId={user.program_id}
               onSelect={(subject) => {
-                if (subject) navigate(`/tutors?subject_id=${encodeURIComponent(subject.id)}`);
+                if (subject) navigate(`/tutors?subject_id=${encodeURIComponent(subject.id)}`, { state: { focusResults: true } });
               }}
             />
           </section>

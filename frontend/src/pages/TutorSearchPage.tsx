@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { catalogApi, SubjectSearch, type Faculty, type Subject } from '../features/catalog';
 import { TutorResults } from '../features/tutors/TutorResults';
@@ -14,6 +14,7 @@ import { SelectField } from '../shared/ui';
 export function TutorSearchPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const subjectId = params.get('subject_id') ?? '';
   const facultyId = params.get('faculty_id') ?? '';
   const level = params.get('level') ?? '';
@@ -22,7 +23,7 @@ export function TutorSearchPage() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const resultsHeading = useRef<HTMLDivElement>(null);
-  const focusResults = useRef(false);
+  const focusResults = useRef(state?.focusResults === true);
 
   useEffect(() => {
     if (!subjectId || !focusResults.current) return;
@@ -60,8 +61,9 @@ export function TutorSearchPage() {
     if (chosen) {
       focusResults.current = true;
       next.set('subject_id', chosen.id);
+    } else {
+      next.delete('subject_id');
     }
-    else next.delete('subject_id');
     setParams(next);
   }
 
@@ -81,34 +83,36 @@ export function TutorSearchPage() {
         <p>Find an approved peer tutor for a subject in your study program.</p>
       </header>
 
-      <div className="filters discovery__filters">
-        <SubjectSearch selected={shownSubject} onSelect={chooseSubject} programId={user?.program_id} />
-        {subjectId && (
-          <div className="filters__row">
-            {faculties.length > 0 && (
-              <SelectField label="Tutor's faculty" name="faculty_id" value={facultyId} onChange={(event) => setFilter('faculty_id', event.target.value)}>
-                <option value="">Any faculty</option>
-                {faculties.map((faculty) => (
-                  <option key={faculty.id} value={faculty.id}>
-                    {faculty.name}
-                  </option>
-                ))}
+      <div className="discovery__body" data-results={Boolean(filters)}>
+        <div className="filters discovery__filters">
+          <SubjectSearch selected={shownSubject} onSelect={chooseSubject} programId={user?.program_id} />
+          {subjectId && (
+            <div className="filters__row">
+              {faculties.length > 0 && (
+                <SelectField label="Tutor's faculty" name="faculty_id" value={facultyId} onChange={(event) => setFilter('faculty_id', event.target.value)}>
+                  <option value="">Any faculty</option>
+                  {faculties.map((faculty) => (
+                    <option key={faculty.id} value={faculty.id}>
+                      {faculty.name}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+              <SelectField label="Tutor's degree" name="level" value={level} onChange={(event) => setFilter('level', event.target.value)}>
+                <option value="">Bachelor or master</option>
+                <option value="BACHELOR">Bachelor</option>
+                <option value="MASTER">Master</option>
               </SelectField>
-            )}
-            <SelectField label="Tutor's degree" name="level" value={level} onChange={(event) => setFilter('level', event.target.value)}>
-              <option value="">Bachelor or master</option>
-              <option value="BACHELOR">Bachelor</option>
-              <option value="MASTER">Master</option>
-            </SelectField>
+            </div>
+          )}
+        </div>
+
+        {filters && (
+          <div ref={resultsHeading} tabIndex={-1} role="region" aria-label="Tutor results">
+            <TutorResults filters={filters} />
           </div>
         )}
       </div>
-
-      {filters && (
-        <div ref={resultsHeading} tabIndex={-1} aria-label="Tutor results">
-          <TutorResults filters={filters} />
-        </div>
-      )}
     </section>
   );
 }

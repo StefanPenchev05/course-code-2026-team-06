@@ -15,12 +15,17 @@ type Load = { id: string; status: 'ok'; profile: TutorProfile } | { id: string; 
 /** A tutor's public profile (#29): what they teach, aggregate rating and free times. No grades. */
 export function TutorProfilePage() {
   const { id = '' } = useParams();
+  return <TutorProfile key={id} id={id} />;
+}
+
+function TutorProfile({ id }: { id: string }) {
   const [params] = useSearchParams();
   const searchedSubject = params.get('subject_id');
   const [load, setLoad] = useState<Load | null>(null);
   // Booking (#32): step 1 picks a free time, step 2 fills in the form, step 3 sends it.
   const [chosen, setChosen] = useState<FreeSlot | null>(null);
   const [selection, setSelection] = useState(0);
+  const [browsingTimes, setBrowsingTimes] = useState(true);
   const freeTimesHeading = useRef<HTMLHeadingElement>(null);
   // The chosen time disappeared from the tutor's free times (live update, #92).
   const [unavailable, setUnavailable] = useState(false);
@@ -112,7 +117,7 @@ export function TutorProfilePage() {
         </div>
       )}
 
-      <div className="booking-desk">
+      <div className="booking-desk" data-compact={Boolean(chosen && !unavailable && !browsingTimes)}>
         <FreeTimes
           tutorId={profile.id}
           headingRef={freeTimesHeading}
@@ -122,6 +127,7 @@ export function TutorProfilePage() {
             setBooked(null);
             setUnavailable(false);
             setChosen(slot);
+            setBrowsingTimes(false);
             setSelection((value) => value + 1);
           }}
           onSlots={(slots) => {
@@ -146,7 +152,10 @@ export function TutorProfilePage() {
             selection={selection}
             unavailable={unavailable}
             subjectId={searchedSubject}
-            onCancel={() => freeTimesHeading.current?.focus()}
+            onCancel={() => {
+              setBrowsingTimes(true);
+              freeTimesHeading.current?.focus();
+            }}
             onBooked={(session) => {
               setChosen(null);
               setBooked(session);

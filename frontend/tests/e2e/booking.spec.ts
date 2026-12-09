@@ -7,7 +7,7 @@ import { logIn } from './ui';
 // REAL Go API, PostgreSQL and Redis. No request is mocked.
 
 const TIME_ZONE = 'Europe/Luxembourg';
-test.use({ locale: 'en-US', timezoneId: TIME_ZONE });
+test.use({ locale: 'en-US', timezoneId: TIME_ZONE, viewport: { width: 375, height: 812 } });
 
 /** Two tutors free at the same 3 hours, three days from now (more than 25 hours of notice). */
 function sharedWindow() {
@@ -44,8 +44,12 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   await page.goto('/login');
   await logIn(page, learner.email, learner.password);
 
-  // Book: three steps after opening the profile.
-  await openProfileFromSearch(page, tutor);
+  // Subject selection on the student home goes directly to matching tutors.
+  const search = page.getByRole('region', { name: 'Find a tutor' });
+  await search.getByRole('button', { name: new RegExp(testCatalog().subjectName) }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/tutors' && url.searchParams.get('subject_id') === testCatalog().subjectId);
+  await page.getByRole('link', { name: `View availability for ${tutor.name}` }).click();
+  await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
   await bookFirstFreeTime(page, 'Please help me with past exam questions.');
   await expect(page.getByText('Request sent')).toBeVisible();
 

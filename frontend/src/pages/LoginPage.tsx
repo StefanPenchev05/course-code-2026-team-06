@@ -148,7 +148,7 @@ export function LoginPage() {
         <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
           {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
         </Button>
-        {!demo && <p className="muted">Enter your university password on the university’s sign-in page.</p>}
+        {!demo && <p className="muted">Enter your university password only on the university's own page.</p>}
         <details className="sign-in__help">
           <summary>Help with university sign-in</summary>
           <ul>

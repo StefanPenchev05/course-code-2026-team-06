@@ -2,15 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { approvedTutorWithFreeTime, bookWindow, loggedIn, newStudent, registerViaApi, verifiedStudent, type Student } from './backend';
 import { testCatalog } from './env';
+import { historicalAcceptedSession } from './history-fixture';
 import { logIn } from './ui';
 
 // Issue #59: accessibility and mobile checks of every screen, against the REAL Go API with real
-// data (so lists, forms and detail pages are filled). axe checks WCAG 2.1 A/AA rules; each page
-// is also checked at phone width (375px) for sideways scrolling.
+// data (so lists, forms and detail pages are filled). At each width, axe checks
+// WCAG 2.1 A/AA rules and the test checks headings and page overflow.
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const PHONE = { width: 375, height: 812 };
 const DESKTOP = { width: 1280, height: 800 };
+const VIEWPORTS = [DESKTOP, { width: 768, height: 1024 }, { width: 375, height: 812 }, { width: 320, height: 680 }];
 
 interface Finding {
   page: string;
@@ -24,7 +25,7 @@ interface Finding {
 /** Checks the current page at desktop and phone width; returns problems instead of failing early. */
 async function audit(page: Page, name: string): Promise<Finding[]> {
   const findings: Finding[] = [];
-  for (const size of [DESKTOP, PHONE]) {
+  for (const size of VIEWPORTS) {
     await page.setViewportSize(size);
     await expect(page.locator('h1').first()).toBeVisible();
     const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
@@ -110,6 +111,22 @@ test('every screen passes automated accessibility checks and fits a phone screen
   const sessionId = await bookWindow(learner, tutorId, slotId, startsAt.toISOString(), 'Accessibility test booking.');
   const learnerApi = await loggedIn(learner.email, learner.password);
   expect((await learnerApi.post('/api/v1/issues', { data: { description: 'Accessibility test report.', session_id: sessionId } })).status()).toBe(201);
+  const coordinatorApi = await loggedIn(coordinatorEmail, coordinatorPassword);
+  for (const hoursAgo of [1, 4, 7]) {
+    const historic = historicalAcceptedSession(sessionId, 'Accessibility case fixture.', hoursAgo);
+    const report = await learnerApi.post(`/api/v1/sessions/${historic}/no-show-reports`, {
+      data: { description: 'The other participant did not attend.' },
+    });
+    expect(report.status()).toBe(201);
+    if (hoursAgo !== 7) {
+      const { data } = (await report.json()) as { data: { id: string } };
+      const decision = await coordinatorApi.post(`/api/v1/coordinator/attendance-reports/${data.id}/confirm`, {
+        data: { resolution_note: 'Confirmed for the accessibility fixture.' },
+      });
+      expect(decision.status()).toBe(200);
+    }
+  }
+  await coordinatorApi.dispose();
   await learnerApi.dispose();
   const applicant = await verifiedStudent('a11y-applicant');
   const applicantApi = await loggedIn(applicant.email, applicant.password);
@@ -154,9 +171,12 @@ test('every screen passes automated accessibility checks and fits a phone screen
   await visit(page, '/coordinator/issues', 'Issue inbox', findings);
   await visitFirstDetail(page, '/coordinator/issues', '/coordinator/issues/', 'Issue detail', findings);
   await visit(page, '/coordinator/no-show-reports', 'No-show reports', findings);
+  await visitFirstDetail(page, '/coordinator/no-show-reports', '/coordinator/no-show-reports/', 'No-show review', findings);
+  await visit(page, '/coordinator/sponsor-reports', 'Sponsor reports', findings);
   await visit(page, '/coordinator/flags', 'Flagged accounts', findings);
   await visitFirstDetail(page, '/coordinator/flags', '/coordinator/users/', 'Account detail', findings);
   
   const problems = report(testInfo, findings);
   expect(problems, 'accessibility/mobile problems (see the report above)').toEqual([]);
+  expect(findings.filter((finding) => finding.rule === 'not-checked'), 'every review screen needs a representative fixture').toEqual([]);
 });

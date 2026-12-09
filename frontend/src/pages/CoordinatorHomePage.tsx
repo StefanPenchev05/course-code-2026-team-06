@@ -14,17 +14,18 @@ export function CoordinatorHomePage() {
           <section aria-label={section.title} className="coord-tool-group" key={section.title}>
             <h2>{section.title}</h2>
             <ul>
-              {section.links.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} aria-label={link.label}>
-                    <span>
-                      <strong>{link.label}</strong>
-                      <span className="coord-tool-group__description">{link.description}</span>
-                    </span>
-                    <span aria-hidden="true" className="coord-tool-group__arrow">›</span>
-                  </Link>
-                </li>
-              ))}
+              {section.links.map((link) => {
+                const descriptionId = `destination-${link.to.split('/').at(-1)}`;
+                return (
+                  <li key={link.to}>
+                    <Link to={link.to} aria-describedby={descriptionId}>
+                      {link.label}
+                      <span aria-hidden="true" className="coord-tool-group__arrow">›</span>
+                    </Link>
+                    <p className="coord-tool-group__description" id={descriptionId}>{link.description}</p>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}

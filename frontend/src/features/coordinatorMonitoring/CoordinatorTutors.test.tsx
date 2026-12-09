@@ -73,7 +73,9 @@ describe('Coordinator home', () => {
     expect(await value('Hours taught')).toHaveTextContent('15');
     expect(await value('Average rating')).toHaveTextContent('4.6 / 5');
     expect(await value('Ratings')).toHaveTextContent('9');
-    expect(within(screen.getByRole('region', { name: 'Manage' })).getByRole('link', { name: 'Tutors' })).toHaveAttribute('href', '/coordinator/tutors');
+    const tutorsLink = within(screen.getByRole('region', { name: 'Manage' })).getByRole('link', { name: 'Tutors' });
+    expect(tutorsLink).toHaveAttribute('href', '/coordinator/tutors');
+    expect(tutorsLink).toHaveAccessibleDescription('See tutor schedules, activity and feedback.');
     expect(within(screen.getByRole('region', { name: 'Review' })).getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
   });
 

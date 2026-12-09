@@ -24,25 +24,28 @@ function ServerUnavailable() {
 
 /**
  * After the university sign-in the API always opens a fixed page (OIDC_POST_LOGIN_PATH, "/").
- * If the user had wanted another page, open it now, replacing the history entry so
- * Back doesn't bounce through the landing page. The path was checked by safePath().
+ * Honor a previously requested page first. A coordinator opening the default
+ * landing page goes to the faculty workspace. Replace the intermediate entry.
  */
-function useReturnAfterUniversitySignIn(authenticated: boolean) {
+function useAuthenticatedLanding(authenticated: boolean, coordinator: boolean) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
 
   useEffect(() => {
     if (!authenticated) return;
     const returnTo = takeReturnPath();
-    if (returnTo && returnTo !== pathname + search) navigate(returnTo, { replace: true });
-  }, [authenticated, navigate, pathname, search]);
+    const destination = coordinator && (returnTo === '/' || (!returnTo && pathname === '/'))
+      ? '/coordinator'
+      : returnTo;
+    if (destination && destination !== pathname + search) navigate(destination, { replace: true });
+  }, [authenticated, coordinator, navigate, pathname, search]);
 }
 
 /** Pages only for logged-in users. Others are sent to /login and come back afterwards. */
 export function RequireAuth() {
   const { state } = useAuth();
   const location = useLocation();
-  useReturnAfterUniversitySignIn(state.status === 'authenticated');
+  useAuthenticatedLanding(state.status === 'authenticated', state.status === 'authenticated' && hasRole(state.user, 'coordinator'));
 
   if (state.status === 'loading') return <PageLoader label="Checking your session…" />;
   if (state.status === 'unavailable') return <ServerUnavailable />;

@@ -70,7 +70,7 @@
 
 .teaching-panel .teaching-queue,
 .teaching-panel .teaching-activity-list,
-.teaching-availability__days {
+.teaching-availability .teaching-availability__days {
   margin-top: 1rem;
 }
 
@@ -133,6 +133,11 @@
   display: block;
 }
 
+.teaching-availability__window-text {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
 .teaching-availability__window-text .slot__time {
   font-variant-numeric: tabular-nums;
 }
@@ -143,8 +148,12 @@
 
 .teaching-availability-editor .filters__row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
+}
+
+.teaching-availability-editor .filters__row > .field:not(:has(input[type='time'])) {
+  grid-column: 1 / -1;
 }
 
 .teaching-rule .card__title {

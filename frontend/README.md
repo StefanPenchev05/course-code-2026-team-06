@@ -71,7 +71,9 @@ stay locked.
 ```text
 src/
 ├── main.tsx              # entry point: AuthProvider + router
-├── styles.css            # base styles and design tokens (:root variables)
+├── styles.css            # app shell, shared controls and design tokens
+├── styles/               # desk and teaching layouts, self-hosted fonts
+├── coordinator.css       # faculty workspaces, queues and reviews
 ├── app/                  # app-wide wiring
 │   ├── routes.tsx        # every URL of the app, in one place
 │   ├── guards.tsx        # RequireAuth, PublicOnly, RequireRole
@@ -134,6 +136,12 @@ Suggested feature folders as the issues land: `features/tutoring`, `features/sch
   and never send user IDs, roles or faculty as "who I am" in a request body.
 - Never display a tutor's grade, student number or private feedback comments except on the coordinator
   screens the API allows (see `AGENTS.md` §6 and §9). Students see an "approved" badge and aggregate ratings.
+
+**Shared Desk layouts**
+- Student home starts with eligible subject selection and the next requested or confirmed session.
+- Use `DateMarker` with the agenda layout for scheduled items. Keep free windows, booking requests and confirmed sessions visually distinct.
+- Keep case evidence and actions together in the faculty workspace. Preserve linkable detail pages and role guards.
+- Barlow and Barlow Condensed are served by Tutti. The bundled typefaces share an [SIL Open Font License](public/licenses/barlow-OFL.txt).
 
 **Accessibility and mobile (NFR7, #59)**
 - Use `TextField` (it links labels, hints and errors) and `Button` (it handles loading state).

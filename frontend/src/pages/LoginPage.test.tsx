@@ -177,6 +177,23 @@ describe('after the university sign-in', () => {
     expect(sessionStorage.getItem('tutti.universitySignIn')).toBeNull();
   });
 
+  it('opens the requested faculty queue after coordinator sign-in', async () => {
+    mockApi({
+      'GET /api/v1/auth/me': () => json(200, {
+        ...verifiedStudent,
+        roles: ['coordinator'],
+        verified_student: false,
+        coordinator_faculty_id: 'faculty-1',
+      }),
+    });
+    rememberAttempt('/coordinator/issues');
+    const { router } = renderAt(['/']);
+
+    expect(await screen.findByRole('heading', { name: 'Problem reports', level: 1 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/coordinator/issues');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
   it('stays on the home page when the remembered page is not an app page', async () => {
     mockApi({ 'GET /api/v1/auth/me': () => json(200, verifiedStudent) });
     sessionStorage.setItem('tutti.universitySignIn', JSON.stringify({ returnTo: '//evil.example', startedAt: Date.now() }));

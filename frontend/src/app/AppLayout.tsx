@@ -69,7 +69,6 @@ export function AppLayout() {
             <NavLink to="/tutor" end>Requests</NavLink>
             <NavLink to="/tutor/availability">My availability</NavLink>
             <NavLink to="/tutor/activity">My activity</NavLink>
-            {student && <NavLink to="/tutor-applications">Tutor applications</NavLink>}
           </div>
         </nav>
       )}
@@ -78,13 +77,12 @@ export function AppLayout() {
         <Outlet />
       </main>
       {student && (
-        <footer className="support-footer">
-          <span>Tutti <span aria-hidden="true">/</span> Peer tutoring</span>
-          <div>
+        <nav className="support-footer" aria-label="Student resources">
+          {(pathname !== '/' || hasRole(user, 'tutor')) && (
             <Link to="/tutor-applications">{hasRole(user, 'tutor') ? 'Tutor applications' : 'Become a tutor'}</Link>
-            <Link to="/report">Report a problem</Link>
-          </div>
-        </footer>
+          )}
+          <Link to="/report">Report a problem</Link>
+        </nav>
       )}
       <SponsorAcknowledgement />
     </div>

@@ -109,6 +109,7 @@ describe('TeachingPage', () => {
     expect(await screen.findByRole('heading', { name: 'Confirmed sessions (1)' })).toBeInTheDocument();
     expect(within(confirmedSection()).getByRole('link', { name: 'https://teams.example/meet/1' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Requests waiting for you (0)' })).toBeInTheDocument();
+    expect(screen.getByText('Accepted. The student was notified and sees the meeting link.').closest('[tabindex="-1"]')).toHaveFocus();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ meeting_link: 'https://teams.example/meet/1' });
   });
 

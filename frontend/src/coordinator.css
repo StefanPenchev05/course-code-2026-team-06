@@ -120,6 +120,15 @@
   border-block-start: 1px solid var(--color-border);
 }
 
+.coord-tool-group li {
+  position: relative;
+  padding: .8rem 2.5rem .8rem 1rem;
+}
+
+.coord-tool-group li:hover {
+  background: var(--color-info-bg);
+}
+
 .coord-tool-group ul {
   border: 1px solid var(--color-border);
   border-block-start: 0;
@@ -127,32 +136,37 @@
 }
 
 .coord-tool-group a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem;
-  padding: .8rem 1rem;
   color: var(--color-text);
+  font-weight: 700;
   text-decoration: none;
 }
 
-.coord-tool-group a:is(:hover, :focus-visible) strong {
-  text-decoration: underline;
+.coord-tool-group a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 
-.coord-tool-group a:is(:hover, :focus-visible) strong,
+.coord-tool-group a:is(:hover, :focus-visible),
 .coord-tool-group__arrow {
   color: var(--color-primary);
 }
 
+.coord-tool-group a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
 .coord-tool-group__arrow {
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
   font-size: 1.5rem;
   line-height: 1;
 }
 
 .coord-tool-group__description {
-  display: block;
-  margin-top: .2rem;
+  margin: .2rem 0 0;
   color: var(--color-muted);
   font-size: .9375rem;
 }
@@ -278,27 +292,12 @@
 
 .coord-date-group {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: .75rem;
 }
 
 .coord-date-group__label {
   margin: 0;
-  padding-inline-end: .5rem;
-  border-inline-end: .16rem solid var(--color-primary);
-  color: var(--color-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.coord-date-group__label .date-marker {
-  display: grid;
-  justify-items: start;
-  font-size: .75rem;
-  line-height: 1.15;
-}
-
-.coord-date-group__label .date-marker strong {
-  font-size: 1.5rem;
 }
 
 .coord-date-group .schedule-entry:not(.schedule-entry--free) {
@@ -366,7 +365,7 @@
   }
 }
 
-@media (max-width: 27rem) {
+@media (max-width: 22rem) {
   .coord-evidence .details {
     grid-template-columns: 1fr;
     gap: .25rem;

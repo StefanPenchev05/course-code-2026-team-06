@@ -137,12 +137,17 @@ describe('tutor profile, live', () => {
     await user.click(await screen.findByRole('button', { name: /^Book / }));
     expect(within(screen.getByLabelText('Start')).getAllByRole('option')).toHaveLength(5); // 60 min in 3 h, every 30 min
 
-    slots = [slot('a', start, 1)]; // the last two hours were booked
+    const draft = screen.getByLabelText('What do you need help with?');
+    await user.type(draft, 'Keep these notes while the free time changes.');
+
+    slots = [slot('a', start + HOUR, 1)]; // only the middle hour remains
     act(() => ws.receive(event('availability.changed', { entityId: TUTOR })));
     await settle();
 
     expect(within(screen.getByLabelText('Start')).getAllByRole('option')).toHaveLength(1);
     expect(screen.queryByText('This time is no longer free')).not.toBeInTheDocument();
+    expect(draft).toHaveFocus();
+    expect(draft).toHaveValue('Keep these notes while the free time changes.');
   });
 
   it('registers the watch again and refetches after a reconnection', async () => {

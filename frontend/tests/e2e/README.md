@@ -283,12 +283,12 @@ Not covered: a complete Keycloak login. That needs an account connected to a syn
 
 Run them alone with `npm run test:a11y` (same setup as above).
 
-- `accessibility.spec.ts` creates real data (a tutor with free time, a booking, a problem report, a
-  pending tutor application and a pending registration), then opens **every screen** as the right
-  user: logged out, student, tutor and coordinator, including detail pages. Each screen is checked at
-  **1280px and 375px (phone)** with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A
-  and AA, for sideways scrolling, and for exactly one `<h1>`. The report lists every problem at once
-  (it is attached to the test result) and names any screen that had no data to open.
+- `accessibility.spec.ts` opens public, student, tutor and coordinator screens at **320px, 375px,
+  768px and 1280px**. It checks WCAG 2.1 A/AA with [axe](https://github.com/dequelabs/axe-core),
+  page overflow and one `<h1>` per screen. Fixtures include real API-created problem and no-show
+  reports, a flagged account, a pending application and a pending registration. As with other
+  historical scenarios, the test seeds accepted sessions in the past before using the reporting
+  and review API. A missing review fixture fails the sweep.
 - `keyboard.spec.ts` logs in and books a session using **only Tab, typing and Enter**: the skip
   link comes first and is visible, every focused element shows a visible focus outline, focus moves
   into the booking form and then to the confirmation, and booking takes **three steps after the
@@ -302,7 +302,7 @@ worth doing before release.
 
 | Browser engine | Sizes | Status |
 |---|---|---|
-| Chromium (Chrome, Edge) | 1280px desktop, 375px phone (emulated) | Automated in every run |
+| Chromium (Chrome, Edge) | 1280px desktop, 768px tablet, 375px and 320px phone (emulated) | Automated in every run |
 | Firefox | | Not automated (needs `npx playwright install firefox`) |
 | WebKit (Safari, iPhone) | | Not automated (needs `npx playwright install webkit`) |
 

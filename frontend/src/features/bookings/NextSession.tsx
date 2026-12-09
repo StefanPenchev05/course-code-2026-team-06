@@ -5,7 +5,17 @@ import { DateMarker, Spinner } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { sessionsApi } from './api';
 import { statusLabel } from './rules';
-import type { Session } from './types';
+import type { Session, SessionStatus } from './types';
+
+async function nextByStatus(status: SessionStatus, now: number, signal: AbortSignal): Promise<Session | undefined> {
+  let offset = 0;
+  while (!signal.aborted) {
+    const { data, pagination } = await sessionsApi.mine(status, offset, signal);
+    const upcoming = data.find((session) => Date.parse(session.starts_at) >= now);
+    if (upcoming || !pagination.has_more || data.length === 0) return upcoming;
+    offset += data.length;
+  }
+}
 
 export function NextSession() {
   const [load, setLoad] = useState<{ session: Session | null } | 'error' | null>(null);
@@ -15,16 +25,16 @@ export function NextSession() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const now = Date.now();
     Promise.all([
-      sessionsApi.mine('ACCEPTED', 0, controller.signal),
-      sessionsApi.mine('REQUESTED', 0, controller.signal),
+      nextByStatus('ACCEPTED', now, controller.signal),
+      nextByStatus('REQUESTED', now, controller.signal),
     ]).then(
       ([accepted, requested]) => {
         if (controller.signal.aborted) return;
-        const now = Date.now();
-        const next = [...accepted.data, ...requested.data]
-          .filter((session) => Date.parse(session.starts_at) >= now)
-          .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+        const next = accepted && requested
+          ? (Date.parse(accepted.starts_at) <= Date.parse(requested.starts_at) ? accepted : requested)
+          : (accepted ?? requested);
         setLoad({ session: next ?? null });
       },
       () => {

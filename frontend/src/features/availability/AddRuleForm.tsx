@@ -36,7 +36,9 @@ export function AddRuleForm({ onAdded }: { onAdded: () => void }) {
 
   const items = semesters?.status === 'ok' ? semesters.items : [];
   const chosenSemester = items.some((s) => s.id === semesterId) ? semesterId : defaultSemester(items);
+  const selectedSemester = items.find((semester) => semester.id === chosenSemester);
   const range = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const semesterDates = selectedSemester && range.formatRange(new Date(selectedSemester.starts_at), new Date(selectedSemester.ends_at));
 
   function update(field: keyof RuleForm, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -106,7 +108,14 @@ export function AddRuleForm({ onAdded }: { onAdded: () => void }) {
       )}
       {added && <Alert kind="success">Added. Its free times until the end of the semester are now bookable.</Alert>}
       <div className="filters__row">
-        <SelectField label="Semester" name="semester" value={chosenSemester} onChange={(e) => setSemesterId(e.target.value)} error={errors.semester}>
+        <SelectField
+          label="Semester"
+          name="semester"
+          value={chosenSemester}
+          onChange={(e) => setSemesterId(e.target.value)}
+          error={errors.semester}
+          hint={semesterDates}
+        >
           {items.map((semester) => (
             <option key={semester.id} value={semester.id}>
               {semester.name} ({range.format(new Date(semester.starts_at))} – {range.format(new Date(semester.ends_at))})
