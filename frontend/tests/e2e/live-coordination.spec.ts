@@ -27,11 +27,11 @@ test('a tutor application and its decision appear live for another coordinator b
   await openAs(applicant, student, '/tutor-applications');
   await expect(applicant.getByText("You haven't applied to tutor a subject yet.")).toBeVisible();
   await openAs(queue, coordinator, '/coordinator/tutor-applications');
-  await expect(queue.getByRole('heading', { name: 'Tutor applications', level: 1 })).toBeVisible();
+  await expect(queue.getByRole('heading', { name: 'Review queue', level: 1 })).toBeVisible();
   await Promise.all([waitUntilLive(applicant), waitUntilLive(queue)]);
   await markPage(applicant);
   await markPage(queue);
-  const card = queue.getByRole('listitem').filter({ hasText: applicantRef });
+  const card = queue.getByRole('row').filter({ hasText: applicantRef });
 
   // 1. The student applies (the real POST /tutor-applications the form sends).
   const studentApi = await loggedIn(student.email, student.password);
@@ -135,7 +135,7 @@ test('a student submits a problem and only their faculty resolves it through the
     await reporter.getByRole('button', { name: 'Log out' }).click();
     await expect(reporter.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await openAs(reporter, { email: own.coordinatorEmail, password: own.coordinatorPassword }, path);
-    await expect(reporter.getByText(description)).toBeVisible();
+    await expect(reporter.getByRole('region', { name: 'Review details' }).getByText(description, { exact: true })).toBeVisible();
     const note = 'E2E coordinator recorded the resolution.';
     await reporter.getByLabel('Resolution note').fill(note);
     await reporter.getByRole('button', { name: 'Resolve report' }).click();

@@ -40,7 +40,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await logIn(studentPage, student.email, student.password);
   await expect(studentPage.getByRole('button', { name: 'Log out' })).toBeVisible();
   await studentPage.goto(`/tutors/${tutorId}`);
-  await expect(studentPage.getByText('No free time in these two weeks.')).toBeVisible();
+  await expect(studentPage.getByText('No free times in this calendar range.')).toBeVisible();
   await markPage(studentPage);
 
   // 1. The tutor adds a one-off time in their browser: it appears for the student by itself.
@@ -50,6 +50,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await tutorPage.goto('/tutor/availability');
   await markPage(tutorPage);
   const day = localDate(new Date(Date.now() + 3 * DAY_MS));
+  await tutorPage.getByRole('button', { name: 'Add availability' }).click();
   const oneOff = tutorPage.getByRole('region', { name: 'Add a one-off free time' });
   await oneOff.getByLabel('Date', { exact: true }).fill(day);
   await oneOff.getByLabel('From', { exact: true }).fill('10:00');
@@ -57,6 +58,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await oneOff.getByLabel('Where', { exact: true }).selectOption('ONLINE');
   await oneOff.getByRole('button', { name: 'Add free time' }).click();
   await expect(oneOff.getByText('Added. Students can now book this time.')).toBeVisible();
+  await tutorPage.getByRole('button', { name: 'Close dialog' }).click();
 
   const bookButton = studentPage.getByRole('button', { name: /^Book .*10:00 AM–11:00 AM/ });
   await expect(bookButton).toBeVisible({ timeout: 20_000 });
@@ -86,7 +88,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await window.getByRole('button', { name: 'Yes, remove' }).click();
   await expect(tutorPage.getByText('Removed.')).toBeVisible();
   await expect(bookButton).toHaveCount(0, { timeout: 20_000 });
-  await expect(studentPage.getByText('No free time in these two weeks.')).toBeVisible();
+  await expect(studentPage.getByText('No free times in this calendar range.')).toBeVisible();
 
   // The tutor's own confirmation survived the live echo of their change; nobody reloaded.
   await tutorPage.waitForTimeout(1500);

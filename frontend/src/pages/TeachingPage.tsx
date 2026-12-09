@@ -1,3 +1,4 @@
+import { TeachingNavigation } from '../app/WorkspaceNavigation';
 import { Link } from 'react-router';
 import { TutorQueues } from '../features/bookings/TutorQueues';
 import '../styles/teaching.css';
@@ -13,6 +14,7 @@ export function TeachingPage() {
         </div>
         <Link className="button button--secondary" to="/tutor/availability">Manage availability</Link>
       </header>
+      <TeachingNavigation />
       <TutorQueues />
     </section>
   );

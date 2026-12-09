@@ -1,3 +1,4 @@
+import { TeachingNavigation } from '../app/WorkspaceNavigation';
 import { ActivityOverview } from '../features/feedback';
 import '../styles/teaching.css';
 
@@ -10,6 +11,7 @@ export function TutorActivityPage() {
           <h1>My activity</h1>
         </div>
       </header>
+      <TeachingNavigation />
       <ActivityOverview />
     </section>
   );

@@ -68,7 +68,12 @@ describe('tutor profile, live', () => {
     const { calls } = mockProfile(() => slots);
     renderAt(`/tutors/${TUTOR}`);
     const ws = await connected();
-    expect(await screen.findAllByRole('button', { name: /^Book / })).toHaveLength(2);
+    const secondDay = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(new Date(start + 24 * HOUR));
+    const dateButton = () => screen.getByRole('button', { name: secondDay });
+    await waitFor(() => expect(dateButton()).toBeEnabled());
+    await userEvent.click(dateButton());
+    expect(screen.getByRole('button', { name: /^Book / })).toBeVisible();
+    expect(dateButton()).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() =>
       expect(calls.filter((c) => c.url === '/api/v1/realtime/availability-watches').map((c) => c.body)).toContainEqual({ tutor_id: TUTOR }),
     );
@@ -77,13 +82,15 @@ describe('tutor profile, live', () => {
     slots = [slot('a', start, 1)];
     act(() => ws.receive(event('availability.changed', { entityId: TUTOR })));
     await settle();
-    expect(screen.getAllByRole('button', { name: /^Book / })).toHaveLength(1);
+    expect(dateButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Book / })).toBeVisible();
 
     // The booking is cancelled (reservation released): "b" is free again.
     slots = [slot('a', start, 1), slot('b', start + 24 * HOUR, 1)];
     act(() => ws.receive(event('availability.changed', { entityId: TUTOR })));
     await settle();
-    expect(screen.getAllByRole('button', { name: /^Book / })).toHaveLength(2);
+    expect(dateButton()).toBeEnabled();
+    expect(dateButton()).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('ignores changes of other tutors', async () => {

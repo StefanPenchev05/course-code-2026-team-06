@@ -1,153 +1,117 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, DateMarker, Spinner } from '../../shared/ui';
-import { tutorsApi } from './api';
+import { Alert, Button, Icon, Spinner } from '../../shared/ui';
 import { browserTimeZone, groupByDay, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
+import { addDays, dayKey, daysIn, fullDay, monthName, moveDate, rangeFor, startOfDay } from '../calendar/dates';
+import { collectCalendarPages } from '../calendar/useCalendarData';
+import { tutorsApi } from './api';
 import type { FreeSlot } from './types';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WINDOW_DAYS = 14;
-const MAX_PAGES = 5; // up to 500 intervals per window; more than enough for two weeks
-
-type Load = { key: string; base: string; status: 'ok'; slots: FreeSlot[] } | { key: string; base: string; status: 'error'; message: string };
-
-async function loadWindow(tutorId: string, from: Date, to: Date, signal: AbortSignal): Promise<FreeSlot[]> {
-  const slots: FreeSlot[] = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await tutorsApi.availability(tutorId, from, to, slots.length, signal);
-    slots.push(...result.data);
-    if (!result.pagination.has_more) break;
-  }
-  return slots;
-}
+type Load = { key: string; slots: FreeSlot[] } | { key: string; message: string };
 
 interface FreeTimesProps {
   tutorId: string;
-  headingRef?: Ref<HTMLHeadingElement>;
-  selected?: FreeSlot | null;
-  /** When given, each free time is a button that starts booking it (#32). */
-  onSelect?: (slot: FreeSlot) => void;
-  /** Reload after a booking took some of the free time. */
-  reloadKey?: number;
-  /** Called with every freshly loaded list (also live updates), e.g. to re-check a chosen time. */
-  onSlots?: (slots: FreeSlot[]) => void;
-  /** Injected for tests; defaults to now and the browser's time zone. */
-  now?: Date;
-  timeZone?: string;
+  headingRef: Ref<HTMLHeadingElement>;
+  selected: FreeSlot | null;
+  onSelect: (slot: FreeSlot) => void;
+  reloadKey: number;
+  onSlots: (slots: FreeSlot[]) => void;
 }
 
-/**
- * The tutor's free time, two weeks at a time. This is a snapshot: the booking
- * step (#32) re-checks availability on the server.
- */
-export function FreeTimes({ tutorId, headingRef, selected, onSelect, reloadKey = 0, onSlots, now, timeZone = browserTimeZone() }: FreeTimesProps) {
-  const [start] = useState(() => now ?? new Date());
-  const [windowIndex, setWindowIndex] = useState(0);
-  const [attempt, setAttempt] = useState(0);
+export function FreeTimes({ tutorId, headingRef, selected, reloadKey, onSelect, onSlots }: FreeTimesProps) {
+  const [today] = useState(() => startOfDay(new Date()));
+  const [month, setMonth] = useState(today);
+  const [pickedDay, setPickedDay] = useState('');
   const [load, setLoad] = useState<Load | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
+  useAvailabilityWatch([tutorId], refresh);
+  useLiveRefresh(['availability.changed'], refresh, { entityId: tutorId });
 
-  const from = new Date(start.getTime() + windowIndex * WINDOW_DAYS * DAY_MS);
-  const to = new Date(from.getTime() + WINDOW_DAYS * DAY_MS);
-  // Live updates (#92): bump `live` to refetch, but keep showing the current list meanwhile.
-  const [live, setLive] = useState(0);
-  const base = `${tutorId}#${from.toISOString()}#${attempt}#${reloadKey}`;
-  const key = `${base}#${live}`;
-  const bump = () => setLive((n) => n + 1);
-  useAvailabilityWatch([tutorId], bump);
-  useLiveRefresh(['availability.changed'], bump, { entityId: tutorId });
-  const slotsCallback = useRef(onSlots);
-  useEffect(() => {
-    slotsCallback.current = onSlots;
-  });
-
+  const range = rangeFor(month, 'Month');
+  const from = range.from.toISOString();
+  const to = range.to.toISOString();
+  const key = tutorId + from + to;
+  const callback = useRef(onSlots);
+  useEffect(() => { callback.current = onSlots; }, [onSlots]);
+  // The student may be browsing another month while a request is open. Revalidate
+  // that selection separately, so switching months never invalidates a valid draft.
+  const outside = selected && (Date.parse(selected.starts_at) < +range.from || Date.parse(selected.starts_at) >= +range.to);
+  const otherStart = outside ? selected.starts_at : '';
+  const otherEnd = outside ? selected.ends_at : '';
   useEffect(() => {
     const controller = new AbortController();
-    const windowStart = new Date(start.getTime() + windowIndex * WINDOW_DAYS * DAY_MS);
-    const windowEnd = new Date(windowStart.getTime() + WINDOW_DAYS * DAY_MS);
-    loadWindow(tutorId, windowStart, windowEnd, controller.signal).then(
-      (slots) => {
-        setLoad({ key, base, status: 'ok', slots });
-        slotsCallback.current?.(slots);
+    const read = (start: string, end: string) => collectCalendarPages((offset) =>
+      tutorsApi.availability(tutorId, new Date(start), new Date(end), offset, controller.signal));
+    Promise.all([read(from, to), otherStart ? read(otherStart, otherEnd) : []]).then(
+      ([slots, other]) => {
+        if (controller.signal.aborted) return;
+        setLoad({ key, slots });
+        callback.current([...slots, ...other]);
       },
-      (error: unknown) => {
-        if (!controller.signal.aborted) setLoad({ key, base, status: 'error', message: errorMessage(error) });
+      (failure: unknown) => {
+        if (!controller.signal.aborted) setLoad({ key, message: errorMessage(failure) });
       },
     );
     return () => controller.abort();
-  }, [tutorId, start, windowIndex, key, base]);
+  }, [from, to, tutorId, reloadKey, key, revision, otherStart, otherEnd]);
 
-  // Same tutor and two weeks: keep the shown list during a live refetch (no spinner flash).
-  const current = load?.base === base ? load : null;
-  const range = new Intl.DateTimeFormat(undefined, { timeZone, day: 'numeric', month: 'long' });
+  const current = load?.key === key ? load : null;
+  const timeZone = browserTimeZone();
+  const groups = groupByDay(current && 'slots' in current ? current.slots : [], timeZone);
+  const byDay = new Map(groups.map((group) => [group.key, group]));
+  const day = byDay.get(pickedDay) ?? groups[0];
 
   return (
-    <section className="free-times" aria-labelledby="free-times-heading">
-      <h2 id="free-times-heading" ref={headingRef} tabIndex={-1}>Free times</h2>
-      <p className="muted">
-        {range.format(from)} – {range.format(new Date(to.getTime() - 1))}, shown in your time zone ({timeZone}).
-      </p>
-
-      {!current && <Spinner label="Loading free times…" />}
-      {current?.status === 'error' && (
-        <Alert
-          action={
-            <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
-            </Button>
-          }
-        >
-          {current.message}
-        </Alert>
-      )}
-      {current?.status === 'ok' && current.slots.length === 0 && (
-        <p>No free time in these two weeks.</p>
-      )}
-      {current?.status === 'ok' && current.slots.length > 0 && (
-        <div className="day-list">
-          {groupByDay(current.slots, timeZone).map((day) => (
-            <div key={day.key} className="agenda-item free-times__day">
-              <h3 aria-label={day.label}>
-                <DateMarker dateTime={day.items[0].starts_at} timeZone={timeZone} />
-              </h3>
-              <ul className="slot-list">
-                {day.items.map((slot) => (
-                  <li key={`${slot.id}-${slot.starts_at}`} className="slot">
-                    {onSelect ? (
-                      <button
-                        type="button"
-                        className="slot__button"
-                        aria-pressed={selected?.id === slot.id && selected.starts_at === slot.starts_at}
-                        onClick={() => onSelect(slot)}
-                        aria-label={`Book ${day.label}, ${timeRange(slot, timeZone)}, ${MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}`}
-                      >
-                        <span className="slot__time">{timeRange(slot, timeZone)}</span>{' '}
-                        <span className="muted">{MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}</span>
-                      </button>
-                    ) : (
-                      <>
-                        <span className="slot__time">{timeRange(slot, timeZone)}</span>{' '}
-                        <span className="muted">{MODE_LABEL[slot.allowed_mode] ?? slot.allowed_mode}</span>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+    <section className="profile-dates" id="booking" aria-labelledby="free-times-heading">
+      <h2 id="free-times-heading" ref={headingRef} tabIndex={-1}>Book a session</h2>
+      <div className="profile-date-caption">
+        <h3>Select a date</h3>
+        <Button variant="secondary" onClick={() => { setMonth(today); setPickedDay(dayKey(today)); }}>Today</Button>
+      </div>
+      <div className="profile-month">
+        <div className="profile-month__controls">
+          <button type="button" aria-label="Previous month" disabled={monthName.format(month) === monthName.format(today)}
+            onClick={() => setMonth(moveDate(month, 'Month', -1))}>‹</button>
+          <strong aria-live="polite">{monthName.format(month)}</strong>
+          <button type="button" aria-label="Next month" onClick={() => setMonth(moveDate(month, 'Month', 1))}>›</button>
+        </div>
+        <table aria-label={`Available dates in ${monthName.format(month)}`}>
+          <thead><tr>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+          <tbody>{daysIn(range).filter((_value, index) => index % 7 === 0).map((week) => (
+            <tr key={dayKey(week)}>{Array.from({ length: 7 }, (_, index) => {
+              const date = addDays(week, index);
+              const dateKey = dayKey(date);
+              const hasTime = byDay.has(dateKey);
+              return <td key={dateKey} data-outside={date.getMonth() !== month.getMonth()}>
+                <button type="button" disabled={!hasTime} aria-current={dateKey === dayKey(today) ? 'date' : undefined}
+                  aria-label={fullDay.format(date)} aria-pressed={day?.key === dateKey}
+                  onClick={() => setPickedDay(dateKey)}>{date.getDate()}</button>
+              </td>;
+            })}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {!current && <Spinner label="Loading available times…" />}
+      {current && 'message' in current && <Alert action={<Button variant="secondary" onClick={refresh}>Try again</Button>}>{current.message}</Alert>}
+      {current && 'slots' in current && !day && <p className="muted">No free times in this calendar range.</p>}
+      {day && (
+        <div className="profile-times">
+          <h3>{day.label}</h3>
+          <ul className="profile-times__list">
+            {day.items.map((slot) => (
+              <li key={slot.id + slot.starts_at}>
+                <button type="button" className="slot__button" aria-pressed={selected?.id === slot.id && selected.starts_at === slot.starts_at}
+                  onClick={() => onSelect(slot)} aria-label={`Book ${day.label}, ${timeRange(slot, timeZone)}, ${MODE_LABEL[slot.allowed_mode]}`}>
+                  <span>{timeRange(slot, timeZone)}</span> <small>{MODE_LABEL[slot.allowed_mode]}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-
-      <div className="button-row free-times__navigation">
-        {windowIndex > 0 && (
-          <Button variant="secondary" onClick={() => setWindowIndex((n) => n - 1)}>
-            Previous two weeks
-          </Button>
-        )}
-        <Button variant="secondary" onClick={() => setWindowIndex((n) => n + 1)}>
-          Next two weeks
-        </Button>
-      </div>
+      <p className="profile-times__zone"><Icon name="clock" />{timeZone}</p>
     </section>
   );
 }

@@ -236,7 +236,7 @@
 .tutor-result__approval { background: var(--color-info-bg); padding: .15rem .5rem; border-radius: .25rem; }
 .discovery .tutor-result { gap: .75rem; }
 @media (min-width: 64rem) {
-  .profile-workspace:has(.booking) { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); gap: 1rem; }
+  .profile-workspace:has(.booking) { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); grid-template-rows: max-content 1fr; gap: 1rem; }
   .profile-workspace:has(.booking) :is(.profile-schedule, .booking-desk) { display: contents; }
   .profile-workspace:has(.booking) .free-times { grid-column: 1; }
   .profile-workspace:has(.booking) .booking { grid-area: 1 / 2 / span 2; }

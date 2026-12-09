@@ -148,7 +148,7 @@ test('a request sent while the tutor is moving between pages shows up exactly on
     page.getByRole('navigation', { name: 'Teaching' }).getByRole('link', { name: 'My availability' }).click(),
     bookWindow(student, tutorId, slotId, startsAt.toISOString(), 'Live: sent during navigation.'),
   ]);
-  await expect(page.getByRole('heading', { name: 'My availability', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your availability', level: 2 })).toBeVisible();
 
   // Back on Teaching: the request is there once.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching' }).click();

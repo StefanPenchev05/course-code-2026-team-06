@@ -166,7 +166,7 @@ describe('TutorSearchPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Show more tutors' }));
 
     expect(await screen.findByRole('link', { name: 'View availability for Tina Tutor' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '2 tutors' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Tutor results' })).toHaveTextContent('2 tutors available');
   });
 });
 
@@ -200,7 +200,20 @@ describe('TutorProfilePage', () => {
     expect(screen.queryByText(/grade/i)).not.toBeInTheDocument();
     const availability = calls.find((c) => c.url.includes('/availability'))!;
     const query = new URL(availability.url, 'http://x').searchParams;
-    expect(new Date(query.get('to')!).getTime() - new Date(query.get('from')!).getTime()).toBe(14 * 24 * 60 * 60 * 1000);
+    const from = new Date(query.get('from')!);
+    const to = new Date(query.get('to')!);
+    expect(from.getDay()).toBe(1);
+    expect(to.getDay()).toBe(1);
+    const now = new Date();
+    expect(+from).toBeLessThanOrEqual(+new Date(now.getFullYear(), now.getMonth(), 1));
+    expect(+to).toBeGreaterThanOrEqual(+new Date(now.getFullYear(), now.getMonth() + 1, 1));
+    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    await waitFor(() => {
+      const latest = calls.filter((call) => call.url.includes('/availability?')).at(-1)!;
+      expect(new Date(new URL(latest.url, 'http://x').searchParams.get('to')!).getTime()).toBeGreaterThan(+to);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled());
   });
 
   it('explains when the tutor is not available to this student', async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
-import { Alert, Button, ConfirmAction, SelectField, Spinner, TextField } from '../../shared/ui';
+import { Alert, Button, ConfirmAction, Icon, SelectField, Spinner, TextField } from '../../shared/ui';
 import { MODE_LABEL, type SessionMode } from '../../shared/utils/datetime';
 import { AddRuleForm } from './AddRuleForm';
 import { availabilityApi } from './api';
@@ -46,7 +46,7 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
 
   return (
     <section className="teaching-panel teaching-availability-editor" aria-labelledby="weekly-heading" aria-busy={refreshing || undefined}>
-      <h2 id="weekly-heading">Weekly times</h2>
+      <h2 id="weekly-heading"><Icon name="calendar" />Recurring availability</h2>
       <p className="muted">Repeat every week until the end of the semester. Changing one updates its future free times.</p>
       {!current && <Spinner label="Loading weekly times…" />}
       {current?.status === 'error' && (
@@ -68,7 +68,10 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
           ))}
         </ul>
       )}
-      <AddRuleForm onAdded={onChanged} />
+      <details className="weekly-create">
+        <summary><Icon name="plus" />Add a weekly time</summary>
+        <AddRuleForm onAdded={onChanged} />
+      </details>
       {/* One shared list of time-zone suggestions for the add and edit forms (ids must be unique). */}
       <datalist id="time-zones">
         {zoneList().map((zone) => (

@@ -19,7 +19,7 @@ export async function collectCalendarPages<T>(load: (offset: number) => Promise<
   }
 }
 
-export function useCalendarData<T>(range: DateRange, source: string, load: (range: DateRange, signal: AbortSignal) => Promise<T>) {
+export function useCalendarData<T>(range: DateRange, source: string, load: (range: DateRange, signal: AbortSignal) => Promise<T>, externalRevision = 0) {
   const from = range.from.toISOString();
   const to = range.to.toISOString();
   const key = `${source}:${from}:${to}`;
@@ -42,7 +42,7 @@ export function useCalendarData<T>(range: DateRange, source: string, load: (rang
       },
     );
     return () => controller.abort();
-  }, [from, to, key, revision, load]);
+  }, [from, to, key, revision, externalRevision, load]);
 
   return {
     data: state?.key === key ? state.data : undefined,

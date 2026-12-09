@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { hoursText, PolicyGate, type BookingPolicy } from '../../shared/policy';
-import { Alert, Button, SelectField, TextArea } from '../../shared/ui';
+import { Alert, Button, Icon, SelectField, TextArea } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, type SessionMode } from '../../shared/utils/datetime';
 import { sessionsApi } from './api';
 import { bookingError, byteLength, DESCRIPTION_MAX_BYTES, PURPOSES, purposeMinutes, startOptions } from './rules';
@@ -33,6 +33,7 @@ export interface BookingDraft {
 }
 
 interface BookingFormProps {
+  presentation?: 'panel' | 'dialog';
   tutorName: string;
   offerings: BookableOffering[];
   window: BookableWindow;
@@ -67,6 +68,7 @@ export function BookingForm(props: BookingFormProps) {
 }
 
 function BookingFields({
+  presentation = 'dialog',
   tutorName,
   offerings,
   window,
@@ -148,14 +150,22 @@ function BookingFields({
     }
   }
 
+  const panel = presentation === 'panel';
+  const heading = `Book ${tutorName} on ${day.format(new Date(window.starts_at))}`;
   return (
-    <section aria-labelledby="booking-heading" className="booking">
+    <section aria-labelledby="booking-heading" className="booking" data-presentation={presentation}>
       <h2 id="booking-heading" ref={headingRef} tabIndex={-1}>
-        Book {tutorName} on {day.format(new Date(window.starts_at))}
+        {panel ? <><span className="profile-reader-text">{heading}. </span>Session details</> : heading}
       </h2>
-      <p className="booking__window">
+      {panel ? (
+        <dl className="request-facts">
+          <div><dt><Icon name="calendar" />Date</dt><dd>{day.format(new Date(startValue || window.starts_at))}</dd></div>
+          {offerings.length === 1 && <div><dt><Icon name="book" />Subject</dt><dd>{offerings[0].subject_name}</dd></div>}
+          {fixedMode && <div><dt><Icon name="people" />Format</dt><dd>{MODE_LABEL[fixedMode]}</dd></div>}
+        </dl>
+      ) : <p className="booking__window">
         Available {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))} · {timeZone}
-      </p>
+      </p>}
       <form ref={formRef} noValidate onSubmit={(event) => void handleSubmit(event)} className="form">
         {formError && (
           <div ref={alertRef} tabIndex={-1}>
@@ -176,7 +186,7 @@ function BookingFields({
             ))}
           </SelectField>
         )}
-        {offerings.length === 1 && (
+        {!panel && offerings.length === 1 && (
           <p>
             <strong>Subject:</strong> {offerings[0].subject_name}
           </p>
@@ -211,7 +221,7 @@ function BookingFields({
               ))}
             </SelectField>
           )}
-          {fixedMode ? (
+          {fixedMode ? !panel && (
             <p>
               <strong>Where:</strong> {MODE_LABEL[fixedMode]}
             </p>
@@ -237,9 +247,10 @@ function BookingFields({
             setDescriptionError(undefined);
           }}
           error={descriptionError}
-          hint="For example the topic, exercise or exam. Only you and the tutor see this."
+          hint={panel ? 'Only you and the tutor see this.' : 'For example the topic, exercise or exam. Only you and the tutor see this.'}
+          placeholder={panel ? 'Topics, exercises or questions for your tutor' : undefined}
         />
-        {startValue && !unavailable && (
+        {!panel && startValue && !unavailable && (
           <p className="booking__summary">
             <strong>Your request</strong>
             <span>{day.format(new Date(startValue))} · {time.format(new Date(startValue))} · {duration} min · {MODE_LABEL[fixedMode ?? mode]}</span>
@@ -248,12 +259,16 @@ function BookingFields({
         )}
         <div className="button-row">
           <Button type="submit" loading={submitting} disabled={starts.length === 0 || unavailable}>
-            Send request
+            {panel && <Icon name="calendar" />}Send request
           </Button>
           <Button variant="secondary" onClick={() => onCancel({ offeringId, purpose, minutes: duration, mode: fixedMode ?? mode, description })} disabled={submitting}>
             Choose another time
           </Button>
         </div>
+        {panel && <div className="request-guidance"><Icon name="clock" /><div>
+          <strong>Tutor confirmation required</strong>
+          <p>Your tutor will review your request. Cancelling less than {hoursText(booking.late_cancellation_hours)} before the start counts as late.</p>
+        </div></div>}
       </form>
     </section>
   );

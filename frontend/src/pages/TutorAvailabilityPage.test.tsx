@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { routes } from '../app/routes';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { json, mockApi, verifiedStudent, type MockCall } from '../test/mockApi';
@@ -55,6 +55,18 @@ function renderPage() {
   );
 }
 
+// jsdom does not implement native dialog methods. Chromium exercises modal
+// focus trapping, Escape and return focus in the browser journeys.
+beforeAll(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+});
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('TutorAvailabilityPage', () => {
@@ -62,7 +74,7 @@ describe('TutorAvailabilityPage', () => {
     mockAvailability();
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'My availability' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your availability' })).toBeInTheDocument();
     expect(await screen.findByText('Every Tuesday, 14:00–17:00 (Europe/Luxembourg) · Online or on site')).toBeInTheDocument();
     expect(await screen.findByText('Online · One-off')).toBeInTheDocument();
     expect(screen.getByText('Online · Weekly')).toBeInTheDocument();
@@ -111,6 +123,7 @@ describe('TutorAvailabilityPage', () => {
     renderPage();
     const user = userEvent.setup();
 
+    await user.click(await screen.findByRole('button', { name: 'Add availability' }));
     await user.type(await screen.findByLabelText('Date'), '2030-02-04');
     const form = screen.getByRole('heading', { name: 'Add a one-off free time' }).closest('section')!;
     await user.type(within(form).getByLabelText('From'), '10:00');
@@ -133,6 +146,7 @@ describe('TutorAvailabilityPage', () => {
     renderPage();
     const user = userEvent.setup();
 
+    await user.click(await screen.findByRole('button', { name: 'Add availability' }));
     const form = (await screen.findByRole('heading', { name: 'Add a one-off free time' })).closest('section')!;
     await user.type(within(form).getByLabelText('Date'), '2030-01-07');
     await user.type(within(form).getByLabelText('From'), '09:30');
@@ -185,6 +199,7 @@ describe('TutorAvailabilityPage', () => {
     renderPage();
     const user = userEvent.setup();
 
+    await user.click(await screen.findByText('Add a weekly time', { selector: 'summary' }));
     const form = await screen.findByRole('form', { name: 'Add a weekly time' });
     expect(within(form).getByLabelText('Semester')).toHaveValue('sem-now');
     await user.selectOptions(within(form).getByLabelText('Day'), '4');
@@ -213,6 +228,7 @@ describe('TutorAvailabilityPage', () => {
     renderPage();
     const user = userEvent.setup();
 
+    await user.click(await screen.findByText('Add a weekly time', { selector: 'summary' }));
     const form = await screen.findByRole('form', { name: 'Add a weekly time' });
     await user.click(within(form).getByRole('button', { name: 'Add weekly time' }));
     expect(within(form).getByText('Choose a start time.')).toBeInTheDocument();
@@ -228,6 +244,7 @@ describe('TutorAvailabilityPage', () => {
     mockAvailability({ 'GET /api/v1/semesters': () => json(200, { data: [] }) });
     renderPage();
 
+    await userEvent.click(await screen.findByText('Add a weekly time', { selector: 'summary' }));
     expect(await screen.findByText(/No semester is open for planning yet/)).toBeInTheDocument();
   });
 

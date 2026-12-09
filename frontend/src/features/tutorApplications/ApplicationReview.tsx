@@ -3,9 +3,10 @@ import { ApiError } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, ConfirmAction, PageLoader, TextArea } from '../../shared/ui';
+import { Alert, Button, ConfirmAction, Icon, PageLoader, TextArea } from '../../shared/ui';
 import { applicationsApi } from './api';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
+import { STATUS_LABELS } from './status';
 import { applicantReference, formatDateTime } from './format';
 import type { ApplicationReviewDetail } from './types';
 import { validateRejectionReason } from './validation';
@@ -116,6 +117,7 @@ export function ApplicationReview({ id }: { id: string }) {
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [decidedElsewhere, setDecidedElsewhere] = useState(false);
+  const [tab, setTab] = useState<'details' | 'activity'>('details');
   // The decision buttons are at the bottom; move focus up to the error so it is seen and announced.
   const { alertRef, signalFailure } = useFocusOnFailure();
 
@@ -179,7 +181,6 @@ export function ApplicationReview({ id }: { id: string }) {
   if (load.status === 'loading') {
     return (
       <>
-        <h1>Tutor application</h1>
         <PageLoader label="Loading application…" />
       </>
     );
@@ -188,7 +189,6 @@ export function ApplicationReview({ id }: { id: string }) {
   if (load.status === 'error') {
     return (
       <>
-        <h1>Tutor application</h1>
         <Alert
           action={
             <Button variant="secondary" onClick={retry}>
@@ -206,7 +206,13 @@ export function ApplicationReview({ id }: { id: string }) {
 
   return (
     <>
-      <h1>Application to tutor {application.subject_name}</h1>
+      <div className="applicant-identity">
+        <span className="applicant-identity__icon"><Icon name="people" /></span>
+        <div><h3>Applicant {applicantReference(application.student_id)}</h3>
+          <p>Submitted <time dateTime={application.submitted_at}>{formatDateTime(application.submitted_at)}</time></p>
+        </div>
+        <ApplicationStatusBadge status={application.status} />
+      </div>
       {success && <Alert kind="success">{success}</Alert>}
       {decidedElsewhere && !success && !decisionError && (
         <Alert kind="info" title="Decided in the meantime">
@@ -220,45 +226,48 @@ export function ApplicationReview({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="coord-case-grid">
-        <section className="coord-evidence" aria-labelledby="case-details-heading">
-          <h2 id="case-details-heading">Application details</h2>
-          <dl className="details">
-            <dt>Status</dt>
-            <dd>
-              <ApplicationStatusBadge status={application.status} />
-            </dd>
-            <dt>Applicant ref.</dt>
-            <dd>{applicantReference(application.student_id)}</dd>
-            <dt>Submitted</dt>
-            <dd>{formatDateTime(application.submitted_at)}</dd>
-            {application.reviewed_at && (
-              <>
-                <dt>Decided</dt>
-                <dd>{formatDateTime(application.reviewed_at)}</dd>
-              </>
-            )}
-            <dt>Grade</dt>
-            <dd>{application.grade} / 20</dd>
-            {application.rejection_reason && (
-              <>
-                <dt>Rejection reason</dt>
-                <dd className="preserve-lines">{application.rejection_reason}</dd>
-              </>
-            )}
-          </dl>
-          <p className="muted">Grades are private. Only coordinators can see them; students see an approval badge.</p>
-
-          <h2>Why they want to tutor this subject</h2>
-          <p className="preserve-lines">{application.description}</p>
-        </section>
-        {application.status === 'PENDING' && !success && (
-          <section className="coord-decision" aria-labelledby="decision-heading">
-            <h2 id="decision-heading">Decision</h2>
-            <DecisionPanel onApprove={() => decide('approve', '')} onReject={(reason) => decide('reject', reason)} />
-          </section>
-        )}
+      <div className="application-record__tabs" role="tablist" aria-label="Tutor application information">
+        {(['details', 'activity'] as const).map((value) => (
+          <button type="button" key={value} id={`case-tab-${value}`} role="tab" aria-selected={value === tab}
+            aria-controls={`case-panel-${value}`} tabIndex={value === tab ? 0 : -1} onClick={() => setTab(value)}
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === 'Home' ? 'details' : event.key === 'End' ? 'activity' : value === 'details' ? 'activity' : 'details';
+              setTab(next);
+              document.getElementById(`case-tab-${next}`)?.focus();
+            }}>{value === 'details' ? 'Application details' : 'Activity'}</button>
+        ))}
       </div>
+      <section id="case-panel-details" className="application-record__panel" role="tabpanel"
+        aria-labelledby="case-tab-details" hidden={tab !== 'details'} tabIndex={0}>
+        <div className="case-evidence-row">
+          <Icon name="book" /><div><h3>Requested course</h3><span className="course-tag">{application.subject_name}</span></div>
+        </div>
+        <div className="case-evidence-row">
+          <Icon name="report" /><div><h3>Motivation</h3><p className="case-statement preserve-lines">{application.description}</p></div>
+        </div>
+        <div className="case-evidence-row">
+          <Icon name="academy" /><div><h3>Qualification grade</h3><strong>{application.grade} / 20</strong>
+            <p className="muted">Visible to faculty coordinators.</p>
+          </div>
+        </div>
+        {application.rejection_reason && <div className="case-evidence-row">
+          <Icon name="report" /><div><h3>Rejection reason</h3><p className="preserve-lines">{application.rejection_reason}</p></div>
+        </div>}
+      </section>
+      <section id="case-panel-activity" className="application-record__panel" role="tabpanel"
+        aria-labelledby="case-tab-activity" hidden={tab !== 'activity'} tabIndex={0}>
+        <div className="case-evidence-row"><Icon name="clock" /><div>
+          <h3>Application submitted</h3><time dateTime={application.submitted_at}>{formatDateTime(application.submitted_at)}</time>
+        </div></div>
+        {application.reviewed_at && <div className="case-evidence-row"><Icon name="verify" /><div>
+          <h3>{STATUS_LABELS[application.status]}</h3><time dateTime={application.reviewed_at}>{formatDateTime(application.reviewed_at)}</time>
+        </div></div>}
+      </section>
+      {application.status === 'PENDING' && !success && <section className="application-record__decision" aria-label="Decision">
+        <DecisionPanel onApprove={() => decide('approve', '')} onReject={(reason) => decide('reject', reason)} />
+      </section>}
     </>
   );
 }

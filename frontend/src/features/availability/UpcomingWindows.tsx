@@ -54,7 +54,7 @@ export function UpcomingWindows({ reloadKey, liveKey = 0, onChanged, timeZone = 
     }
     setNotice({
       text: window.is_recurring
-        ? 'Removed. That date is now skipped for its weekly time; you can restore it under “Weekly times”.'
+        ? 'Removed. That date is now skipped for its weekly time; you can restore it under “Recurring availability”.'
         : 'Removed.',
       // onChanged() below moves the page to the next reload key.
       reloadKey: reloadKey + 1,

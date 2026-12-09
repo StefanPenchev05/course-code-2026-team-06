@@ -1,0 +1,51 @@
+.discovery-layout { display: grid; grid-template-columns: minmax(15rem, 23%) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.discovery-filter-panel, .discovery-result-panel {
+  background: var(--color-surface); border: 1px solid var(--color-panel-border); border-radius: .65rem;
+  padding: clamp(1rem, 1.25vw, 1.4rem); min-width: 0;
+}
+.discovery-filter-panel h2 { display: flex; align-items: center; gap: .65rem; margin: 0 0 1.1rem; padding-bottom: 1.15rem; border-bottom: 1px solid var(--color-border); font-size: 1.18rem; }
+.discovery .subject-chosen { border: 1px solid var(--color-control); border-radius: var(--radius); padding: .65rem .75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.discovery .subject-chosen .button { display: flex; font-size: .875rem; min-height: 2rem; }
+.discovery__options { margin-top: 1.2rem; }
+.discovery__options > .field { margin: .85rem 0 1.3rem; }
+.directory-heading { margin: .1rem 0 1.5rem; }
+.directory-heading h2, .course-directory > h2 { font-size: clamp(1.3rem, 1.6vw, 1.65rem); margin: 0 0 .25rem; }
+.directory-heading p { margin: 0; color: var(--color-text-secondary); }
+.directory-results { display: grid; gap: .875rem; margin: 0; padding: 0; list-style: none; }
+.directory-entry {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(9.5rem, .73fr);
+  align-items: center; gap: .65rem 1.25rem; border: 1px solid var(--color-panel-border); border-radius: .65rem; padding: 1.05rem 1rem;
+}
+.directory-person { display: flex; align-items: center; gap: clamp(.6rem, 1.2vw, 1.15rem); min-width: 0; }
+.directory-person > div { min-width: 0; }
+.directory-person .initials { width: 3.8rem; height: 3.8rem; font-size: 1.5rem; }
+.directory-entry h3 { font-size: clamp(1.1rem, 1.35vw, 1.4rem); margin: 0; }
+.directory-entry .card__meta { font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; color: var(--color-text-primary); }
+.approved-indicator { display: inline-flex; align-items: center; gap: .35rem; margin-top: .45rem; border-radius: .45rem; padding: .18rem .55rem; font-size: .8125rem; background: var(--color-selection); color: var(--color-link); font-weight: 600; }
+.approved-indicator .ui-icon { width: 1rem; height: 1rem; }
+.directory-time { border-left: 1px solid var(--color-border); padding-left: 1.15rem; display: flex; align-items: start; gap: .7rem; font-size: .9rem; }
+.directory-time .ui-icon { margin-top: .16rem; }
+.directory-time strong, .directory-time small { display: block; }
+.directory-time small { color: var(--color-text-secondary); margin-top: .4rem; font-size: .8125rem; }
+.directory-actions { display: grid; gap: .45rem; }
+.directory-actions .button { min-height: 2.6rem; justify-content: center; text-align: center; font-size: .9375rem; padding: .45rem .65rem; }
+.directory-description { grid-column: 1 / -1; margin: 0; font-size: .875rem; line-height: 1.45; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.course-directory .choice-list { margin-top: 1rem; }
+@media (max-width: 75rem) {
+  .directory-entry { grid-template-columns: minmax(0, 1fr) minmax(8.5rem, .7fr); }
+  .directory-time { grid-area: 2 / 1; padding-left: 0; border: 0; }
+  .directory-actions { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 57.99rem) {
+  .discovery-layout { grid-template-columns: minmax(0, 1fr); }
+  .discovery-filter-panel h2 { margin-bottom: .75rem; padding-bottom: .75rem; }
+  .discovery .subject-chosen { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .discovery .subject-chosen .button { margin-left: auto; }
+}
+@media (max-width: 32rem) {
+  .directory-entry { grid-template-columns: minmax(0, 1fr); }
+  .directory-person .initials { width: 3rem; height: 3rem; font-size: 1.2rem; }
+  .directory-time, .directory-actions { grid-area: auto; }
+  .directory-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem),1fr)); }
+  .directory-actions .button { min-height: 44px; }
+}

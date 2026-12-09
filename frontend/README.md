@@ -137,8 +137,9 @@ Suggested feature folders as the issues land: `features/tutoring`, `features/sch
 - Never display a tutor's grade, student number or private feedback comments except on the coordinator
   screens the API allows (see `AGENTS.md` §6 and §9). Students see an "approved" badge and aggregate ratings.
 
-**Shared Desk layouts**
-- Student home starts with eligible subject selection and the next requested or confirmed session.
+**Academic workspace layouts**
+- The signed-in shell uses a navy sidebar on desktop, a compact rail on tablet and top navigation on phones. Calendar and Sessions share My schedule. Teaching and Coordinator use the existing role guards.
+- Student home starts with eligible subject selection and the next three pending or confirmed sessions, ordered by start time. Read shared surface, control, status and focus colors from `src/styles.css`.
 - Use `DateMarker` with the agenda layout for scheduled items. Keep free windows, booking requests and confirmed sessions visually distinct.
 - Keep case evidence and actions together in the faculty workspace. Preserve linkable detail pages and role guards.
 - Barlow and Barlow Condensed are served by Tutti. The bundled typefaces share an [SIL Open Font License](public/licenses/barlow-OFL.txt).

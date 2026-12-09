@@ -37,10 +37,33 @@ describe('tutor applications: coordinator', () => {
     expect(screen.getByText('ABCDEF12')).toBeInTheDocument();
     expect(calls.find((call) => call.url.startsWith('/api/v1/coordinator/'))?.url).toContain('status=PENDING');
 
-    await user.selectOptions(screen.getByLabelText('Show applications'), 'REJECTED');
+    await user.selectOptions(screen.getByLabelText('Status'), 'REJECTED');
 
     expect(await screen.findByText('No rejected applications.')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?status=REJECTED');
+  });
+
+  it('retains the queue search and course when opening and closing an application', async () => {
+    const other = { ...pending, id: 'other', student_id: '12345678', subject_id: 'other-course', subject_name: 'Physics' };
+    mockApi({
+      'GET /api/v1/auth/me': () => json(200, coordinatorUser),
+      'GET /api/v1/coordinator/tutor-applications': () => json(200, page([other, pending])),
+      [`GET ${DETAIL_PATH}`]: () => json(200, { data: detail }),
+    });
+    const router = renderApp('/coordinator/tutor-applications');
+    const user = userEvent.setup();
+    await screen.findByRole('link', { name: 'Algorithms' });
+    const search = screen.getByRole('searchbox', { name: /Search applications/ });
+    await user.selectOptions(screen.getByLabelText('Course'), pending.subject_id);
+    await user.type(search, 'abcd');
+    expect(screen.queryByRole('link', { name: 'Physics' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Algorithms' }));
+    expect(await screen.findByRole('heading', { name: 'Applicant ABCDEF12' })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'All tutor applications' }));
+    expect(router.state.location.pathname).toBe('/coordinator/tutor-applications');
+    expect(screen.getByRole('searchbox')).toHaveValue('abcd');
+    expect(screen.getByLabelText('Course')).toHaveValue(pending.subject_id);
+    expect(screen.getByRole('link', { name: 'Algorithms' })).toHaveFocus();
   });
 
   it('shows the private grade and approves only after confirmation', async () => {
@@ -57,16 +80,23 @@ describe('tutor applications: coordinator', () => {
     renderApp(`/coordinator/tutor-applications/${APP_ID}`);
     const user = userEvent.setup();
 
-    expect(await screen.findByRole('heading', { name: 'Application to tutor Algorithms' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Applicant ABCDEF12' })).toBeInTheDocument();
+    expect(screen.getByText('Algorithms')).toBeVisible();
     expect(screen.getByText('17.50 / 20')).toBeInTheDocument();
-    expect(screen.getByText(detail.description)).toBeInTheDocument();
+    expect(screen.getByText(detail.description)).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Application submitted');
+    expect(screen.getByText(detail.description)).not.toBeVisible();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Application details' })).toHaveFocus();
+    expect(screen.getByText(detail.description)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Yes, approve' }));
 
     expect(await screen.findByText(/^Application approved/)).toBeInTheDocument();
-    expect(await screen.findByText('Approved')).toBeInTheDocument();
+    expect(await screen.findByText('Approved', { selector: '.applicant-identity .badge' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
   });
 

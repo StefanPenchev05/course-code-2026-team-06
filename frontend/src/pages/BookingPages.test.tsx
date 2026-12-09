@@ -58,6 +58,26 @@ function renderAt(path: string) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('shows the next three sessions on Home in time order across pending and confirmed bookings', async () => {
+  function scheduled(name: string, days: number, status: string) {
+    const start = Date.now() + days * DAY_MS;
+    return session({ id: name, subject_name: name, status, starts_at: new Date(start).toISOString(), ends_at: new Date(start + 3_600_000).toISOString() });
+  }
+  mockApi({
+    'GET /api/v1/auth/me': () => json(200, verifiedStudent),
+    'GET /api/v1/sessions/me': ({ url }) => {
+      const params = new URL(url, 'http://localhost').searchParams;
+      if (params.get('status') === 'REQUESTED') return page([scheduled('Databases', 1, 'REQUESTED'), scheduled('Physics', 4, 'REQUESTED')]);
+      if (params.get('offset') === '0') return page([scheduled('Past appointment', -1, 'ACCEPTED')], true);
+      return page([scheduled('Algebra', 2, 'ACCEPTED'), scheduled('Economics', 3, 'ACCEPTED')]);
+    },
+  });
+  renderAt('/');
+  const agenda = await screen.findByRole('region', { name: 'Next on your schedule' });
+  const upcoming = await within(agenda).findAllByRole('heading', { level: 3 });
+  expect(upcoming.map((heading) => heading.textContent)).toEqual(['Databases', 'Algebra', 'Economics']);
+});
+
 describe('booking from a tutor profile', () => {
   it('books in three steps: choose a free time, fill in the form, send', async () => {
     const { calls } = mockApi({

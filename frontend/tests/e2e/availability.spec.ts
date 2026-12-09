@@ -30,10 +30,11 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await logIn(page, tutor.email, tutor.password);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching' }).click();
   await page.getByRole('navigation', { name: 'Teaching' }).getByRole('link', { name: 'My availability' }).click();
-  await expect(page.getByRole('heading', { name: 'My availability' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your availability', exact: true })).toBeVisible();
   await expect(page.getByText('You have no weekly times.')).toBeVisible();
 
   // Create a weekly time in the browser, choosing this run's semester from GET /semesters (#31).
+  await page.locator('.weekly-create summary').click();
   const addRule = page.getByRole('form', { name: 'Add a weekly time' });
   await addRule.getByLabel('Semester', { exact: true }).selectOption(testCatalog().semesterId);
   await addRule.getByLabel('Day', { exact: true }).selectOption(String(weekly.isoWeekday));
@@ -56,6 +57,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   // Add a one-off time.
   const oneOff = localDay(new Date(Date.now() + 5 * DAY_MS));
+  await page.getByRole('button', { name: 'Add availability' }).click();
   const form = page.getByRole('region', { name: 'Add a one-off free time' });
   await form.getByLabel('Date', { exact: true }).fill(oneOff.date);
   await form.getByLabel('From', { exact: true }).fill('09:00');
@@ -71,6 +73,8 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await form.getByLabel('Until', { exact: true }).fill('10:00');
   await form.getByRole('button', { name: 'Add free time' }).click();
   await expect(form.getByRole('alert')).toContainText('This overlaps another free time of yours.');
+
+  await page.getByRole('button', { name: 'Close dialog' }).click();
 
   // Edit the weekly time: end at 17:00 instead of 16:00.
   await page.getByRole('button', { name: `Edit Every ${day}, 14:00–16:00 (${TIME_ZONE}) · Online or on site` }).click();

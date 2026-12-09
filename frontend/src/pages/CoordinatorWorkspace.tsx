@@ -7,6 +7,7 @@ import '../coordinator.css';
 export function CoordinatorNavigation() {
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
+  const reviewing = coordinatorSections[0].links.some((link) => location.pathname.startsWith(link.to));
   const toggle = useRef<HTMLButtonElement>(null);
 
   function closeAfterNavigation(event: MouseEvent<HTMLAnchorElement>) {
@@ -31,7 +32,14 @@ export function CoordinatorNavigation() {
         <NavLink to="/coordinator" end onClick={closeAfterNavigation}>
           Overview
         </NavLink>
-        {coordinatorSections.map((section) => (
+        <div className="coord-navigation__group">
+          <NavLink to="/coordinator/tutor-applications"
+            className={reviewing ? 'coord-navigation__parent' : undefined}
+            aria-current={reviewing ? 'location' : undefined} onClick={closeAfterNavigation}>
+            <Icon name="list" /> Review queue
+          </NavLink>
+        </div>
+        {coordinatorSections.slice(1).map((section) => (
           <div className="coord-navigation__group" key={section.title}>
             <p>{section.title}</p>
             <ul>

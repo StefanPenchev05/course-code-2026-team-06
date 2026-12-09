@@ -17,6 +17,7 @@ export interface CalendarEvent {
   category: CalendarCategory;
   status: string;
   detail?: string;
+  mode?: string;
   editable?: boolean;
   selectable?: boolean;
 }

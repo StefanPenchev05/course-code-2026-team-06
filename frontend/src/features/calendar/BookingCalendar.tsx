@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { ScheduleNavigation } from '../../app/WorkspaceNavigation';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, ConfirmAction, Icon, SelectField, Spinner } from '../../shared/ui';
@@ -67,9 +68,10 @@ interface BookingCalendarProps {
   tutor?: TutorProfile;
   subjectId?: string | null;
   preferred?: Date;
+  availabilityPlanner?: { revision: number; onChanged: () => void; onAdd: () => void };
 }
 
-export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, preferred }: BookingCalendarProps) {
+export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, preferred, availabilityPlanner }: BookingCalendarProps) {
   const calendar = useCalendar(preferred);
   const { search } = useLocation();
   const tutorId = tutor?.id;
@@ -89,7 +91,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     ]);
     return { sessions, own, free };
   }, [manageAvailability, tutorId]);
-  const { data, error, refresh } = useCalendarData(calendar.range, tutorId ?? 'personal', load);
+  const { data, error, refresh } = useCalendarData(calendar.range, tutorId ?? 'personal', load, availabilityPlanner?.revision);
   useAvailabilityWatch(tutorId ? [tutorId] : [], refresh);
   useLiveRefresh(['booking.changed'], refresh);
   useLiveRefresh(['availability.changed', 'activity.changed'], refresh, { entityId: tutorId ?? userId });
@@ -107,7 +109,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     ...sessions.map((session): Item => ({
       kind: 'session', key: `session:${session.id}`, session, title: session.subject_name,
       start: new Date(session.starts_at), end: new Date(session.ends_at),
-      category: sessionCategory(session), status: session.status === 'REQUESTED' ? 'Pending request' : statusLabel(session), detail: tutorLabel(session.tutor_id),
+      category: sessionCategory(session), status: session.status === 'REQUESTED' ? 'Pending request' : statusLabel(session), detail: tutorLabel(session.tutor_id), mode: MODE_LABEL[session.mode],
     })),
     ...(data?.own ?? []).filter((window) => window.id !== removedEvent).map((window): Item => ({
       kind: 'own', key: `own:${window.id}`, window, title: window.is_recurring ? 'Weekly availability' : 'Availability',
@@ -136,7 +138,8 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     setPanel(null);
     setDraft(undefined);
     setNotice(text);
-    refresh();
+    if (availabilityPlanner) availabilityPlanner.onChanged();
+    else refresh();
   }
 
   function requestAt(date: Date, until?: Date) {
@@ -192,10 +195,14 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
 
   return (
     <>
-      <CalendarBoard calendar={calendar} heading={tutor ? `${tutor.name} · Schedule` : 'Calendar'}
+      <CalendarBoard calendar={calendar}
+        heading={availabilityPlanner ? 'Your availability' : tutor ? `${tutor.name} · Schedule` : 'My schedule'}
+        description={availabilityPlanner ? 'Set when you are available for tutoring sessions.' : tutor ? undefined : 'Manage your tutoring sessions and availability.'}
+        navigation={!availabilityPlanner && !tutor && <ScheduleNavigation />}
+        embedded={Boolean(availabilityPlanner)} sessionSidebar={!availabilityPlanner && !tutor && Boolean(data)}
         links={tutor && <Link to={profileLink}>Back to tutor profile</Link>}
-        action={<Button onClick={primaryAction} disabled={Boolean(tutor && !data)}><Icon name="plus" />{manageAvailability ? 'Create availability' : 'Request a session'}</Button>}
-        filters={<>
+        action={<Button onClick={availabilityPlanner?.onAdd ?? primaryAction} disabled={Boolean(tutor && !data)}><Icon name="plus" />{availabilityPlanner ? 'Add availability' : manageAvailability ? 'Create availability' : 'Request a session'}</Button>}
+        filters={!availabilityPlanner && <>
           <SelectField name="calendar-course" label="Course" value={course?.id ?? ''} onChange={(event) => {
             const id = event.target.value;
             const label = courseOptions.get(id);
@@ -220,7 +227,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
           {notice && <Alert kind="success">{notice}</Alert>}
           {preferred && tutor && <p>Preferred time {fullDay.format(preferred)} at {zonedTime.format(preferred)}.</p>}
         </div>}
-        events={filtered} markUnpublished={Boolean(tutor)} onEvent={openEvent} onRange={data ? chooseRange : undefined}
+        events={availabilityPlanner ? items.filter((item) => item.kind === 'own') : filtered} markUnpublished={Boolean(tutor)} onEvent={openEvent} onRange={data ? chooseRange : undefined}
         canSelect={(start) => +start > Date.now()}
         onEdit={manageAvailability ? (item, range) => {
           if (item.kind === 'own') open({ kind: 'edit', range, window: item.window });

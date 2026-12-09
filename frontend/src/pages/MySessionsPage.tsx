@@ -1,3 +1,4 @@
+import { ScheduleNavigation } from '../app/WorkspaceNavigation';
 import { useSearchParams } from 'react-router';
 import { browserTimeZone } from '../shared/utils/datetime';
 import { SessionList, type SessionTab } from '../features/bookings/SessionList';
@@ -13,6 +14,7 @@ export function MySessionsPage() {
         <h1>My sessions</h1>
         <p>Track requests and confirmed sessions. Times are shown in {browserTimeZone()}.</p>
       </header>
+      <ScheduleNavigation />
       <div className="tabs" role="group" aria-label="Which sessions">
         <button type="button" className="tabs__tab" aria-pressed={tab === 'active'} onClick={() => setParams({}, { replace: true })}>
           Requested and confirmed

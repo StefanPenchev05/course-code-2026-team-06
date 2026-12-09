@@ -2,8 +2,8 @@ export const coordinatorSections = [
   {
     title: 'Review',
     links: [
-      { to: '/coordinator/verifications', icon: 'verify', label: 'Student registrations', description: 'Verify student details against university records.' },
       { to: '/coordinator/tutor-applications', icon: 'academy', label: 'Tutor applications', description: 'Review evidence and approve tutors for a subject.' },
+      { to: '/coordinator/verifications', icon: 'verify', label: 'Student registrations', description: 'Verify student details against university records.' },
       { to: '/coordinator/no-show-reports', icon: 'clock', label: 'No-show reports', description: 'Review attendance allegations and record decisions.' },
       { to: '/coordinator/issues', icon: 'help', label: 'Problem reports', description: 'Investigate and resolve reported problems.' },
     ],

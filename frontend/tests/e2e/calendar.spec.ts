@@ -37,7 +37,7 @@ test('tutor selects, moves and resizes real availability from the timeline', asy
   const day = fixtureDay();
   await signIn(page, tutor);
   await page.getByRole('link', { name: 'My schedule', exact: true }).click();
-  await expect(page.getByLabel('Calendar view')).toHaveValue('Week');
+  await expect(page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.calendar-day-heading')).toHaveCount(7);
   const range = page.locator('.calendar-toolbar h2');
   const initial = await range.innerText();
@@ -45,8 +45,9 @@ test('tutor selects, moves and resizes real availability from the timeline', asy
   await expect(range).not.toHaveText(initial);
   await page.getByRole('button', { name: 'Today' }).click();
   await expect(range).toHaveText(initial);
+  await page.locator('.calendar-filters summary').click();
   await page.locator('.calendar-mini').getByRole('button', { name: dates.format(day), exact: true }).click();
-  await page.getByLabel('Calendar view').selectOption('Day');
+  await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Day', exact: true }).click();
   await expect(range).toHaveText(dates.format(day));
 
   const ten = new Date(day);
@@ -83,10 +84,10 @@ test('tutor selects, moves and resizes real availability from the timeline', asy
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(event).toHaveAccessibleName(/1:00 PM/);
 
-  await page.getByLabel('Calendar view').selectOption('Month');
+  await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Month', exact: true }).click();
   await expect(page.locator('.calendar-month thead th')).toHaveCount(7);
   await expect(page.getByRole('button', { name: /availability/i }).filter({ has: page.locator('span') }).first()).toBeVisible();
-  await page.getByLabel('Calendar view').selectOption('Agenda');
+  await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('button', { name: /11:00 AM–1:00 PM.*Availability/i })).toBeVisible();
 
   ten.setUTCHours(0, 0, 0, 0);
@@ -110,17 +111,32 @@ test('student books from tutor calendar and cancels in personal calendar on mobi
   const learner = await verifiedStudent('calendar-learner');
   await signIn(page, learner);
   await page.goto(`/tutors/${id}/calendar?when=${encodeURIComponent(startsAt.toISOString())}`);
-  await expect(page.getByLabel('Calendar view')).toHaveValue('Day');
+  await expect(page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Day', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /Available.*Bookable time/ }).click({ position: { x: 10, y: 30 } });
   const draft = page.getByRole('dialog', { name: 'Request a session' });
   await expect(draft.getByLabel('Start')).toHaveValue(new Date(+startsAt + 30 * 60_000).toISOString());
   await draft.getByLabel('What do you need help with?').fill('Review the calendar scheduling exercise.');
+  await draft.getByRole('button', { name: 'Choose another time' }).click();
+  const available = page.getByRole('button', { name: /Available.*Bookable time/ });
+  await expect(available).toBeFocused();
+  await available.click({ position: { x: 10, y: 30 } });
+  await expect(draft.getByLabel('What do you need help with?')).toHaveValue('Review the calendar scheduling exercise.');
   await draft.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByText('Request sent — awaiting tutor confirmation.')).toBeVisible();
   await page.getByRole('link', { name: 'My schedule', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Calendar', exact: true, level: 1 })).toBeVisible();
-  await page.getByLabel('Calendar view').selectOption('Agenda');
-  const entry = page.getByRole('button', { name: /Pending request/ });
+  await expect(page.getByRole('heading', { name: 'My schedule', exact: true, level: 1 })).toBeVisible();
+  await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Agenda', exact: true }).click();
+  const entry = page.locator('.calendar-agenda').getByRole('button', { name: /Pending request/ });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const overview = page.getByRole('complementary', { name: 'Schedule overview' });
+  await overview.getByRole('button', { name: 'Close session details' }).click();
+  await entry.click();
+  await expect(overview.getByRole('heading', { name: 'Session details' })).toBeFocused();
+  await overview.getByRole('button', { name: 'Manage session' }).click();
+  await expect(page.getByRole('dialog', { name: testCatalog().subjectName })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(overview.getByRole('button', { name: 'Manage session' })).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 812 });
   await expect(entry).toBeVisible();
   await entry.click();
   const details = page.getByRole('dialog', { name: testCatalog().subjectName });
@@ -146,7 +162,7 @@ test('student books from tutor calendar and cancels in personal calendar on mobi
   await page.context().clearCookies();
   await signIn(page, { email: coordinatorEmail, password: coordinatorPassword });
   await page.goto(`/coordinator/tutors/${id}/calendar`);
-  await page.getByLabel('Calendar view').selectOption('Agenda');
+  await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('button', { name: /Cancelled/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create availability' })).toHaveCount(0);
 });
@@ -169,7 +185,7 @@ test('calendar uses the actual local day length at daylight saving and retries f
   await api.dispose();
   for (const [instant, slotCount] of [['2027-03-28T09:00:00Z', 46], ['2027-10-31T09:00:00Z', 50]] as const) {
     await page.goto(`/tutors/${id}/calendar?when=${encodeURIComponent(instant)}`);
-    await page.getByLabel('Calendar view').selectOption('Day');
+    await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Day', exact: true }).click();
     await expect(page.locator('.calendar-slot')).toHaveCount(slotCount);
   }
 });

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { atMinute, clockTime, dayKey, fullDay, INTERVAL, minutesInDay, MINUTE, weekDay, zonedTime, type DateRange } from './dates';
+import { atMinute, clockTime, dayKey, fullDay, INTERVAL, minutesInDay, MINUTE, shortDay, weekDay, zonedTime, type DateRange } from './dates';
 import { positionEvents, type CalendarEvent } from './events';
 
 const HOUR_HEIGHT = 56;
@@ -39,6 +39,8 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
   const dayLengths = days.map(minutesInDay);
   const lastMinute = Math.max(1440, ...dayLengths);
   const rangeKey = days.map(dayKey).join(',');
+  const today = days.find((day) => dayKey(day) === dayKey(now));
+  const commonClock = dayLengths.every((length) => length === 1440);
 
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 8 * HOUR_HEIGHT - 20;
@@ -159,7 +161,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
             return (
               <button type="button" className="calendar-day-heading" title={fullDay.format(day)}
                 aria-current={today ? 'date' : undefined} key={dayKey(day)} onClick={() => onDay(day)}>
-                <span>{weekDay.format(day)}</span>{' '}<strong>{day.getDate()}</strong>
+                <span>{weekDay.format(day)}</span>{' '}<strong>{shortDay.format(day)}</strong>
               </button>
             );
           })}
@@ -233,10 +235,15 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
                     {timeLabel.format(startPreview)}–{timeLabel.format(endPreview)}
                   </div>
                 )}
-                {isToday && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * UNIT }}><span>{timeLabel.format(now)}</span></div>}
+                {isToday && !commonClock && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * UNIT }}><span>{timeLabel.format(now)}</span></div>}
               </div>
             );
           })}
+          {today && commonClock && (
+            <div className="calendar-now calendar-now--across" aria-hidden="true" style={{ top: (+now - +today) / MINUTE * UNIT }}>
+              <span>{clockTime.format(now)}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

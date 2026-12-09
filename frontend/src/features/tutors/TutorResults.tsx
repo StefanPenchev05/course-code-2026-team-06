@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { MAX_WATCHED_TUTORS, useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, Initials, Spinner } from '../../shared/ui';
+import { Alert, Button, Icon, Initials, Spinner } from '../../shared/ui';
 import { PAGE_SIZE, tutorsApi } from './api';
 import { searchErrorMessage } from './errors';
+import type { Subject } from '../catalog';
+import { timeRange } from '../../shared/utils/datetime';
+import { useAvailabilityPreviews } from './useAvailabilityPreviews';
 import { ratingText } from './format';
 import type { TutorMatch, TutorSearchFilters } from './types';
 
@@ -12,7 +15,7 @@ type Results =
   | { key: string; status: 'error'; message: string };
 
 /** Lists approved, active tutors for the filters; "Show more" loads the next page. */
-export function TutorResults({ filters, preferredTime }: { filters: TutorSearchFilters; preferredTime?: string }) {
+export function TutorResults({ filters, subject, preferredTime }: { filters: TutorSearchFilters; subject?: Subject | null; preferredTime?: string }) {
   const { search } = useLocation();
   const key = JSON.stringify(filters);
   const [results, setResults] = useState<Results | null>(null);
@@ -62,6 +65,7 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
   useLiveRefresh(['availability.changed', 'activity.changed'], () => void refresh(), { entityId: visibleTutors, debounceMs: 500 });
 
   const current = results?.key === key ? results : null;
+  const previews = useAvailabilityPreviews(current?.status === 'ok' ? current.items : undefined);
   if (!current) return <Spinner label="Finding tutors…" />;
   if (current.status === 'error') return <Alert>{current.message}</Alert>;
   if (current.items.length === 0) {
@@ -88,29 +92,37 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
 
   return (
     <section aria-labelledby="results-heading">
-      <h2 id="results-heading">
-        {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
-        {current.hasMore ? ' so far' : ''}
-      </h2>
-      <ul className="card-list tutor-results">
-        {current.items.map((tutor) => (
-          <li key={tutor.id} className="card tutor-result">
-            <Initials name={tutor.name} />
-            <div className="tutor-result__summary">
-              <h3>{tutor.name}</h3>
-              <p className="card__meta">{tutor.offering.subject_name} · {ratingText(tutor)}</p>
-              {tutor.offering.description && <p className="preserve-lines">{tutor.offering.description}</p>}
+      <header className="directory-heading">
+        <h2 id="results-heading">{subject ? `${subject.code} – ${subject.name}` : current.items[0].offering.subject_name}</h2>
+        <p>{current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}{current.hasMore ? ' loaded' : ' available'}</p>
+      </header>
+      <ul className="directory-results">
+        {current.items.map((tutor) => {
+          const preview = previews[tutor.id];
+          const profile = `/tutors/${tutor.id}`;
+          return <li key={tutor.id} className="directory-entry">
+            <div className="directory-person">
+              <Initials name={tutor.name} />
+              <div><h3>{tutor.name}</h3>
+                <p className="card__meta">{tutor.offering.subject_name} · {ratingText(tutor)}</p>
+                <span className="approved-indicator"><Icon name="academy" />Approved tutor</span>
+              </div>
             </div>
-            <span className="tutor-result__approval">Approved tutor</span>
-            <Link
-              className="button button--primary tutor-result__link"
-              to={`/tutors/${tutor.id}${preferredTime ? '/calendar' : ''}${search}`}
-              aria-label={`View availability for ${tutor.name}`}
-            >
-              View availability <span aria-hidden="true">→</span>
-            </Link>
-          </li>
-        ))}
+            <div className="directory-time">
+              <Icon name="calendar" />
+              <div><span>Next available</span><strong>{preview === undefined ? 'Checking times…' : preview === null ? 'Check tutor calendar' :
+                preview.next ? new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(preview.next.starts_at)) + ' · ' + timeRange(preview.next) : 'No free times in the next two weeks'}</strong>
+                {preview && preview.count > 0 && <small>{preview.count}{preview.more ? '+' : ''} free {preview.count === 1 && !preview.more ? 'window' : 'windows'} in two weeks</small>}
+              </div>
+            </div>
+            <div className="directory-actions">
+              <Link className="button button--secondary" to={profile + search} aria-label={`View profile for ${tutor.name}`}>View profile</Link>
+              <Link className="button button--primary tutor-result__link" to={preferredTime ? profile + '/calendar' + search : profile + search + '#booking'}
+                aria-label={`View availability for ${tutor.name}`}><Icon name="calendar" />View availability</Link>
+            </div>
+            {tutor.offering.description && <p className="directory-description">{tutor.offering.description}</p>}
+          </li>;
+        })}
       </ul>
       {moreError && <Alert>{moreError}</Alert>}
       {current.hasMore && (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { Alert, Button, Icon, Spinner, TextField } from '../../shared/ui';
 import { catalogApi } from './api';
@@ -13,6 +13,7 @@ type Results =
 
 interface SubjectSearchProps {
   initialQuery?: string;
+  renderPicker?: (field: ReactNode, choices: ReactNode) => ReactNode;
   workspace?: boolean;
   selected: Subject | null;
   onSelect: (subject: Subject | null, query?: string) => void;
@@ -29,7 +30,7 @@ interface SubjectSearchProps {
  * Choose a subject by code or name. Results are kept with the query they
  * belong to, so a slow, older response never replaces a newer one.
  */
-export function SubjectSearch({ selected, onSelect, programId, error, initialQuery = '', workspace = false }: SubjectSearchProps) {
+export function SubjectSearch({ selected, onSelect, programId, error, initialQuery = '', workspace = false, renderPicker }: SubjectSearchProps) {
   const ownProgram = Boolean(programId);
   // Listing a program's subjects needs no search text; searching everything needs two letters.
   const minChars = ownProgram ? 0 : 2;
@@ -89,8 +90,7 @@ export function SubjectSearch({ selected, onSelect, programId, error, initialQue
     }
   }
 
-  return (
-    <div className={workspace ? 'workspace-picker' : undefined}>
+  const field = (
       <TextField
         label="Subject"
         placeholder="Course name or code"
@@ -107,6 +107,8 @@ export function SubjectSearch({ selected, onSelect, programId, error, initialQue
         onChange={(event) => setText(event.target.value)}
         error={error}
       />
+  );
+  const choices = (
       <div aria-live="polite">
         {waiting && <Spinner label={ownProgram ? 'Loading subjects…' : 'Searching subjects…'} />}
         {current?.status === 'error' && <Alert>{current.message}</Alert>}
@@ -135,7 +137,8 @@ export function SubjectSearch({ selected, onSelect, programId, error, initialQue
             )}
           </>
         )}
+        {renderPicker && query.length < minChars && <p className="muted">Enter a course name or code to see matching subjects.</p>}
       </div>
-    </div>
   );
+  return renderPicker ? renderPicker(field, choices) : <div className={workspace ? 'workspace-picker' : undefined}>{field}{choices}</div>;
 }
