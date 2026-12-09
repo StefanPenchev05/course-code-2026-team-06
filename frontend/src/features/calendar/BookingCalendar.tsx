@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, ConfirmAction, SelectField, Spinner } from '../../shared/ui';
+import { Alert, Button, ConfirmAction, Icon, SelectField, Spinner } from '../../shared/ui';
 import { MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { availabilityApi } from '../availability/api';
 import { availabilityError } from '../availability/errors';
@@ -112,7 +112,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     ...(data?.own ?? []).filter((window) => window.id !== removedEvent).map((window): Item => ({
       kind: 'own', key: `own:${window.id}`, window, title: window.is_recurring ? 'Weekly availability' : 'Availability',
       start: new Date(window.starts_at), end: new Date(window.ends_at),
-      category: 'availability', status: reservations.has(window.id) ? 'Has a reservation' : 'Published',
+      category: 'availability', status: reservations.has(window.id) ? 'Published · has a reservation' : 'Published',
       detail: MODE_LABEL[window.allowed_mode], editable: !window.is_recurring && !reservations.has(window.id) && Date.parse(window.starts_at) > +calendar.now,
     })),
     ...(data?.free ?? []).map((slot): Item => ({
@@ -194,7 +194,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     <>
       <CalendarBoard calendar={calendar} heading={tutor ? `${tutor.name} · Schedule` : 'Calendar'}
         links={tutor && <Link to={profileLink}>Back to tutor profile</Link>}
-        action={<Button onClick={primaryAction} disabled={Boolean(tutor && !data)}>{manageAvailability ? 'Create availability' : 'Request a session'}</Button>}
+        action={<Button onClick={primaryAction} disabled={Boolean(tutor && !data)}><Icon name="plus" />{manageAvailability ? 'Create availability' : 'Request a session'}</Button>}
         filters={<>
           <SelectField name="calendar-course" label="Course" value={course?.id ?? ''} onChange={(event) => {
             const id = event.target.value;

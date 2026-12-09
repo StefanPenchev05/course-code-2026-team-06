@@ -9,3 +9,4 @@ export { TextField } from './TextField';
 export { DateMarker } from './DateMarker';
 
 export { ResponsiveDetails } from './ResponsiveDetails';
+export { Icon, Initials, type IconName } from './Icon';

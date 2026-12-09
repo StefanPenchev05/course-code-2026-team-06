@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
-import { Alert, Button, Spinner, TextField } from '../../shared/ui';
+import { Alert, Button, Icon, Spinner, TextField } from '../../shared/ui';
 import { catalogApi } from './api';
 import type { Subject } from './types';
 
@@ -12,8 +12,10 @@ type Results =
   | { query: string; status: 'error'; message: string };
 
 interface SubjectSearchProps {
+  initialQuery?: string;
+  workspace?: boolean;
   selected: Subject | null;
-  onSelect: (subject: Subject | null) => void;
+  onSelect: (subject: Subject | null, query?: string) => void;
   /**
    * The student's program (from /auth/me). When set, the picker lists that
    * program's subjects right away (GET /programs/{id}/subjects) and typing
@@ -27,12 +29,12 @@ interface SubjectSearchProps {
  * Choose a subject by code or name. Results are kept with the query they
  * belong to, so a slow, older response never replaces a newer one.
  */
-export function SubjectSearch({ selected, onSelect, programId, error }: SubjectSearchProps) {
+export function SubjectSearch({ selected, onSelect, programId, error, initialQuery = '', workspace = false }: SubjectSearchProps) {
   const ownProgram = Boolean(programId);
   // Listing a program's subjects needs no search text; searching everything needs two letters.
   const minChars = ownProgram ? 0 : 2;
-  const [text, setText] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [text, setText] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(initialQuery);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -88,14 +90,14 @@ export function SubjectSearch({ selected, onSelect, programId, error }: SubjectS
   }
 
   return (
-    <div>
+    <div className={workspace ? 'workspace-picker' : undefined}>
       <TextField
         label="Subject"
         placeholder="Search by course name or code"
         type="search"
         name="subject"
         autoComplete="off"
-        hint={
+        hint={workspace ? undefined :
           ownProgram
             ? 'Subjects of your study program. Type to filter by name or code.'
             : 'Type at least two letters of the subject name or code.'
@@ -115,10 +117,12 @@ export function SubjectSearch({ selected, onSelect, programId, error }: SubjectS
         )}
         {current?.status === 'ok' && current.items.length > 0 && (
           <>
+            {workspace && <h3 className="program-courses">Courses in your program</h3>}
             <ul className="choice-list" aria-label={ownProgram ? 'Subjects in your program' : 'Matching subjects'}>
               {current.items.map((subject) => (
                 <li key={subject.id}>
-                  <button type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
+                  <button type="button" className="choice-list__item" onClick={() => onSelect(subject, text)}>
+                    {workspace && <span className="icon-tile"><Icon name="book" /></span>}
                     <span className="course-code">{subject.code}</span> <strong>{subject.name}</strong>
                   </button>
                 </li>

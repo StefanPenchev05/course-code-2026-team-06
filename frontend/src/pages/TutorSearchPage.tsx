@@ -15,6 +15,7 @@ export function TutorSearchPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
+  const query = params.get('q') ?? '';
   const subjectId = params.get('subject_id') ?? '';
   const facultyId = params.get('faculty_id') ?? '';
   const level = params.get('level') ?? '';
@@ -56,10 +57,12 @@ export function TutorSearchPage() {
     setParams(next, { replace: true });
   }
 
-  function chooseSubject(chosen: Subject | null) {
+  function chooseSubject(chosen: Subject | null, text?: string) {
     setSubject(chosen);
     const next = new URLSearchParams(params);
     if (chosen) {
+      if (text) next.set('q', text);
+      else next.delete('q');
       focusResults.current = true;
       next.set('subject_id', chosen.id);
     } else {
@@ -81,12 +84,13 @@ export function TutorSearchPage() {
     <section className="page discovery">
       <header className="page-heading">
         <h1>Find a tutor</h1>
+        <p>Choose a course in your program to see its approved tutors.</p>
       </header>
 
       <div className="discovery__body" data-results={Boolean(filters)}>
         <div className="filters discovery__filters">
           {!subjectId && <h2>Which course do you need help with?</h2>}
-          <SubjectSearch selected={shownSubject} onSelect={chooseSubject} programId={user?.program_id} />
+          <SubjectSearch key={query} initialQuery={query} selected={shownSubject} onSelect={chooseSubject} programId={user?.program_id} />
           {subjectId && (
             <ResponsiveDetails className="discovery__options" expandAt="58rem" summary="Filters">
               <div className="filters__row">

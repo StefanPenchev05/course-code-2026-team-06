@@ -26,7 +26,7 @@
 }
 .calendar-layout {
   display: grid;
-  grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 12.75rem;
   gap: 1rem;
   align-items: start;
 }
@@ -37,7 +37,8 @@
   border: 1px solid var(--calendar-line);
   border-radius: var(--radius);
 }
-.calendar-sidebar { padding: 0.8rem; }
+.calendar-sidebar { grid-column: 2; grid-row: 1; padding: .75rem; }
+.calendar-workspace { grid-column: 1; grid-row: 1; }
 .calendar-mini-controls,
 .calendar-toolbar__nav {
   display: flex;
@@ -354,8 +355,9 @@
 .calendar-dialog .booking { border: 0; }
 .calendar-dialog .card-list { margin-bottom: 0.5rem; }
 .calendar-dialog .card-list .card { border: 0; padding: 0; }
-@media (max-width: 63.99rem) {
+@media (max-width: 79.99rem) {
   .calendar-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .calendar-sidebar, .calendar-workspace { grid-column: auto; grid-row: auto; }
   .calendar-sidebar { padding: 0 .875rem; }
   .calendar-sidebar__month { max-width: 18rem; }
   .calendar-filters[open] { padding-bottom: .75rem; }
@@ -382,3 +384,9 @@
 .calendar-month__event { min-height: 24px; }
 .calendar-event[data-category='confirmed'] [data-resize]::after { background: currentColor; }
 .calendar-event[data-category='confirmed']:hover { box-shadow: inset 0 0 0 1px var(--color-text-inverse); }
+.calendar-timezone { display: inline-flex; gap: .35rem; align-items: center; }
+.calendar-timezone .ui-icon { width: .875rem; height: .875rem; }
+.calendar-workspace { overflow: clip; }
+.calendar-toolbar { padding-block-start: .875rem; }
+.calendar-filter { min-height: 2.15rem; }
+.calendar-day-heading { justify-items: center; }

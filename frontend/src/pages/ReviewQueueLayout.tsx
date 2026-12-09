@@ -1,20 +1,14 @@
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useOutlet, useParams } from 'react-router';
 
-const wideReview = '(min-width: 72rem)';
-function subscribeWidth(notify: () => void) {
-  const media = window.matchMedia?.(wideReview);
-  media?.addEventListener('change', notify);
-  return () => media?.removeEventListener('change', notify);
-}
-const isWide = () => window.matchMedia?.(wideReview).matches ?? false;
+import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 
 /** Keep the authorized queue (including loaded pages) mounted while its record is open. */
 export function ReviewQueueLayout({ children }: { children: ReactNode }) {
   const { id } = useParams();
   const detail = useOutlet();
   const { state } = useLocation();
-  const wide = useSyncExternalStore(subscribeWidth, isWide);
+  const wide = useMediaQuery('(min-width: 72rem)');
   const showQueue = !id || wide;
   const queue = useRef<HTMLDivElement>(null);
   const review = useRef<HTMLDivElement>(null);

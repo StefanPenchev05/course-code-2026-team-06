@@ -1,9 +1,10 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { Icon } from '../shared/ui';
 import { coordinatorSections } from './coordinatorNavigation';
 import '../coordinator.css';
 
-function CoordinatorNavigation() {
+export function CoordinatorNavigation() {
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -41,7 +42,7 @@ function CoordinatorNavigation() {
                     className={link.to === '/coordinator/flags' && location.pathname.startsWith('/coordinator/users/') ? 'coord-navigation__parent' : undefined}
                     onClick={closeAfterNavigation}
                   >
-                    {link.label}
+                    <Icon name={link.icon} />{link.label}
                   </NavLink>
                 </li>
               ))}
@@ -56,7 +57,6 @@ function CoordinatorNavigation() {
 export function CoordinatorWorkspace() {
   return (
     <div className="coord-workspace">
-      <CoordinatorNavigation />
       <div className="coord-workspace__content">
         <Outlet />
       </div>

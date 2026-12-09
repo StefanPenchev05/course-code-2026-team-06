@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, ResponsiveDetails, SelectField } from '../../shared/ui';
+import { Button, Icon, ResponsiveDetails, SelectField } from '../../shared/ui';
 import { browserTimeZone } from '../../shared/utils/datetime';
 import { Agenda, MonthGrid } from './CalendarDays';
 import { calendarViews, dayKey, daysIn, monthName, moveDate, rangeFor, startOfDay, titleFor, type CalendarView, type DateRange } from './dates';
@@ -43,7 +43,7 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
       </header>
       <div className="calendar-layout">
         <aside className="calendar-sidebar" aria-label="Calendar navigation and filters">
-          <ResponsiveDetails className="calendar-filters" expandAt="64rem" summary="Calendar filters">
+          <ResponsiveDetails className="calendar-filters" expandAt="80rem" summary="Calendar filters">
             <div className="calendar-sidebar__month">
               <div className="calendar-mini-controls">
                 <strong>{monthName.format(mini)}</strong>
@@ -81,7 +81,7 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
             {action}
           </div>
           <div className="calendar-caption">
-            <span>{browserTimeZone()}</span>
+            <span className="calendar-timezone"><Icon name="clock" />{browserTimeZone()}</span>
             {onRange && (view === 'Day' || view === 'Week') && <span>Use arrow keys to move and Shift with an arrow to extend a selection.</span>}
           </div>
           {notices}

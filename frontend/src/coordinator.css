@@ -333,29 +333,19 @@
   }
 }
 
-@media (min-width: 62rem) {
-  .coord-workspace:not(:has(.calendar-page)) {
-    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
-  }
-
-  .coord-navigation {
-    border-inline-end: 1px solid var(--color-border);
-    padding-inline-end: 1rem;
-  }
-
-  .coord-workspace:not(:has(.calendar-page)) .coord-navigation__toggle {
-    display: none;
-  }
-
-  .coord-workspace:not(:has(.calendar-page)) .coord-navigation :is(nav, nav[data-expanded='false']) {
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
+/* Faculty destinations share the full-width role rail. Compact layouts use the disclosure. */
+.app-header .coord-navigation { border-top: 1px solid var(--color-control); padding-top: .5rem; }
+.app-header .coord-navigation__toggle { display: none; }
+.app-header .coord-navigation nav { display: block; margin: 0; padding: 0; border: 0; background: transparent; }
+.app-header .coord-navigation nav > a { display: none; }
+.app-header .coord-navigation__group p {
+  margin: .875rem .875rem .25rem; color: var(--rail-muted);
+  font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
 }
-
+.app-header .coord-navigation a { color: var(--color-text-inverse); font-size: .9375rem; }
+.app-header .coord-navigation a:hover { background: var(--rail-hover); }
+.app-header .coord-navigation a:is(.active, .coord-navigation__parent) { background: var(--rail-active); border-color: var(--color-secondary); }
+.workspace > .coord-navigation { padding: .5rem var(--page-gutter); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
 @media (min-width: 72rem) {
   .coord-case-grid:has(.coord-decision),
   .coord-tutor-record {
@@ -401,3 +391,17 @@
   .review-workspace[data-reviewing='true'] .coord-page-heading p { display: none; }
   .review-workspace__detail .coord-case-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.coord-navigation a { gap: .6rem; }
+.coord-navigation .ui-icon { width: 1.05rem; height: 1.05rem; }
+.coord-overview .coord-activity { border: 0; margin: 0 0 1.5rem; padding: 0; }
+.coord-activity .stats { border-radius: var(--radius); overflow: hidden; }
+.coord-activity .stats__item {
+  display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: .1rem; padding: .875rem 1rem;
+}
+.coord-activity .stats__item dd { margin: 0; }
+.coord-activity .stats__item:first-child { background: var(--color-selection); }
+.coord-activity > .muted { font-size: .875rem; }
+.coord-tool-group a { display: flex; align-items: center; gap: .65rem; }
+.coord-tool-group a > .ui-icon { color: var(--color-link); }
+.coord-tool-group__description { margin-left: 1.85rem; }

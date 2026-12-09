@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { MAX_WATCHED_TUTORS, useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
-import { Alert, Button, Spinner } from '../../shared/ui';
+import { Alert, Button, Initials, Spinner } from '../../shared/ui';
 import { PAGE_SIZE, tutorsApi } from './api';
 import { searchErrorMessage } from './errors';
 import { ratingText } from './format';
@@ -13,6 +13,7 @@ type Results =
 
 /** Lists approved, active tutors for the filters; "Show more" loads the next page. */
 export function TutorResults({ filters, preferredTime }: { filters: TutorSearchFilters; preferredTime?: string }) {
+  const { search } = useLocation();
   const key = JSON.stringify(filters);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -94,6 +95,7 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
       <ul className="card-list tutor-results">
         {current.items.map((tutor) => (
           <li key={tutor.id} className="card tutor-result">
+            <Initials name={tutor.name} />
             <div className="tutor-result__summary">
               <h3>{tutor.name}</h3>
               <p className="card__meta">{tutor.offering.subject_name} · {ratingText(tutor)}</p>
@@ -101,11 +103,8 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
             </div>
             <span className="tutor-result__approval">Approved tutor</span>
             <Link
-              className="button button--secondary tutor-result__link"
-              to={`/tutors/${tutor.id}${preferredTime ? '/calendar' : ''}?${new URLSearchParams({
-                ...Object.fromEntries(Object.entries(filters)),
-                ...(preferredTime ? { when: preferredTime } : {}),
-              })}`}
+              className="button button--primary tutor-result__link"
+              to={`/tutors/${tutor.id}${preferredTime ? '/calendar' : ''}${search}`}
               aria-label={`View availability for ${tutor.name}`}
             >
               View availability <span aria-hidden="true">→</span>

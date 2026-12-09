@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useLiveRefresh } from '../../shared/realtime';
-import { DateMarker, Spinner } from '../../shared/ui';
+import { DateMarker, Icon, Spinner } from '../../shared/ui';
 import { browserTimeZone, MODE_LABEL, timeRange } from '../../shared/utils/datetime';
 import { sessionsApi } from './api';
 import { statusLabel } from './rules';
@@ -48,7 +48,7 @@ export function NextSession() {
 
   return (
     <section className="home-agenda" aria-labelledby="home-agenda-heading">
-      <h2 id="home-agenda-heading">Next on your schedule</h2>
+      <h2 id="home-agenda-heading"><Icon name="calendar" />Next on your schedule</h2>
       {!load && <Spinner label="Checking your schedule…" />}
       {load === 'error' && <p className="muted">Your schedule could not load here.</p>}
       {load && load !== 'error' && !session && <p className="muted">You have no upcoming sessions or requests.</p>}

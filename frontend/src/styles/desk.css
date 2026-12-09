@@ -225,3 +225,43 @@
 }
 .tutor-result__approval::before { content: '✓' / ''; }
 .profile-subjects h3 { font-size: 1rem; }
+
+.home__desk { grid-template-columns: minmax(0, 1.85fr) minmax(15rem, 1fr); gap: 1.25rem; }
+.home-search { padding: 0; border: 0; background: transparent; }
+.home-search h2 {
+  margin: 0; padding: 1.25rem 1.25rem .25rem; background: var(--color-selection);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.workspace-picker > .field { padding: .5rem 1.25rem 1.25rem; background: var(--color-selection); border-radius: 0 0 var(--radius) var(--radius); }
+.program-courses { margin: 1.5rem 0 .75rem; font-size: 1.2rem; }
+.workspace-picker .choice-list { max-height: none; }
+.workspace-picker .choice-list__item { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; border-inline-start: 3px solid var(--color-info); }
+.home-agenda, .home-actions { padding: 1.125rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.home-actions h2, .home-agenda h2 { display: flex; align-items: center; gap: .55rem; margin: 0 0 .75rem; font-size: 1.125rem; }
+.home-actions h2 .ui-icon, .home-agenda h2 .ui-icon { color: var(--color-link); }
+.home-actions .destination-link { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .75rem 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.home-actions .destination-link span { grid-row: auto; color: var(--color-text); }
+.home-actions .destination-link strong, .home-actions .destination-link small { display: block; }
+.home-actions .destination-link strong { font-size: 1rem; }
+.home-actions .destination-link small { font-size: .875rem; color: var(--color-muted); }
+.home-actions .destination-link::after { grid-area: auto; content: '›' / ''; }
+.profile-heading__role { display: flex; align-items: center; gap: .35rem; }
+.profile-heading > .initials { width: 3rem; height: 3rem; float: right; margin-inline-start: .5rem; }
+.tutor-result__approval { background: var(--color-info-bg); padding: .15rem .5rem; border-radius: .25rem; }
+.discovery .tutor-result { gap: .75rem; }
+@media (min-width: 64rem) {
+  .profile-workspace:has(.booking) { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); gap: 1rem; }
+  .profile-workspace:has(.booking) :is(.profile-schedule, .booking-desk) { display: contents; }
+  .profile-workspace:has(.booking) .free-times { grid-column: 1; }
+  .profile-workspace:has(.booking) .booking { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 58rem) {
+  .home__desk { grid-template-columns: minmax(0, 1fr); }
+  .discovery .tutor-result__summary { flex: 1 1 60%; }
+}
+@media (max-width: 30rem) {
+  .workspace-picker .choice-list__item { grid-template-columns: auto minmax(0, 1fr) auto; gap: .05rem .6rem; }
+  .workspace-picker .icon-tile { grid-row: span 2; }
+  .workspace-picker .choice-list__item strong { grid-column: 2; }
+  .workspace-picker .choice-list__item::after { grid-area: 1 / 3 / span 2; }
+}

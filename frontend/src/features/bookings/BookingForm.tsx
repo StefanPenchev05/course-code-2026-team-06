@@ -100,7 +100,8 @@ function BookingFields({
   const [mode, setMode] = useState<BookedMode>(draft?.mode ?? 'ONLINE');
   const [description, setDescription] = useState(draft?.description ?? '');
   const [descriptionError, setDescriptionError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ message: string; selection?: number } | null>(null);
+  const formError = failure?.selection === selection ? failure?.message : undefined;
   const [submitting, setSubmitting] = useState(false);
   const { formRef, alertRef, signalFailure } = useFocusOnFailure();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -122,7 +123,7 @@ function BookingFields({
         ? 'This is too long. Keep it short; you can explain more in the session.'
         : undefined;
     setDescriptionError(problem);
-    setFormError(null);
+    setFailure(null);
     if (problem || !startValue || !offeringId) {
       signalFailure();
       return;
@@ -140,7 +141,7 @@ function BookingFields({
       });
       onBooked(session);
     } catch (error) {
-      setFormError(bookingError(error));
+      setFailure({ message: bookingError(error), selection });
       if (error instanceof ApiError && error.status === 409) onConflict?.();
       setSubmitting(false);
       signalFailure();

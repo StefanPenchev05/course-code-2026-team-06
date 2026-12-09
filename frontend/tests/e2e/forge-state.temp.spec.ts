@@ -34,7 +34,7 @@ test('production states, rendered pairs, zoom and keyboard review', async () => 
   mkdirSync(extension);
   writeFileSync(join(extension,'manifest.json'), JSON.stringify({manifest_version:3,name:'Temporary zoom verifier',version:'1.0',permissions:['tabs'],background:{service_worker:'zoom.js'}}));
   writeFileSync(join(extension,'zoom.js'), 'chrome.runtime.onInstalled.addListener(() => {});');
-  const ctx=await chromium.launchPersistentContext(join(dir,'profile'),{channel:'chromium',headless:true,viewport:null,args:['--window-size=1440,1000','--disable-extensions-except='+extension,'--load-extension='+extension]});
+  const ctx=await chromium.launchPersistentContext(join(dir,'profile'),{channel:'chromium',headless:true,viewport:{width:1440,height:960},args:['--window-size=1440,1000','--disable-extensions-except='+extension,'--load-extension='+extension]});
   try {
     const sw=ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker');
     const page=ctx.pages()[0];
@@ -72,7 +72,7 @@ test('production states, rendered pairs, zoom and keyboard review', async () => 
     const link=page.getByRole('link',{name:'View availability for '+teacher.name});
     await link.hover();
     await page.waitForTimeout(170);
-    await pair('Secondary action hover','.tutor-result__link');
+    await pair('Result action hover','.tutor-result__link');
     await page.goto(base+'/calendar');
     await page.getByLabel('Calendar view').selectOption('Agenda');
     await expect(page.getByRole('button',{name:/Pending request/})).toBeVisible();

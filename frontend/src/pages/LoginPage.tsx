@@ -14,7 +14,7 @@ import {
   type SignInProblem,
 } from '../features/auth/sso';
 import { useFocusOnFailure } from '../shared/hooks/useFocusOnFailure';
-import { Alert, Button } from '../shared/ui';
+import { Alert, Button, Icon } from '../shared/ui';
 
 interface Notice {
   kind: 'info' | 'warning';
@@ -126,6 +126,7 @@ export function LoginPage() {
   return (
     <section className="page sign-in">
       <div className="sign-in__content">
+        <div className="entry-icon"><Icon name="academy" /></div>
         <h1>Log in</h1>
         {notice && (
           <Alert kind={notice.kind} title={notice.title}>

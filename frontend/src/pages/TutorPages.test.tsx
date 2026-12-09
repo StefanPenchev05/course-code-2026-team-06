@@ -104,7 +104,8 @@ describe('TutorSearchPage', () => {
     expect(within(card).getByText('Algorithms · 4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();
-    expect(router.state.location.search).toBe(`?subject_id=${SUBJECT.id}`);
+    expect(new URLSearchParams(router.state.location.search).get('subject_id')).toBe(SUBJECT.id);
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('algo');
     expect(calls.some((c) => c.url.includes(`/api/v1/tutors?subject_id=${SUBJECT.id}`))).toBe(true);
   });
 

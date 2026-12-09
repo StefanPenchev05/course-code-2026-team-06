@@ -8,7 +8,7 @@ import { ratingText } from '../features/tutors/format';
 import type { FreeSlot, TutorProfile } from '../features/tutors/types';
 import { ApiError } from '../shared/api/client';
 import { errorMessage } from '../shared/api/errors';
-import { Alert, PageLoader } from '../shared/ui';
+import { Alert, Icon, Initials, PageLoader } from '../shared/ui';
 
 type Load = { id: string; status: 'ok'; profile: TutorProfile } | { id: string; status: 'error'; error: unknown };
 
@@ -89,7 +89,8 @@ function TutorProfile({ id }: { id: string }) {
       <div className="profile-workspace">
         <aside className="profile-summary" aria-label="Tutor and courses">
           <header className="profile-heading">
-            <p className="profile-heading__role">Approved tutor</p>
+            <Initials name={profile.name} />
+            <p className="profile-heading__role"><Icon name="verify" />Approved tutor</p>
             <h1>{profile.name}</h1>
             <p className="card__meta">{ratingText(profile)}</p>
             {profile.description && <p className="preserve-lines">{profile.description}</p>}
