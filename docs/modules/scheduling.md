@@ -83,7 +83,7 @@ A booking is one session with a student and a tutor. The request identifies an a
 | `REQUESTED` | Internal expiration runs at or after the deadline | `EXPIRED` |
 | `REQUESTED` or `ACCEPTED` | A participant cancels with a reason, up to the scheduled start | `CANCELLED` |
 
-Cancelling closes at the scheduled start, for participants, coordinators and suspensions alike (decision D14). The start instant itself is still allowed. Afterwards the session can only be completed by the tutor, stay accepted, or become a no-show through a confirmed report, so an absent participant cannot turn a reported no-show into a cancellation. The Go domain returns `409` with "the session has already started"; migration 20 adds a PostgreSQL trigger that rejects any new cancellation whose `cancelled_at` is after `starts_at`, without rewriting existing history.
+Cancelling closes at the scheduled start, for participants, coordinators and suspensions alike (decision D14). The start instant itself is still allowed. Afterwards the session can only be completed (by the tutor or, at its end, by the worker; decision D21), stay accepted while a report holds it, or become a no-show through a confirmed report, so an absent participant cannot turn a reported no-show into a cancellation. The Go domain returns `409` with "the session has already started"; migration 20 adds a PostgreSQL trigger that rejects any new cancellation whose `cancelled_at` is after `starts_at`, without rewriting existing history.
 
 Online acceptance requires an HTTP or HTTPS meeting URL. Onsite acceptance requires a room or location. Acceptance rechecks current account, offering, and academic eligibility while holding locks. An accepted session remains reserved. Decline, expiration, and cancellation release both reservations. The existing row survives each transition. Stage 3B adds explicit completion and coordinator adjudication.
 
@@ -201,6 +201,12 @@ for the full API, lock/retry contract, reinstatement rules and Windows commands.
 ## Stage 3B: completion and attendance
 
 The assigned tutor can send `POST /api/v1/tutors/me/sessions/{id}/complete` with their session cookie and the configured same-origin header. The server records completion at or after the scheduled end of an `ACCEPTED` session. Success returns 200 with the updated session, including `completed_at` and `completed_by_tutor_id`. The status change releases both reservations and commits with its history entry. No client timestamp is used.
+
+### Automatic completion (D21)
+
+A session the tutor never marked used to stay `ACCEPTED` for good: the student could not rate it, and it was missing from tutor hours and sponsor reports. The [background worker](workers.md#automatic-completion) therefore completes every `ACCEPTED` session whose scheduled end has passed, in the same cycle as request expiry and reminders, in bounded batches with `FOR UPDATE SKIP LOCKED`. Two things hold a session back: a pending no-show report about it, or an open problem report about it. After the coordinator rejects the no-show report or resolves the problem report, the next cycle completes the session if it is still `ACCEPTED`; a confirmed no-show turns it into `NO_SHOW` instead.
+
+The worker records `completed_at` at the time it runs, leaves `completed_by_tutor_id` empty and writes the history entry with actor `SYSTEM`. It sends no e-mail. Migration 24 allows the empty completing tutor (only the session's own tutor may ever be recorded there) and adds a partial index on the end of accepted sessions. The tutor's own completion above stays possible until the worker has run. No-show reports keep their window from the end through 168 hours, so a no-show confirmed after the automatic completion still corrects the session to `NO_SHOW` (D06). `TestAutomaticCompletion` checks these rules against PostgreSQL.
 
 Completion leaves any pending allegations intact. An authorized confirmation may correct an `ACCEPTED` or `COMPLETED` session to `NO_SHOW` while preserving prior history. The [Coordination guide](coordination.md) describes participant reporting, faculty-scoped review, and semester violations.
 

@@ -50,8 +50,8 @@ func workerMonitor(health *workerHealth, queue interface {
 		deliveryBudget := email.DBTimeout + time.Duration(config.email.BatchSize)*(2*email.DBTimeout+config.email.SendTimeout)
 		// Each drain starts no new batch after its budget, so its last batch ends
 		// within the budget plus one batch timeout. A cycle drains expirations,
-		// then reminders (D16).
-		expirationBudget := 2 * (worker.ExpirationCycleBudget + worker.ExpirationBatchTimeout)
+		// then reminders (D16), then ended sessions (D21).
+		expirationBudget := 3 * (worker.ExpirationCycleBudget + worker.ExpirationBatchTimeout)
 		if !expiration.Succeeded || !delivery.Succeeded ||
 			time.Since(expiration.FinishedAt) > config.expirationInterval+expirationBudget+time.Second ||
 			time.Since(delivery.FinishedAt) > config.emailInterval+deliveryBudget+time.Second ||

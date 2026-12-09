@@ -72,6 +72,28 @@ export function startOptions(
   return options;
 }
 
+/**
+ * The first free time a student could book now (D05, D19): the earliest start
+ * the booking form would offer for the shortest length of the policy, until the
+ * end of its free interval. null when no interval has such a start, for example
+ * when the only free time begins within the minimum notice and is too short.
+ */
+export function firstBookableTime<T extends { starts_at: string; ends_at: string }>(
+  windows: T[],
+  booking: Pick<BookingPolicy, 'min_notice_hours' | 'introduction_minutes' | 'session_minutes'>,
+  now = new Date(),
+): T | null {
+  const shortest = Math.min(...booking.introduction_minutes, ...booking.session_minutes);
+  let best: T | null = null;
+  for (const window of windows) {
+    const [first] = startOptions(window, shortest, booking, now);
+    if (first && (!best || first.getTime() < new Date(best.starts_at).getTime())) {
+      best = { ...window, starts_at: first.toISOString() };
+    }
+  }
+  return best;
+}
+
 /** Cancelling closer to the start than the policy's limit is late (FR8); exactly the limit is not. */
 export function isLateCancellation(startsAt: string, booking: Pick<BookingPolicy, 'late_cancellation_hours'>, now = new Date()): boolean {
   return new Date(startsAt).getTime() - now.getTime() < booking.late_cancellation_hours * HOUR_MS;
@@ -124,7 +146,7 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
   REQUESTED: 'Waiting for tutor',
   ACCEPTED: 'Confirmed',
   DECLINED: 'Declined',
-  EXPIRED: 'Expired',
+  EXPIRED: 'Expired (no answer)',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Completed',
   NO_SHOW: 'No-show',

@@ -27,51 +27,31 @@ Open [Tutti](http://127.0.0.1:5175/login) (`localhost:5175` redirects here befor
 
 After pulling changes to the initializer or application images, run `docker compose up --build` once. Stop with `docker compose down` to retain the database and realm for the next start.
 
-## Frontend rebuild demo
-
-The student marketplace, teaching calendar and coordinator workspace run with a dedicated local SSO environment. See the [startup and account guide](docs/frontend-rebuild/run.md) and [technical verification](docs/frontend-rebuild/verification.md).
-
 ## Running the API and frontend outside Docker
 
-Use Go 1.24+, Node.js 24 and npm, Python 3, Docker with Compose v2, PostgreSQL
-client tools, and the PostgreSQL-enabled `migrate` CLI. CI uses PostgreSQL 17,
-Redis 8.2 and Playwright Chromium.
+The local launcher runs the same demo with the API and the React app on your machine. Use Go 1.24+, Node.js 24 and npm, Python 3, Docker with Compose v2 and the PostgreSQL-enabled `migrate` CLI. CI uses PostgreSQL 17, Redis 8.2 and Playwright Chromium.
 
-From the repository root:
+From the repository root (use `python3` on Linux and macOS):
 
 ```sh
-python3 infra/demo.py setup
+python infra/rebuild.py setup
+python infra/rebuild.py large
 npm --prefix frontend ci
 ```
 
-This creates `.env.demo`, starts PostgreSQL, Redis, Keycloak and Mailpit,
-applies the migrations, binds the four fictional accounts and starts the
-worker. Start the API and frontend in separate terminals from the repository
-root.
+Start the API and the React app in two terminals:
 
 ```sh
-set -a
-. ./.env.demo
-set +a
-go -C backend run ./cmd/api
+python infra/rebuild.py api
+python infra/rebuild.py web
 ```
 
-```sh
-set -a
-. ./.env.demo
-set +a
-npm --prefix frontend run dev
-```
-
-Open the app at [localhost:5173](http://localhost:5173) and Mailpit at
-[127.0.0.1:8025](http://127.0.0.1:8025). The API uses port 18080, Keycloak
-8180, PostgreSQL 55432 and Redis 56379. The demo guide lists account usernames,
-workflow steps and startup fixes. [Local demo guide](docs/guides/local-demo.md)
-
-Stop the two foreground processes with Ctrl+C, then run
-`python3 infra/demo.py stop`. To start fresh, run
-`python3 infra/demo.py reset --confirm tutti-demo` before running setup again.
-Reset erases the disposable demo data. Keycloak simulates institutional SSO.
+Open [127.0.0.1:5174](http://127.0.0.1:5174/login) and choose **Sign in with demo Keycloak**; the Mailpit inbox is at
+[127.0.0.1:8026](http://127.0.0.1:8026). Stop with Ctrl+C and `python infra/rebuild.py stop`.
+`python infra/rebuild.py reset --confirm tutti-rebuild` erases the demo data. The [local demo guide](docs/guides/local-demo.md)
+covers both ways to run the demo: the accounts, how to read their password, what to try and how to fix startup problems. The
+[transcript guide](docs/guides/transcript-verification.md) shows the transcript upload and review, and the
+[frontend verification notes](docs/frontend-rebuild/verification.md) record how the rebuilt frontend was checked.
 
 ## Verification
 

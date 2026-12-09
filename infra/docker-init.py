@@ -32,7 +32,7 @@ demo.run([
     "--sso-only"
 ], env)
 
-# 3. Initialize the larger marketplace dataset.
+# 3. Initialize the large demo catalog.
 
 seed_env = env | {
     "PGAPPNAME": "tutti-rebuild-seed"
@@ -43,7 +43,7 @@ demo.run([
     database_url,
     "-X",
     "-v", "ON_ERROR_STOP=1",
-    "-f", "infra/marketplace.sql"
+    "-f", "infra/demo-large.sql"
 ], seed_env)
 
 # 4. Read existing OIDC bindings.
@@ -87,7 +87,7 @@ demo.bind_demo_accounts(
     existing=existing
 )
 
-# 6. Provision additional marketplace accounts.
+# 6. Provision the large demo catalog accounts.
 
 roles = [
     ("arts", "faculty1", "coord", 1),

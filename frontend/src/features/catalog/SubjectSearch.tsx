@@ -10,6 +10,8 @@ interface Props {
   onSelect: (subject: Subject | null) => void;
   programId?: string;
   programContext?: 'own' | 'selected';
+  /** Lists only subjects that also belong to this program: the student's own (D03). */
+  sharedWith?: string;
   error?: string;
 }
 
@@ -26,10 +28,10 @@ export function SubjectSearch(props: Props) {
         </p>
       </div>
     );
-  return <SubjectInput key={props.programId ?? 'global'} {...props} />;
+  return <SubjectInput key={(props.programId ?? 'global') + '#' + (props.sharedWith ?? '')} {...props} />;
 }
 
-function SubjectInput({ programId, programContext = 'own', onSelect, error }: Props) {
+function SubjectInput({ programId, programContext = 'own', sharedWith, onSelect, error }: Props) {
   const [text, setText] = useState('');
   const [debounced, setDebounced] = useState('');
   const query = text.trim();
@@ -53,9 +55,10 @@ function SubjectInput({ programId, programContext = 'own', onSelect, error }: Pr
         autoComplete="off"
         maxLength={100}
         hint={
-          programId
+          (programId
             ? 'Filter subjects in this program by name or code.'
-            : 'Type at least two letters of the subject name or code.'
+            : 'Type at least two letters of the subject name or code.') +
+          (sharedWith ? ' Only subjects that are also part of your study program are listed.' : '')
         }
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -64,7 +67,14 @@ function SubjectInput({ programId, programContext = 'own', onSelect, error }: Pr
       <div aria-live="polite">
         {canSearch &&
           (query === debounced ? (
-            <SubjectOptions key={query} query={query} programId={programId} label={listLabel} onSelect={onSelect} />
+            <SubjectOptions
+              key={query}
+              query={query}
+              programId={programId}
+              sharedWith={sharedWith}
+              label={listLabel}
+              onSelect={onSelect}
+            />
           ) : (
             <Spinner label="Searching subjects…" />
           ))}
@@ -76,20 +86,22 @@ function SubjectInput({ programId, programContext = 'own', onSelect, error }: Pr
 function SubjectOptions({
   query,
   programId,
+  sharedWith,
   label,
   onSelect,
 }: {
   query: string;
   programId?: string;
+  sharedWith?: string;
   label: string;
   onSelect: (subject: Subject) => void;
 }) {
   const fetchPage = useCallback(
     (offset: number, signal?: AbortSignal) =>
       programId
-        ? catalogApi.programSubjects(programId, query, offset, signal)
-        : catalogApi.searchSubjects(query, signal, offset),
-    [programId, query],
+        ? catalogApi.programSubjects(programId, query, offset, signal, sharedWith)
+        : catalogApi.searchSubjects(query, signal, offset, sharedWith),
+    [programId, query, sharedWith],
   );
   const { state, loadMore, loadingMore, moreError, reload } = usePagedList(fetchPage);
   if (state.status === 'loading') return <Spinner label={programId ? 'Loading subjects…' : 'Searching subjects…'} />;
@@ -108,7 +120,11 @@ function SubjectOptions({
   if (!state.items.length)
     return (
       <p className="muted">
-        {query ? 'No subject matches “' + query + '”.' : 'This program has no subjects listed yet.'}
+        {query
+          ? 'No subject matches “' + query + '”' + (sharedWith ? ' in your study program.' : '.')
+          : sharedWith
+            ? 'This program has no subjects in common with your study program, so it has no tutors you can book.'
+            : 'This program has no subjects listed yet.'}
       </p>
     );
   return (

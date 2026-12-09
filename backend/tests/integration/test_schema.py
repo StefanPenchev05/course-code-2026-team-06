@@ -445,11 +445,13 @@ def main():
         check_tables(psql, set())
         run(*migrate, "up")
         check_tables(psql, EXPECTED_TABLES | {"tutor_application_transcripts", "tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
-        # Roll back the transcript table and the three preceding migrations on an empty schema.
-        run(*migrate, "down", "4")
+        # Roll back migrations 20-24 (cancellation window, reminder index, sponsor
+        # report snapshots, transcript evidence, automatic completion) on an
+        # empty schema and reapply them.
+        run(*migrate, "down", "5")
         run(*migrate, "up")
         check_tables(psql, EXPECTED_TABLES | {"tutor_application_transcripts", "tutor_offering_deactivations", "oidc_identities", "realtime_events", "student_program_history"})
-        print("PASS: all 37 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 and 20-23 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
+        print("PASS: all 37 tables, realtime transactional capture/coalescing/rollback/reapply, OIDC binding constraints/preservation/guarded rollback/reapply, legacy issue/suspension/disciplinary evidence, migrations 12/13/14/15 and 20-24 rollback, audit retention guards, concurrent exclusion, complete rollback and reapply.")
     except Exception:
         run("docker", "logs", "--tail", "20", container)
         raise

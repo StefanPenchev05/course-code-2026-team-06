@@ -28,6 +28,8 @@ All routes below are `GET` requests under `/api/v1`. The protected routes requir
 
 The level filter accepts `BACHELOR` or `MASTER`. Both subject lists accept `q`, `limit`, and `offset`. The query matches a literal case-insensitive substring of the subject name or code, up to 100 characters. Results are ordered by name, code, and ID. The default limit is 25 and the allowed range is 1–100. Offset defaults to 0 and can be at most 100,000. `has_more` indicates whether another row exists after the current page.
 
+Both subject lists also accept `shared_with`, a program ID. It keeps only the subjects that also belong to that program; an unknown program gives an empty list and a malformed ID a `400`. *Find a tutor* passes the student's own program, because a student can only book tutoring for a subject of their own program (decision D03). Browsing another faculty's program then shows only the subjects both programs share, and the subject search covers only the student's own program.
+
 For example, request `GET /api/v1/subjects?q=algorithms&limit=1` with a session cookie. With the development fixture loaded, the response is:
 
 ```json

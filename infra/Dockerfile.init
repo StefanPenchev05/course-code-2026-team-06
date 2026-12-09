@@ -16,7 +16,7 @@ RUN cd backend && go mod download
 COPY backend ./backend
 
 COPY infra/demo.py \
-     infra/marketplace.sql \
+     infra/demo-large.sql \
      infra/docker-init.py \
      ./infra/
 

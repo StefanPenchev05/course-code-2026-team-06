@@ -23,8 +23,9 @@ type Repository interface {
 	ListFaculties(context.Context) ([]domain.Faculty, error)
 	ListPrograms(context.Context, string, domain.DegreeLevel) ([]domain.Program, error)
 	GetProgram(context.Context, string) (domain.ProgramDetails, error)
-	ListProgramSubjects(ctx context.Context, programID, query string, limit, offset int) ([]domain.Subject, error)
-	SearchSubjects(ctx context.Context, query string, limit, offset int) ([]domain.Subject, error)
+	// sharedWith, when not empty, keeps only subjects that also belong to that program.
+	ListProgramSubjects(ctx context.Context, programID, query, sharedWith string, limit, offset int) ([]domain.Subject, error)
+	SearchSubjects(ctx context.Context, query, sharedWith string, limit, offset int) ([]domain.Subject, error)
 	GetSubject(context.Context, string) (domain.Subject, error)
 	AcademicCatalog
 }
@@ -66,9 +67,13 @@ func (s *Service) GetSubject(ctx context.Context, id string) (domain.Subject, er
 }
 
 type SubjectFilter struct {
-	Query  string
-	Limit  int
-	Offset int
+	Query string
+	// SharedWith, when set, keeps only subjects that also belong to this
+	// program. A student passes their own program, so browsing other programs
+	// offers only subjects they can book tutoring for (D03).
+	SharedWith string
+	Limit      int
+	Offset     int
 }
 
 type SubjectPage struct {
@@ -77,6 +82,9 @@ type SubjectPage struct {
 }
 
 func (f SubjectFilter) validate() error {
+	if f.SharedWith != "" && !uuid.MatchString(f.SharedWith) {
+		return domain.ErrInvalidID
+	}
 	if !utf8.ValidString(f.Query) || utf8.RuneCountInString(f.Query) > 100 || strings.ContainsRune(f.Query, 0) {
 		return domain.ErrInvalidSearch
 	}
@@ -100,7 +108,7 @@ func (s *Service) ListProgramSubjects(ctx context.Context, programID string, f S
 	if err := f.validate(); err != nil {
 		return SubjectPage{}, err
 	}
-	subjects, err := s.repo.ListProgramSubjects(ctx, programID, strings.TrimSpace(f.Query), f.Limit+1, f.Offset)
+	subjects, err := s.repo.ListProgramSubjects(ctx, programID, strings.TrimSpace(f.Query), f.SharedWith, f.Limit+1, f.Offset)
 	if err != nil {
 		return SubjectPage{}, err
 	}
@@ -111,7 +119,7 @@ func (s *Service) SearchSubjects(ctx context.Context, f SubjectFilter) (SubjectP
 	if err := f.validate(); err != nil {
 		return SubjectPage{}, err
 	}
-	subjects, err := s.repo.SearchSubjects(ctx, strings.TrimSpace(f.Query), f.Limit+1, f.Offset)
+	subjects, err := s.repo.SearchSubjects(ctx, strings.TrimSpace(f.Query), f.SharedWith, f.Limit+1, f.Offset)
 	if err != nil {
 		return SubjectPage{}, err
 	}

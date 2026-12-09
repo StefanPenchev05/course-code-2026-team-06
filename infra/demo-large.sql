@@ -1,4 +1,5 @@
--- Synthetic marketplace fixture. Invoke only through rebuild.py large.
+-- Large synthetic demo catalog. Invoke only through rebuild.py large or infra/docker-init.py.
+-- Faculties carry the University of Luxembourg's names; programs, subjects and people are invented.
 \set ON_ERROR_STOP on
 BEGIN;
 SELECT pg_advisory_xact_lock(6002027);
@@ -13,18 +14,18 @@ CREATE FUNCTION pg_temp.fixture(kind text, n int) RETURNS uuid LANGUAGE sql IMMU
 $$ SELECT md5('rebuild:'||kind||':'||n)::uuid $$;
 SELECT EXISTS(SELECT FROM sponsors WHERE id=md5('rebuild:sponsor:2')::uuid) AS installed \gset
 \if :installed
-\echo Marketplace already installed.
+\echo Large demo catalog already installed.
 \else
 CREATE TEMP TABLE f ON COMMIT DROP AS SELECT 0 n, faculty_id id, user_id coordinator FROM coordinators
 WHERE user_id='f6000000-0000-4000-8000-000000000010';
 INSERT INTO f SELECT i,pg_temp.fixture('faculty',i),pg_temp.fixture('coord',i) FROM generate_series(1,2) i;
-INSERT INTO faculties SELECT id,(ARRAY['Arts and Society','Science and Design'])[n] FROM f WHERE n>0;
+INSERT INTO faculties SELECT id,(ARRAY['Faculty of Humanities, Education and Social Sciences','Faculty of Law, Economics and Finance'])[n] FROM f WHERE n>0;
 INSERT INTO users(id,name,email) SELECT coordinator,(ARRAY['Robin Meyer','Taylor Laurent'])[n],'faculty'||n||'@example.test' FROM f WHERE n>0;
-INSERT INTO coordinators SELECT coordinator,'STUDIO-C'||n,id FROM f WHERE n>0;
+INSERT INTO coordinators SELECT coordinator,'DEMO-C'||n,id FROM f WHERE n>0;
 CREATE TEMP TABLE p ON COMMIT DROP AS SELECT i, f.id faculty, f.coordinator,
  CASE i WHEN 0 THEN 'f6000000-0000-4000-8000-000000000002'::uuid WHEN 1 THEN 'f6000000-0000-4000-8000-000000000004'::uuid ELSE pg_temp.fixture('program',i) END id
  FROM generate_series(0,8) i JOIN f ON f.n=i/3;
-INSERT INTO programs SELECT id,faculty,(ARRAY['Computational Design','Communication','History','Public Policy','Mathematics','Life Sciences','Engineering'])[i-1],
+INSERT INTO programs SELECT id,faculty,(ARRAY['Bachelor in Mathematics','Bachelor in Psychology','Master in Contemporary European History','Bachelor in European Culture','Bachelor in Law','Master in Banking and Finance','Bachelor in Economics and Management'])[i-1],
  (CASE WHEN i%3=1 THEN 'MASTER' ELSE 'BACHELOR' END)::degree_level FROM p WHERE i>=2;
 CREATE TEMP TABLE subjects_seed ON COMMIT DROP AS SELECT i,pg_temp.fixture('subject',i) id,
  (ARRAY['Linear Algebra','Research Methods','Applied Statistics','Data Structures','Design Theory','Public Economics','Discrete Mathematics','Systems Biology','Urban History','Visual Culture','Materials Science','Organic Chemistry','Interaction Design'])[1+(i-1)%13] || (ARRAY[' I',' II',' Seminar'])[1+(i-1)/13] name
@@ -37,7 +38,7 @@ CREATE TEMP TABLE people ON COMMIT DROP AS SELECT n, pg_temp.fixture('person',n)
  (ARRAY['Martin','Silva','Laurent','Keller','Diallo','Novak','Pinto','Rossi','Khan','Weber'])[1+(n-1)/15] name
  FROM generate_series(1,147) n JOIN p ON p.i=(n-1)%9;
 INSERT INTO users(id,name,email,created_at) SELECT id,name,'peer'||n||'@example.test',now()-interval '170 days' FROM people;
-INSERT INTO students SELECT id,'STUDIO-S'||n,program FROM people;
+INSERT INTO students SELECT id,'DEMO-S'||n,program FROM people;
 INSERT INTO student_verifications(student_id,faculty_id,status,submitted_at,reviewed_at,reviewed_by_coordinator_id)
  SELECT id,faculty,'APPROVED',now()-interval '169 days',now()-interval '168 days',coordinator FROM people;
 CREATE TEMP TABLE teachers ON COMMIT DROP AS SELECT people.*,
@@ -57,7 +58,7 @@ INSERT INTO tutor_applications(id,student_id,faculty_id,description)
  SELECT pg_temp.fixture('app',n),id,faculty,'I would like to lead small revision sessions.' FROM people WHERE n BETWEEN 30 AND 35;
 INSERT INTO tutor_qualifications(id,application_id,subject_id,grade,student_id)
  SELECT pg_temp.fixture('qualification',n),pg_temp.fixture('app',n),'f6000000-0000-4000-8000-000000000003',17.5,id FROM people WHERE n BETWEEN 30 AND 35;
-INSERT INTO semesters(id,name,starts_at,ends_at) VALUES(pg_temp.fixture('term',1),'Previous studio term',now()-interval '150 days',now()-interval '30 days');
+INSERT INTO semesters(id,name,starts_at,ends_at) VALUES(pg_temp.fixture('term',1),'Previous semester',now()-interval '150 days',now()-interval '30 days');
 CREATE TEMP TABLE lessons ON COMMIT DROP AS SELECT i,t.id tutor,t.faculty,pg_temp.fixture('offering',t.n) offering,
  (SELECT l.id FROM people l JOIN program_subjects ps ON ps.program_id=l.program AND ps.subject_id=t.subject WHERE l.n>35 ORDER BY (l.n+i)%147 LIMIT 1) student,
  date_trunc('day',now())-interval '125 days'+i*interval '3 hours' start
@@ -91,7 +92,7 @@ SELECT EXISTS(SELECT FROM semesters WHERE id=pg_temp.fixture('quiet-term',1)) AS
 \if :scenarios
 \echo Scenario histories already installed.
 \else
-INSERT INTO semesters(id,name,starts_at,ends_at) VALUES (pg_temp.fixture('quiet-term',1),'Pilot term',now()-interval '230 days',now()-interval '180 days');
+INSERT INTO semesters(id,name,starts_at,ends_at) VALUES (pg_temp.fixture('quiet-term',1),'Pilot semester',now()-interval '230 days',now()-interval '180 days');
 -- Three recent sessions enable the attendance inbox and an evidenced two-incident flag.
 CREATE TEMP TABLE examples ON COMMIT DROP AS SELECT i,pg_temp.fixture('case-session',i) id,pg_temp.fixture('case-slot',i) slot,
  pg_temp.fixture('person',37) student, 'f6000000-0000-4000-8000-000000000012'::uuid tutor,

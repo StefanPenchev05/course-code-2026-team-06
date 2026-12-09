@@ -1,6 +1,6 @@
 -- Preserve completed semesters and extend the dedicated calendar when needed.
 INSERT INTO semesters (name,starts_at,ends_at)
-SELECT 'Tutti local demo term',greatest(date_trunc('day',now()), max(ends_at)),
+SELECT 'Next semester',greatest(date_trunc('day',now()), max(ends_at)),
        date_trunc('day',now()) + interval '30 days'
 FROM semesters
 HAVING coalesce(max(ends_at), '-infinity') < now() + interval '8 days';
