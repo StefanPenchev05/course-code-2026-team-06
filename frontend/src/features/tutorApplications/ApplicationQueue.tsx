@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, LiveAnnouncement, Spinner } from '../../shared/ui';
@@ -21,6 +21,7 @@ const EMPTY_MESSAGES: Record<ApplicationStatus, string> = {
  * filter shows a loading state instead of the previous list.
  */
 export function ApplicationQueue({ status }: { status: ApplicationStatus }) {
+  const { search } = useLocation();
   const fetchQueue = useCallback(
     (offset: number, signal?: AbortSignal) => applicationsApi.queue(status, offset, signal),
     [status],
@@ -61,7 +62,7 @@ export function ApplicationQueue({ status }: { status: ApplicationStatus }) {
           <li key={application.id} className="card">
             <div className="application__head">
               <h2>
-                <Link to={`/coordinator/tutor-applications/${application.id}`}>{application.subject_name}</Link>
+                <NavLink state={{ fromQueue: true }} to={`/coordinator/tutor-applications/${application.id}${search}`}>{application.subject_name}</NavLink>
               </h2>
               <ApplicationStatusBadge status={application.status} />
             </div>

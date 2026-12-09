@@ -181,9 +181,11 @@
   margin-block-start: 0;
 }
 
-.coord-activity .stats__item {
-  border-inline-start: .16rem solid var(--color-primary);
-}
+.coord-activity .stats { gap: 0; background: var(--color-surface); border: 1px solid var(--color-border); }
+.coord-activity .stats__item { border-width: 0 1px 0 0; border-radius: 0; }
+.coord-tool-group h2 { font-size: 1.125rem; }
+.coord-tool-group:first-child h2 { background: var(--color-primary); color: var(--color-text-inverse); }
+.coord-navigation__toggle { border-color: var(--color-control); }
 
 .coord-queue {
   gap: 0;
@@ -332,7 +334,7 @@
 }
 
 @media (min-width: 62rem) {
-  .coord-workspace {
+  .coord-workspace:not(:has(.calendar-page)) {
     grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
   }
 
@@ -341,11 +343,11 @@
     padding-inline-end: 1rem;
   }
 
-  .coord-navigation__toggle {
+  .coord-workspace:not(:has(.calendar-page)) .coord-navigation__toggle {
     display: none;
   }
 
-  .coord-navigation :is(nav, nav[data-expanded='false']) {
+  .coord-workspace:not(:has(.calendar-page)) .coord-navigation :is(nav, nav[data-expanded='false']) {
     display: block;
     margin: 0;
     padding: 0;
@@ -374,4 +376,28 @@
   .coord-evidence .details dd + dt {
     margin-block-start: .625rem;
   }
+}
+
+.review-workspace__queue, .review-workspace__detail { min-width: 0; }
+.review-workspace[data-reviewing='true'] .review-workspace__queue { display: none; }
+.coord-queue .card:has(a[aria-current='page']) {
+  background: var(--color-selection);
+  box-shadow: inset 3px 0 var(--color-info);
+}
+@media (min-width: 72rem) {
+  .review-workspace[data-reviewing='true'] {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.3fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .review-workspace[data-reviewing='true'] .review-workspace__queue {
+    display: block;
+    max-height: 76dvh;
+    overflow: auto;
+    padding: .375rem;
+  }
+  .review-workspace[data-reviewing='true'] .coord-page-heading h2 { margin: 0; }
+  .review-workspace[data-reviewing='true'] .coord-page-heading p { display: none; }
+  .review-workspace__detail .coord-case-grid { grid-template-columns: minmax(0, 1fr); }
 }

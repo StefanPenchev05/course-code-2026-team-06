@@ -32,6 +32,7 @@ All routes are relative to `/api/v1/tutors`. They require an authenticated sessi
 | `GET /me/availability/rules/{id}/exceptions` | List skipped local dates. |
 | `DELETE /me/availability/rules/{id}/exceptions/{date}` | Restore a skipped date in `YYYY-MM-DD` format. Returns 204. |
 | `POST /me/availability/slots` | Create a one-off window. Returns 201. |
+| `POST /me/availability/slots/{id}/replace` | Atomically edit a future one-off window. Returns the published window with HTTP 200. |
 | `DELETE /me/availability/slots/{id}` | Remove a future slot and record an exception if recurring. Returns 204. |
 | `GET /me/availability` | Tutor view of upcoming published windows, including reserved portions. |
 | `GET /{id}/availability` | Verified student view of free intervals for a tutor visible through Tutoring. |
@@ -68,6 +69,10 @@ Lists return `{"data":[...],"pagination":{"limit":25,"offset":0,"has_more":false
 The app serializes writes per tutor using the existing Identity user row lock. A rule mutation and its slot and exception changes share one transaction. PostgreSQL's existing GiST exclusion constraint remains the final overlap guard and permits adjacent ranges. Rule updates replace changed future slots and leave unchanged slots in place. Since published slot boundaries and mode are immutable in the schema, a booked slot keeps its original ID, bounds, and mode until its dependent session is resolved.
 
 Deleting a rule physically deletes its removable future slots and exceptions. Past and already-started slots are retained with the rule reference cleared. Individual deletion also applies only to future slots. When a slot is removed, PostgreSQL clears that slot reference for terminal sessions and preserves their recorded times. An active session requires a non-null slot reference, so an attempted removal rolls back atomically.
+A one-off edit with changed bounds or mode deletes and replaces the slot inside the tutor's existing
+transaction. The new window gets a new ID. An identical edit retains the ID. If the proposed window
+is invalid, overlaps an existing window or conflicts with an active reservation, the original survives.
+Weekly occurrences follow the weekly rule edit and exception workflows.
 
 A concurrent session insert takes a share lock on its source slot through the existing booking trigger. An availability delete therefore waits or wins before the insert gets the source slot. The existing active-session check prevents both operations from committing when they conflict. There are no new migrations.
 
@@ -133,7 +138,9 @@ Example request:
 }
 ```
 
-Successful single-session responses use `{"data":{...}}`. Lists accept `status`, `limit` (1–100, default 25), and `offset` (0–100000, default 0) and sort by start and ID. Responses include the caller's `viewer_role` and meeting details once acceptance supplies them. Grades, emails, and contact details are omitted. Inaccessible sessions return 404, missing or insufficient permissions return 401 or 403, invalid input returns 400 or 422, and overlap or a stale transition returns 409.
+Successful single-session responses use `{"data":{...}}`. Lists accept `status`, `limit` (1–100, default 25), and `offset` (0–100000, default 0) and sort by start and ID. The participant list also accepts optional `from` and `to` bounds in RFC 3339
+or as UTC dates. It returns sessions overlapping the half-open interval and preserves their original
+times. Responses include the caller's `viewer_role` and meeting details once acceptance supplies them. Grades, emails, and contact details are omitted. Inaccessible sessions return 404, missing or insufficient permissions return 401 or 403, invalid input returns 400 or 422, and overlap or a stale transition returns 409.
 
 ### Transaction boundaries
 

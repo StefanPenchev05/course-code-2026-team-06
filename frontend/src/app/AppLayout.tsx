@@ -13,6 +13,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const teaching = hasRole(user, 'tutor') && (pathname === '/tutor' || pathname.startsWith('/tutor/'));
+  const schedule = pathname === '/calendar' || pathname === '/sessions';
   const student = user?.verified_student;
   const coordinator = hasRole(user, 'coordinator');
 
@@ -38,12 +39,10 @@ export function AppLayout() {
           <nav aria-label="Main" className="app-header__nav">
             {user ? (
               <>
-                {!coordinator && <NavLink to="/" end>Home</NavLink>}
                 {student && (
                   <>
                     <NavLink to="/tutors">Find a tutor</NavLink>
-                    <NavLink to="/sessions">My sessions</NavLink>
-                    <NavLink to="/calendar">Calendar</NavLink>
+                    <Link to="/calendar" className={schedule ? 'active' : undefined} aria-current={schedule ? 'location' : undefined}>My schedule</Link>
                   </>
                 )}
                 {hasRole(user, 'tutor') && <NavLink to="/tutor">Teaching</NavLink>}
@@ -64,6 +63,14 @@ export function AppLayout() {
           )}
         </div>
       </header>
+      {student && schedule && (
+        <nav className="section-nav" aria-label="My schedule">
+          <div className="section-nav__inner">
+            <NavLink to="/calendar">Calendar</NavLink>
+            <NavLink to="/sessions">Sessions</NavLink>
+          </div>
+        </nav>
+      )}
       {teaching && (
         <nav className="section-nav" aria-label="Teaching">
           <div className="section-nav__inner">

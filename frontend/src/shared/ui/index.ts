@@ -7,3 +7,5 @@ export { PageLoader, Spinner } from './Spinner';
 export { TextArea } from './TextArea';
 export { TextField } from './TextField';
 export { DateMarker } from './DateMarker';
+
+export { ResponsiveDetails } from './ResponsiveDetails';

@@ -149,6 +149,8 @@ test('every screen passes automated accessibility checks and fits a phone screen
   await page.getByRole('button', { name: /^Book / }).first().click();
   findings.push(...(await audit(page, 'Tutor profile (booking form open)')));
   await visit(page, '/sessions', 'My sessions', findings);
+  await visit(page, '/calendar', 'Student calendar', findings);
+  await visit(page, `/tutors/${tutorId}/calendar?when=${encodeURIComponent(startsAt.toISOString())}`, 'Tutor booking calendar', findings);
   await visit(page, '/sessions?show=all', 'My sessions (all)', findings);
   await visit(page, '/tutor-applications', 'Become a tutor', findings);
   await visit(page, '/report', 'Report a problem', findings);
@@ -156,12 +158,14 @@ test('every screen passes automated accessibility checks and fits a phone screen
   // Tutor.
   await asUser(page, tutor);
   await visit(page, '/tutor', 'Teaching', findings);
+  await visit(page, '/calendar', 'Tutor calendar', findings);
   await visit(page, '/tutor/availability', 'My availability', findings);
   await visit(page, '/tutor/activity', 'My activity', findings);
 
   // Coordinator.
   await asUser(page, { email: coordinatorEmail, password: coordinatorPassword });
   await visit(page, '/coordinator', 'Coordinator home', findings);
+  await visit(page, `/coordinator/tutors/${tutorId}/calendar`, 'Faculty scheduling calendar', findings);
   await visit(page, '/coordinator/verifications', 'Verification queue', findings);
   await visitFirstDetail(page, '/coordinator/verifications', '/coordinator/verifications/', 'Verification detail', findings);
   await visit(page, '/coordinator/tutor-applications', 'Tutor applications', findings);

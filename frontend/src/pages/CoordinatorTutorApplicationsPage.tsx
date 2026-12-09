@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import {
   APPLICATION_STATUSES,
   ApplicationQueue,
@@ -15,6 +15,7 @@ const FILTER_LABELS: Record<ApplicationStatus, string> = {
 
 /** /coordinator/tutor-applications: faculty-scoped review queue (#30). The filter lives in the URL (?status=). */
 export function CoordinatorTutorApplicationsPage() {
+  const Heading = useParams().id ? 'h2' : 'h1';
   const [params, setParams] = useSearchParams();
   const requested = params.get('status') ?? '';
   const status: ApplicationStatus = isApplicationStatus(requested) ? requested : 'PENDING';
@@ -22,7 +23,7 @@ export function CoordinatorTutorApplicationsPage() {
   return (
     <section className="page coord-page">
       <header className="coord-page-heading">
-        <h1>Tutor applications</h1>
+        <Heading>Tutor applications</Heading>
         <p>Applications from students in your faculty. Approving one adds the subject to the student's tutor profile.</p>
       </header>
       <div className="filters">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError } from '../../shared/api/client';
 import { useFocusOnFailure } from '../../shared/hooks/useFocusOnFailure';
 import { hoursText, PolicyGate, type BookingPolicy } from '../../shared/policy';
 import { Alert, Button, SelectField, TextArea } from '../../shared/ui';
@@ -22,6 +23,15 @@ export interface BookableWindow {
   allowed_mode: SessionMode;
 }
 
+/** Fields that still apply when choosing a different time with the same tutor. */
+export interface BookingDraft {
+  offeringId: string;
+  purpose: Purpose;
+  minutes: number;
+  mode: BookedMode;
+  description: string;
+}
+
 interface BookingFormProps {
   tutorName: string;
   offerings: BookableOffering[];
@@ -30,9 +40,13 @@ interface BookingFormProps {
   selection?: number;
   suggestedStart?: Date;
   suggestedDuration?: number;
+  /** Description of how to choose another time in the host screen. */
+  unavailableHint?: string;
   /** Pre-select this subject (e.g. the one the student searched for). */
   subjectId?: string | null;
-  onCancel: () => void;
+  onConflict?: () => void;
+  draft?: BookingDraft;
+  onCancel: (draft: BookingDraft) => void;
   onBooked: (session: Session) => void;
   /**
    * The chosen time is no longer in the tutor's free times (live update, #92). The form stays
@@ -59,7 +73,10 @@ function BookingFields({
   selection,
   suggestedStart,
   suggestedDuration,
+  unavailableHint,
   subjectId,
+  draft,
+  onConflict,
   onCancel,
   onBooked,
   unavailable = false,
@@ -68,19 +85,20 @@ function BookingFields({
   booking,
 }: BookingFormProps & { booking: BookingPolicy }) {
   const [offeringId, setOfferingId] = useState(
-    () => offerings.find((offering) => offering.subject_id === subjectId)?.id ?? offerings[0]?.id ?? '',
+    () => offerings.find((offering) => offering.id === draft?.offeringId)?.id ?? offerings.find((offering) => offering.subject_id === subjectId)?.id ?? offerings[0]?.id ?? '',
   );
-  const [purpose, setPurpose] = useState<Purpose>(() => suggestedDuration === booking.introduction_minutes[0] ? 'INTRODUCTION' : 'EXAM_PREPARATION');
+  const [purpose, setPurpose] = useState<Purpose>(() => draft?.purpose ?? (suggestedDuration === booking.introduction_minutes[0] ? 'INTRODUCTION' : 'EXAM_PREPARATION'));
   const durations = purposeMinutes(purpose, booking);
-  const [minutes, setMinutes] = useState(() => suggestedDuration && durations.includes(suggestedDuration) ? suggestedDuration : 60);
+  const [minutes, setMinutes] = useState(() => draft?.minutes ?? (suggestedDuration && durations.includes(suggestedDuration) ? suggestedDuration : durations[0]));
   const duration = durations.includes(minutes) ? minutes : durations[0];
   const [startedAt] = useState(() => now ?? new Date());
   const starts = startOptions(window, duration, booking, startedAt);
   const [start, setStart] = useState(() => suggestedStart?.toISOString() ?? '');
-  const startValue = starts.some((option) => option.toISOString() === start) ? start : (starts[0]?.toISOString() ?? '');
+  const earliest = suggestedStart ? starts.find((option) => option >= suggestedStart) ?? starts[0] : starts[0];
+  const startValue = starts.some((option) => option.toISOString() === start) ? start : (earliest?.toISOString() ?? '');
   const fixedMode: BookedMode | null = window.allowed_mode === 'BOTH' ? null : window.allowed_mode;
-  const [mode, setMode] = useState<BookedMode>('ONLINE');
-  const [description, setDescription] = useState('');
+  const [mode, setMode] = useState<BookedMode>(draft?.mode ?? 'ONLINE');
+  const [description, setDescription] = useState(draft?.description ?? '');
   const [descriptionError, setDescriptionError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +141,7 @@ function BookingFields({
       onBooked(session);
     } catch (error) {
       setFormError(bookingError(error));
+      if (error instanceof ApiError && error.status === 409) onConflict?.();
       setSubmitting(false);
       signalFailure();
     }
@@ -144,7 +163,7 @@ function BookingFields({
         )}
         {unavailable && (
           <Alert kind="warning" title="This time is no longer free">
-            The tutor’s free times just changed. Choose another free time above; what you typed here is kept.
+            {unavailableHint ?? 'The tutor’s free times just changed. Choose another free time above; what you typed here is kept.'}
           </Alert>
         )}
         {offerings.length > 1 && (
@@ -223,14 +242,14 @@ function BookingFields({
           <p className="booking__summary">
             <strong>Your request</strong>
             <span>{day.format(new Date(startValue))} · {time.format(new Date(startValue))} · {duration} min · {MODE_LABEL[fixedMode ?? mode]}</span>
-            <span className="muted">The tutor will confirm or decline it.</span>
+            <span className="muted">The tutor will confirm or decline it. Cancelling less than {hoursText(booking.late_cancellation_hours)} before the start counts as late.</span>
           </p>
         )}
         <div className="button-row">
           <Button type="submit" loading={submitting} disabled={starts.length === 0 || unavailable}>
             Send request
           </Button>
-          <Button variant="secondary" onClick={onCancel} disabled={submitting}>
+          <Button variant="secondary" onClick={() => onCancel({ offeringId, purpose, minutes: duration, mode: fixedMode ?? mode, description })} disabled={submitting}>
             Choose another time
           </Button>
         </div>

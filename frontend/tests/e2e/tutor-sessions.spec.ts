@@ -96,7 +96,8 @@ test('a tutor declines one request with a reason and accepts another with a meet
   // The student also sees the confirmed session and its link in My sessions (browser).
   await page.getByRole('button', { name: 'Log out' }).click();
   await logIn(page, accepted.email, accepted.password);
-  await page.getByRole('link', { name: 'My sessions' }).first().click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My schedule' }).click();
+  await page.getByRole('navigation', { name: 'My schedule' }).getByRole('link', { name: 'Sessions' }).click();
   const studentCard = page.getByRole('listitem').filter({ hasText: 'Please accept me: recursion.' });
   await expect(studentCard.getByText('Confirmed', { exact: true })).toBeVisible();
   await expect(studentCard.getByRole('link', { name: 'https://teams.example/meet/e2e' })).toBeVisible();

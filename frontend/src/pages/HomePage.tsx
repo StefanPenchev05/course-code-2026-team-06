@@ -46,8 +46,7 @@ export function HomePage() {
       {user.verified_student && (
         <div className="home__desk">
           <section className="home-search" aria-labelledby="home-search-heading">
-            <h2 id="home-search-heading">Find a tutor</h2>
-            <p>Choose a subject to find approved peer tutors and see their free times.</p>
+            <h2 id="home-search-heading">Which course do you need help with?</h2>
             <SubjectSearch
               selected={null}
               programId={user.program_id}

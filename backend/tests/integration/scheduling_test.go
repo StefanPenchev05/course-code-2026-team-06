@@ -198,6 +198,29 @@ func TestSchedulingAvailability(t *testing.T) {
 	}
 	count(1, "SELECT count(*) FROM availability_rules WHERE tutor_id=$1 AND iso_weekday=4", tutor)
 
+	t.Run("edit one-off availability atomically", func(t *testing.T) {
+		initial := window("2026-12-12T18:00:00Z", "2026-12-12T19:00:00Z")
+		updated := window("2026-12-12T19:00:00Z", "2026-12-12T20:30:00Z")
+		first := data(201, "POST", slots, initial, tutor)["id"].(string)
+		path := slots + "/" + first + "/replace"
+		a.call(t, 403, "POST", path, updated, cookies[student])
+		a.call(t, 404, "POST", path, updated, cookies[other])
+		if got := data(200, "POST", path, initial, tutor)["id"]; got != first {
+			t.Fatal("identical edit changed the ID", got)
+		}
+		blocker := data(201, "POST", slots, updated, tutor)["id"].(string)
+		a.call(t, 409, "POST", path, updated, cookies[tutor])
+		count(1, "SELECT count(*) FROM availability_slots WHERE id=$1", first)
+		a.call(t, 204, "DELETE", slots+"/"+blocker, nil, cookies[tutor])
+		second := data(200, "POST", path, updated, tutor)["id"].(string)
+		if first == second {
+			t.Fatal("published slot bounds changed without replacement")
+		}
+		count(0, "SELECT count(*) FROM availability_slots WHERE id=$1", first)
+		a.call(t, 404, "POST", path, updated, cookies[tutor])
+		a.call(t, 204, "DELETE", slots+"/"+second, nil, cookies[tutor])
+	})
+
 	// This fixture uses the real session guards and reserves only part of a slot.
 	var bookedSlot string
 	if err := db.QueryRow(ctx, "SELECT id::text FROM availability_slots WHERE rule_id=$1 AND starts_at='2026-12-07 13:00Z'", id).Scan(&bookedSlot); err != nil {
@@ -275,6 +298,9 @@ func TestSchedulingAvailability(t *testing.T) {
 	if code := <-deleted; code != 409 {
 		t.Fatalf("delete raced past active session: %d", code)
 	}
+	a.call(t, 409, "POST", slots+"/"+raceSlot+"/replace",
+		window("2026-12-10T19:30:00Z", "2026-12-10T20:30:00Z"), cookies[tutor])
+	count(1, "SELECT count(*) FROM availability_slots WHERE id=$1", raceSlot)
 
 	exec("UPDATE tutoring_sessions SET status='COMPLETED',completed_at=ends_at,completed_by_tutor_id=tutor_id WHERE id=$1", session)
 	a.call(t, 200, "PATCH", rulePath, map[string]any{"local_end_time": "16:30"}, cookies[tutor])

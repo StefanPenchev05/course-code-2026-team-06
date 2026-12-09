@@ -8,7 +8,8 @@ import { monitoringApi } from '../coordinatorMonitoring/api';
 import { isCancellable, STATUS_LABEL } from '../coordinatorMonitoring/rules';
 import { PolicyCancelForm } from '../coordinatorMonitoring/TutorSchedule';
 import type { ScheduleEntry } from '../coordinatorMonitoring/types';
-import { CalendarBoard, useCalendar } from './CalendarBoard';
+import { CalendarBoard } from './CalendarBoard';
+import { useCalendar } from './useCalendar';
 import { CalendarDialog } from './CalendarDialog';
 import { addDays, fullDay, type DateRange } from './dates';
 import type { CalendarCategory, CalendarEvent } from './events';
@@ -30,7 +31,7 @@ export function CoordinatorCalendar({ tutorId }: { tutorId: string }) {
   const calendar = useCalendar();
   const [selected, setSelected] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string }>();
   const load = useCallback(async ({ from, to }: DateRange, signal: AbortSignal) => {
     const loads: Promise<ScheduleEntry[]>[] = [];
     // The existing monitoring endpoint accepts at most 31 elapsed days.
@@ -50,7 +51,7 @@ export function CoordinatorCalendar({ tutorId }: { tutorId: string }) {
   const events: FacultyEvent[] = (data?.items ?? []).map((entry) => ({
     entry, key: `${entry.kind}:${entry.id}`, title: entry.subject_name ?? 'Availability',
     category: category(entry), start: new Date(entry.starts_at), end: new Date(entry.ends_at),
-    status: entry.status ? STATUS_LABEL[entry.status] : 'Published', detail: MODE_LABEL[entry.mode],
+    status: entry.status === 'REQUESTED' ? 'Pending request' : entry.status ? STATUS_LABEL[entry.status] : 'Published', detail: MODE_LABEL[entry.mode],
   }));
   const event = events.find((item) => item.key === selected);
 
@@ -66,7 +67,7 @@ export function CoordinatorCalendar({ tutorId }: { tutorId: string }) {
         notices={<div className="calendar-notices">
           {!data && !error && <Spinner label="Loading tutor schedule…" />}
           {Boolean(error) && <Alert action={<Button variant="secondary" onClick={refresh}>Try again</Button>}>{errorMessage(error)}</Alert>}
-          {notice && <Alert kind="success">{notice}</Alert>}
+          {notice && <Alert kind={notice.kind}>{notice.text}</Alert>}
         </div>}
         events={events} onEvent={(item) => setSelected(item.key)} />
       {selected && (
@@ -78,8 +79,8 @@ export function CoordinatorCalendar({ tutorId }: { tutorId: string }) {
                 <p>{event.detail} · {event.status}</p>
                 {isCancellable(event.entry.status, event.entry.starts_at) && (cancelling ? (
                   <PolicyCancelForm entry={event.entry} onClose={() => setCancelling(false)}
-                    onCancelled={() => { close(); refresh(); setNotice('The session was cancelled.'); }}
-                    onConflict={(message) => { close(); refresh(); setNotice(message); }} />
+                    onCancelled={() => { close(); refresh(); setNotice({ kind: 'success', text: 'The session was cancelled.' }); }}
+                    onConflict={(message) => { close(); refresh(); setNotice({ kind: 'warning', text: message }); }} />
                 ) : <Button variant="secondary" onClick={() => setCancelling(true)}>Cancel for policy reasons</Button>)}
               </>
             ) : <Alert kind="info">This event is no longer available.</Alert>}

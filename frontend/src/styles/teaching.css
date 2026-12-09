@@ -58,7 +58,7 @@
 }
 
 .teaching-panel--requests {
-  border-block-start: 3px solid var(--color-primary);
+  border-block-start: 3px solid var(--color-info);
 }
 
 .teaching-panel .teaching-empty {
@@ -225,3 +225,7 @@
     border-inline-start: 1px solid var(--color-border);
   }
 }
+
+.teaching-grid--queues .teaching-panel:not(.teaching-panel--requests) { border-top: 3px solid var(--color-primary); }
+.teaching-grid--availability .teaching-availability-editor { background: var(--color-surface-hover); }
+.teaching-totals .stats { border-block-end: 1px solid var(--color-border); }

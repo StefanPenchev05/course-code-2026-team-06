@@ -66,6 +66,14 @@ paths:
       parameters:
       - {$ref: '#/components/parameters/Limit'}
       - {$ref: '#/components/parameters/Offset'}
+      - name: from
+        in: query
+        description: Inclusive window boundary. Sessions must end after it. Use RFC 3339 or a UTC date.
+        schema: {type: string}
+      - name: to
+        in: query
+        description: Exclusive window boundary. Sessions must start before it. Use RFC 3339 or a UTC date.
+        schema: {type: string}
       - name: status
         in: query
         required: false
@@ -503,6 +511,39 @@ paths:
         '403': {$ref: '#/components/responses/HTTP403'}
         '404': {$ref: '#/components/responses/HTTP404'}
         '409': {$ref: '#/components/responses/HTTP409'}
+        '422': {$ref: '#/components/responses/HTTP422'}
+        '500': {$ref: '#/components/responses/HTTP500'}
+  /api/v1/tutors/me/availability/slots/{id}/replace:
+    post:
+      summary: Edit a future one-off availability window
+      description: Requires an active verified tutor who owns the window. A successful edit atomically replaces
+        the published window and returns its new identifier. An identical request retains the existing identifier.
+        The original window survives a failed edit. Active reservations block replacement.
+      parameters:
+      - {$ref: '#/components/parameters/Identifier'}
+      - {$ref: '#/components/parameters/Origin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Window'}
+      responses:
+        '200':
+          description: The published window
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Slot'}
+                required: [data]
+        '400': {$ref: '#/components/responses/HTTP400'}
+        '401': {$ref: '#/components/responses/HTTP401'}
+        '403': {$ref: '#/components/responses/HTTP403'}
+        '404': {$ref: '#/components/responses/HTTP404'}
+        '409': {$ref: '#/components/responses/HTTP409'}
+        '413': {$ref: '#/components/responses/HTTP413'}
+        '415': {$ref: '#/components/responses/HTTP415'}
         '422': {$ref: '#/components/responses/HTTP422'}
         '500': {$ref: '#/components/responses/HTTP500'}
   /api/v1/tutors/me/availability/rules:

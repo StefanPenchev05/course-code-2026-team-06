@@ -28,6 +28,7 @@ import { CoordinatorNoShowReportsPage } from '../pages/CoordinatorNoShowReportsP
 import { CoordinatorFlagsPage } from '../pages/CoordinatorFlagsPage';
 import { CoordinatorUserPage } from '../pages/CoordinatorUserPage';
 import { CoordinatorSponsorReportsPage } from '../pages/CoordinatorSponsorReportsPage';
+import { ReviewQueueLayout } from '../pages/ReviewQueueLayout';
 import { CoordinatorWorkspace } from '../pages/CoordinatorWorkspace';
 
 /**
@@ -77,18 +78,30 @@ export const routes: RouteObject[] = [
               {
                 element: <CoordinatorWorkspace />,
                 children: [
-                  { path: 'coordinator/tutor-applications', element: <CoordinatorTutorApplicationsPage /> },
-                  { path: 'coordinator/tutor-applications/:id', element: <CoordinatorTutorApplicationPage /> },
+                  {
+                    path: 'coordinator/tutor-applications',
+                    element: <ReviewQueueLayout key="tutor-applications"><CoordinatorTutorApplicationsPage /></ReviewQueueLayout>,
+                    children: [{ path: ':id', element: <CoordinatorTutorApplicationPage /> }],
+                  },
                   { path: 'coordinator', element: <CoordinatorHomePage /> },
                   { path: 'coordinator/tutors', element: <CoordinatorTutorsPage /> },
                   { path: 'coordinator/tutors/:id', element: <CoordinatorTutorPage /> },
                   { path: 'coordinator/tutors/:id/calendar', lazy: async () => ({ Component: (await import('../pages/CalendarPage')).CoordinatorCalendarPage }) },
-                  { path: 'coordinator/verifications', element: <CoordinatorVerificationsPage /> },
-                  { path: 'coordinator/verifications/:id', element: <CoordinatorVerificationPage /> },
-                  { path: 'coordinator/issues', element: <CoordinatorIssuesPage /> },
-                  { path: 'coordinator/issues/:id', element: <CoordinatorIssuePage /> },
-                  { path: 'coordinator/no-show-reports', element: <CoordinatorNoShowReportsPage /> },
-                  { path: 'coordinator/no-show-reports/:id', element: <CoordinatorNoShowReportPage /> },
+                  {
+                    path: 'coordinator/verifications',
+                    element: <ReviewQueueLayout key="verifications"><CoordinatorVerificationsPage /></ReviewQueueLayout>,
+                    children: [{ path: ':id', element: <CoordinatorVerificationPage /> }],
+                  },
+                  {
+                    path: 'coordinator/issues',
+                    element: <ReviewQueueLayout key="issues"><CoordinatorIssuesPage /></ReviewQueueLayout>,
+                    children: [{ path: ':id', element: <CoordinatorIssuePage /> }],
+                  },
+                  {
+                    path: 'coordinator/no-show-reports',
+                    element: <ReviewQueueLayout key="no-show-reports"><CoordinatorNoShowReportsPage /></ReviewQueueLayout>,
+                    children: [{ path: ':id', element: <CoordinatorNoShowReportPage /> }],
+                  },
                   { path: 'coordinator/flags', element: <CoordinatorFlagsPage /> },
                   { path: 'coordinator/users/:id', element: <CoordinatorUserPage /> },
                   { path: 'coordinator/sponsor-reports', element: <CoordinatorSponsorReportsPage /> },

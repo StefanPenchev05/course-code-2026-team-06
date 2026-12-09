@@ -21,13 +21,14 @@ interface TimelineProps<T extends CalendarEvent> {
   now: Date;
   events: readonly T[];
   onDay: (date: Date) => void;
-  onEvent: (entry: T) => void;
+  onEvent: (entry: T, suggestedStart?: Date) => void;
   onRange?: (range: DateRange) => void;
   onEdit?: (entry: T, range: DateRange) => void;
   canSelect?: (start: Date) => boolean;
+  markUnpublished?: boolean;
 }
 
-export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, onEvent, onRange, onEdit, canSelect }: TimelineProps<T>) {
+export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, onEvent, onRange, onEdit, canSelect, markUnpublished }: TimelineProps<T>) {
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture<T> | null>(null);
@@ -93,9 +94,10 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
     const active = gesture.current;
     if (!active || active.pointer !== pointer.pointerId) return;
     if (!active.moved && Math.hypot(active.x - pointer.clientX, active.y - pointer.clientY) < 5) return;
-    if (!active.moved) pointer.currentTarget.setPointerCapture(pointer.pointerId);
+    if (!active.moved) pointer.currentTarget.setPointerCapture?.(pointer.pointerId);
     active.moved = true;
-    setPreview(dragRange(active, pointer.clientX, pointer.clientY));
+    const next = dragRange(active, pointer.clientX, pointer.clientY);
+    setPreview((previous) => previous && next && +previous.from === +next.from && +previous.to === +next.to ? previous : next);
   }
 
   function finish(pointer: PointerEvent<HTMLDivElement>) {
@@ -149,15 +151,15 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
 
   return (
     <div className="calendar-scroll" ref={scroller} tabIndex={0} role="region" aria-label="Hourly calendar">
-      <div className="calendar-timeline" data-week={days.length > 1} style={{ '--columns': days.length } as CSSProperties}>
+      <div className="calendar-timeline" data-week={days.length > 1} data-unpublished={markUnpublished} style={{ '--columns': days.length } as CSSProperties}>
         <div className="calendar-timeline__header">
           <span aria-hidden="true" />
           {days.map((day) => {
             const today = dayKey(now) === dayKey(day);
             return (
-              <button type="button" className="calendar-day-heading" aria-label={fullDay.format(day)}
+              <button type="button" className="calendar-day-heading" title={fullDay.format(day)}
                 aria-current={today ? 'date' : undefined} key={dayKey(day)} onClick={() => onDay(day)}>
-                <span>{weekDay.format(day)}</span><strong>{day.getDate()}</strong>
+                <span>{weekDay.format(day)}</span>{' '}<strong>{day.getDate()}</strong>
               </button>
             );
           })}
@@ -169,7 +171,10 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
           <div className="calendar-hours" aria-hidden="true">
             {Array.from({ length: Math.ceil(lastMinute / 60) }, (_, hour) => {
               const reference = days.find((day) => minutesInDay(day) === 1440) ?? days[0];
-              return <span key={hour} style={{ top: hour * HOUR_HEIGHT }}>{clockTime.format(atMinute(reference, hour * 60))}</span>;
+              const time = atMinute(reference, hour * 60);
+              return <span key={hour} style={{ top: hour * HOUR_HEIGHT }}>
+                {minutesInDay(reference) === 1440 ? clockTime.format(time) : zonedTime.format(time)}
+              </span>;
             })}
           </div>
           {days.map((day, index) => {
@@ -201,15 +206,25 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
                   </span>,
                 )}
                 {positionEvents(events, day).map(({ event, top, length: duration, lane, lanes }) => (
-                  <button type="button" className="calendar-event" key={event.key} data-category={event.category}
+                  <button type="button" className="calendar-event" key={event.key} data-category={event.category} data-cancelled={event.status === 'Cancelled'}
                     data-editable={event.editable} data-compact={duration < 60}
                     title={`${event.title}, ${event.status}, ${timeLabel.format(event.start)}–${timeLabel.format(event.end)}`}
-                    aria-label={`${event.title}, ${event.status}, ${timeLabel.format(event.start)}–${timeLabel.format(event.end)}`}
                     style={{ top: top * UNIT, height: duration * UNIT, left: `calc(${100 * lane / lanes}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
-                    onPointerDown={(pointer) => begin(pointer, index, locate(pointer.clientX, pointer.clientY, index, true).minute, event)}
-                    onClick={() => { if (!suppressClick.current) onEvent(event); }}>
+                    onPointerDown={(pointer) => {
+                      const minute = locate(pointer.clientX, pointer.clientY, index, !event.selectable).minute;
+                      begin(pointer, index, minute, event.selectable ? undefined : event);
+                    }}
+                    onClick={(click) => {
+                      if (suppressClick.current) return;
+                      const minute = event.selectable && click.detail > 0
+                        ? locate(click.clientX, click.clientY, index).minute
+                        : undefined;
+                      const start = minute === undefined ? undefined : new Date(Math.max(+event.start, +atMinute(day, minute)));
+                      onEvent(event, start);
+                    }}>
+                    <span className="calendar-status">{event.status}</span>
                     <strong>{event.title}</strong>
-                    <span>{timeLabel.format(event.start)} · {event.status}</span>
+                    <span>{timeLabel.format(event.start)}–{timeLabel.format(event.end)}</span>
                     {event.editable && +event.end <= +atMinute(day, length) && <i data-resize aria-hidden="true" />}
                   </button>
                 ))}
@@ -218,7 +233,7 @@ export function Timeline<T extends CalendarEvent>({ days, now, events, onDay, on
                     {timeLabel.format(startPreview)}–{timeLabel.format(endPreview)}
                   </div>
                 )}
-                {isToday && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * UNIT }} />}
+                {isToday && <div className="calendar-now" aria-hidden="true" style={{ top: (+now - +day) / MINUTE * UNIT }}><span>{timeLabel.format(now)}</span></div>}
               </div>
             );
           })}

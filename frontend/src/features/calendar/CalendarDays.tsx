@@ -30,14 +30,15 @@ export function MonthGrid<T extends CalendarEvent>({ month, range, selected, tod
                     {date.getDate()}
                   </button>
                   {entries.slice(0, 3).map((event) => (
-                    <button className="calendar-month__event" data-category={event.category} key={event.key}
+                    <button className="calendar-month__event" data-category={event.category} data-cancelled={event.status === 'Cancelled'} key={event.key}
                       title={`${event.title}, ${event.status}`} onClick={() => onEvent?.(event)}>
-                      <span>{clockTime.format(event.start)}</span> {event.title}
+                      <span className="calendar-month__event-title">{clockTime.format(event.start)} {event.title}</span>
+                      <span className="calendar-status calendar-month__event-status">{event.status}</span>
                     </button>
                   ))}
                   {entries.length > 3 && (
                     <button type="button" className="calendar-more" onClick={() => onDay(date)}
-                      aria-label={`Show ${entries.length - 3} more on ${fullDay.format(date)}`}>
+                      aria-label={`+${entries.length - 3} more on ${fullDay.format(date)}`}>
                       +{entries.length - 3} more
                     </button>
                   )}
@@ -66,10 +67,10 @@ export function Agenda<T extends CalendarEvent>({ range, events, onEvent }: {
           <ul>
             {entries.map((event) => (
               <li key={event.key}>
-                <button type="button" className="calendar-agenda__event" data-category={event.category} onClick={() => onEvent(event)}>
+                <button type="button" className="calendar-agenda__event" data-category={event.category} data-cancelled={event.status === 'Cancelled'} onClick={() => onEvent(event)}>
                   <span>{clockTime.format(event.start)}–{clockTime.format(event.end)}</span>
                   <span><strong>{event.title}</strong>{event.detail && <small>{event.detail}</small>}</span>
-                  <span className="calendar-event-status">{event.status}</span>
+                  <span className="calendar-status calendar-event-status">{event.status}</span>
                 </button>
               </li>
             ))}

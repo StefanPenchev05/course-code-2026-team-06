@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
 import { useLiveRefresh } from '../../shared/realtime';
@@ -26,6 +26,7 @@ const LIST_NAME: Record<NoShowStatus, string> = {
  * (FR17, UC13). Render it with key={status} so that changing the filter shows a loading state.
  */
 export function NoShowList({ status }: { status: NoShowStatus }) {
+  const { search } = useLocation();
   const fetchReports = useCallback((offset: number, signal?: AbortSignal) => noShowApi.list(status, offset, signal), [status]);
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(fetchReports);
   // New reports and decisions made elsewhere appear without a reload (#93).
@@ -63,7 +64,7 @@ export function NoShowList({ status }: { status: NoShowStatus }) {
           <li key={report.id} className="card">
             <div className="session__head">
               <h2 className="tutor-card__name">
-                <Link to={`/coordinator/no-show-reports/${report.id}`}>No-show report {reference(report.id)}</Link>
+                <NavLink state={{ fromQueue: true }} to={`/coordinator/no-show-reports/${report.id}${search}`}>No-show report {reference(report.id)}</NavLink>
               </h2>
               <NoShowStatusBadge status={report.status} />
             </div>

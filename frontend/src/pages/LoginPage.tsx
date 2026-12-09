@@ -125,11 +125,6 @@ export function LoginPage() {
 
   return (
     <section className="page sign-in">
-      <div className="sign-in__intro">
-        <p>Peer tutoring</p>
-        <strong>Study together.</strong>
-        <div className="sign-in__graphic" aria-hidden="true"><i /><i /><i /></div>
-      </div>
       <div className="sign-in__content">
         <h1>Log in</h1>
         {notice && (

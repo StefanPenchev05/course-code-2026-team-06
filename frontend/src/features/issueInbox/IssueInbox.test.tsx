@@ -79,6 +79,7 @@ describe('Problem report inbox', () => {
         url.includes('status=RESOLVED')
           ? page([issue({ status: 'RESOLVED', resolved_at: '2026-11-21T10:00:00Z', resolution_note: 'Sent a new link.' })])
           : page([]),
+      [`GET ${DETAIL}`]: () => json(200, { data: issue({ status: 'RESOLVED', resolution_note: 'Sent a new link.' }) }),
     });
     const router = renderAt('/coordinator/issues');
     const user = userEvent.setup();
@@ -91,6 +92,13 @@ describe('Problem report inbox', () => {
     expect(list).toHaveTextContent('· Resolved');
     expect(router.state.location.search).toBe('?status=resolved');
     await waitFor(() => expect(inboxQueries(calls).at(-1)).toBe('status=RESOLVED&limit=25&offset=0'));
+
+    const row = within(list).getByRole('link', { name: 'Report 0A1B2C3D' });
+    await user.click(row);
+    expect(await screen.findByRole('heading', { name: 'Report 0A1B2C3D', level: 1 })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: '← All problem reports' }));
+    expect(router.state.location.search).toBe('?status=resolved');
+    expect(row).toHaveFocus();
   });
 
   it('is only for coordinators', async () => {

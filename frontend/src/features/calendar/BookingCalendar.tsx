@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { useAvailabilityWatch, useLiveRefresh } from '../../shared/realtime';
 import { Alert, Button, ConfirmAction, SelectField, Spinner } from '../../shared/ui';
@@ -8,7 +8,7 @@ import { availabilityApi } from '../availability/api';
 import { availabilityError } from '../availability/errors';
 import type { Window } from '../availability/types';
 import { sessionsApi } from '../bookings/api';
-import { BookingForm } from '../bookings/BookingForm';
+import { BookingForm, type BookingDraft } from '../bookings/BookingForm';
 import { ParticipantCancellation, SessionCard } from '../bookings/SessionCard';
 import { statusLabel } from '../bookings/rules';
 import { TutorSessionCard } from '../bookings/TutorSessionCard';
@@ -16,9 +16,10 @@ import type { Session } from '../bookings/types';
 import { tutorsApi } from '../tutors/api';
 import type { FreeSlot, TutorProfile } from '../tutors/types';
 import { AvailabilityEditor } from './AvailabilityEditor';
-import { CalendarBoard, defaultAvailability, useCalendar } from './CalendarBoard';
+import { CalendarBoard } from './CalendarBoard';
+import { useCalendar } from './useCalendar';
 import { CalendarDialog } from './CalendarDialog';
-import { atMinute, fullDay, INTERVAL, MINUTE, nextInterval, zonedTime, type DateRange } from './dates';
+import { atMinute, defaultAvailability, fullDay, INTERVAL, MINUTE, nextInterval, zonedTime, type DateRange } from './dates';
 import { type CalendarCategory, type CalendarEvent } from './events';
 import { collectCalendarPages, useCalendarData } from './useCalendarData';
 
@@ -70,10 +71,12 @@ interface BookingCalendarProps {
 
 export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, preferred }: BookingCalendarProps) {
   const calendar = useCalendar(preferred);
+  const { search } = useLocation();
   const tutorId = tutor?.id;
-  const [course, setCourse] = useState('');
-  const [tutorFilter, setTutorFilter] = useState('');
+  const [course, setCourse] = useState<{ id: string; label: string }>();
+  const [tutorFilter, setTutorFilter] = useState<{ id: string; label: string }>();
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [draft, setDraft] = useState<BookingDraft>();
   const [notice, setNotice] = useState('');
   const [mutationError, setMutationError] = useState('');
   const [removedEvent, setRemovedEvent] = useState<string | null>(null);
@@ -95,30 +98,32 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
   const names = useTutorNames(sessions.map((session) => session.tutor_id).filter((id) => id !== userId && id !== tutorId));
   const tutorLabel = (id: string) => id === userId ? 'You' : id === tutorId && tutor ? tutor.name : names[id] ?? `Tutor …${id.slice(-6)}`;
   const courseOptions = new Map(sessions.map((session) => [session.subject_id, session.subject_name]));
-  const tutorOptions = [...new Set(sessions.map((session) => session.tutor_id))];
+  const tutorOptions = new Map(sessions.map((session) => [session.tutor_id, tutorLabel(session.tutor_id)]));
+  if (course && !courseOptions.has(course.id)) courseOptions.set(course.id, course.label);
+  if (tutorFilter && !tutorOptions.has(tutorFilter.id)) tutorOptions.set(tutorFilter.id, tutorFilter.label);
   const reservations = new Set(sessions.filter((session) => session.status === 'REQUESTED' || session.status === 'ACCEPTED').map((session) => session.availability_slot_id));
 
   const items: Item[] = [
     ...sessions.map((session): Item => ({
       kind: 'session', key: `session:${session.id}`, session, title: session.subject_name,
       start: new Date(session.starts_at), end: new Date(session.ends_at),
-      category: sessionCategory(session), status: statusLabel(session), detail: tutorLabel(session.tutor_id),
+      category: sessionCategory(session), status: session.status === 'REQUESTED' ? 'Pending request' : statusLabel(session), detail: tutorLabel(session.tutor_id),
     })),
     ...(data?.own ?? []).filter((window) => window.id !== removedEvent).map((window): Item => ({
       kind: 'own', key: `own:${window.id}`, window, title: window.is_recurring ? 'Weekly availability' : 'Availability',
       start: new Date(window.starts_at), end: new Date(window.ends_at),
       category: 'availability', status: reservations.has(window.id) ? 'Has a reservation' : 'Published',
-      detail: MODE_LABEL[window.allowed_mode], editable: !window.is_recurring && !reservations.has(window.id) && Date.parse(window.starts_at) > Date.now(),
+      detail: MODE_LABEL[window.allowed_mode], editable: !window.is_recurring && !reservations.has(window.id) && Date.parse(window.starts_at) > +calendar.now,
     })),
     ...(data?.free ?? []).map((slot): Item => ({
       kind: 'free', key: `free:${slot.id}:${slot.starts_at}`, slot, title: 'Bookable time',
       start: new Date(slot.starts_at), end: new Date(slot.ends_at), category: 'availability',
-      status: 'Available', detail: MODE_LABEL[slot.allowed_mode],
+      status: 'Available', detail: MODE_LABEL[slot.allowed_mode], selectable: true,
     })),
   ];
   const filtered = items.filter((item) => item.kind !== 'session' ||
-    ((!courseOptions.has(course) || item.session.subject_id === course) &&
-      (!tutorOptions.includes(tutorFilter) || item.session.tutor_id === tutorFilter)));
+    ((!course || item.session.subject_id === course.id) &&
+      (!tutorFilter || item.session.tutor_id === tutorFilter.id)));
   const selected = panel?.kind === 'inspect' ? items.find((item) => item.key === panel.key) : undefined;
   const active = selected?.kind === 'own' && reservations.has(selected.window.id);
 
@@ -129,6 +134,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
 
   function saved(text: string) {
     setPanel(null);
+    setDraft(undefined);
     setNotice(text);
     refresh();
   }
@@ -159,8 +165,8 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
     }
   }
 
-  function openEvent(item: Item) {
-    if (item.kind === 'free') open({ kind: 'book', slot: item.slot, start: preferred });
+  function openEvent(item: Item, suggestedStart?: Date) {
+    if (item.kind === 'free') open({ kind: 'book', slot: item.slot, start: suggestedStart ?? preferred });
     else open({ kind: 'inspect', key: item.key });
   }
 
@@ -182,8 +188,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
       : panel?.kind === 'choose' ? 'Find a tutor for this time'
         : panel?.kind === 'blocked' ? 'No free time at this point'
           : selected?.title ?? 'Calendar event';
-  const baseSearch = new URLSearchParams(subjectId ? { subject_id: subjectId } : {});
-  const profileLink = tutorId ? `/tutors/${encodeURIComponent(tutorId)}${subjectId ? `?${baseSearch}` : ''}` : '';
+  const profileLink = tutorId ? `/tutors/${encodeURIComponent(tutorId)}${search}` : '';
 
   return (
     <>
@@ -191,13 +196,21 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
         links={tutor && <Link to={profileLink}>Back to tutor profile</Link>}
         action={<Button onClick={primaryAction} disabled={Boolean(tutor && !data)}>{manageAvailability ? 'Create availability' : 'Request a session'}</Button>}
         filters={<>
-          <SelectField name="calendar-course" label="Course" value={courseOptions.has(course) ? course : ''} onChange={(event) => setCourse(event.target.value)}>
+          <SelectField name="calendar-course" label="Course" value={course?.id ?? ''} onChange={(event) => {
+            const id = event.target.value;
+            const label = courseOptions.get(id);
+            setCourse(label ? { id, label } : undefined);
+          }}>
             <option value="">All courses</option>
             {[...courseOptions].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </SelectField>
-          <SelectField name="calendar-tutor" label="Tutor" value={tutorOptions.includes(tutorFilter) ? tutorFilter : ''} onChange={(event) => setTutorFilter(event.target.value)}>
+          <SelectField name="calendar-tutor" label="Tutor" value={tutorFilter?.id ?? ''} onChange={(event) => {
+            const id = event.target.value;
+            const label = tutorOptions.get(id);
+            setTutorFilter(label ? { id, label } : undefined);
+          }}>
             <option value="">All tutors</option>
-            {tutorOptions.map((id) => <option key={id} value={id}>{tutorLabel(id)}</option>)}
+            {[...tutorOptions].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </SelectField>
           {tutor && <p className="calendar-filter-hint">Only marked free times are bookable.</p>}
         </>}
@@ -207,18 +220,21 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
           {notice && <Alert kind="success">{notice}</Alert>}
           {preferred && tutor && <p>Preferred time {fullDay.format(preferred)} at {zonedTime.format(preferred)}.</p>}
         </div>}
-        events={filtered} onEvent={openEvent} onRange={data ? chooseRange : undefined}
+        events={filtered} markUnpublished={Boolean(tutor)} onEvent={openEvent} onRange={data ? chooseRange : undefined}
         canSelect={(start) => +start > Date.now()}
         onEdit={manageAvailability ? (item, range) => {
           if (item.kind === 'own') open({ kind: 'edit', range, window: item.window });
         } : undefined}
       />
       {panel && (
-        <CalendarDialog title={title} onClose={() => setPanel(null)}>
+        <CalendarDialog title={title} onClose={() => { setPanel(null); setDraft(undefined); }}>
           {panel.kind === 'edit' && <AvailabilityEditor range={panel.range} window={panel.window} onSaved={saved} onClose={() => setPanel(null)} />}
           {panel.kind === 'book' && tutor && (
             <BookingForm tutorName={tutor.name} offerings={tutor.offerings} subjectId={subjectId} window={panel.slot}
-              suggestedStart={panel.start} suggestedDuration={panel.duration} onCancel={() => setPanel(null)} onBooked={() => saved('Request sent. The tutor will confirm or decline it.')}
+              suggestedStart={panel.start} suggestedDuration={panel.duration} draft={draft}
+              onConflict={refresh}
+              unavailableHint="The tutor’s free times changed. Choose another time to keep your request details."
+              onCancel={(values) => { setDraft(values); setPanel(null); refresh(); }} onBooked={() => saved('Request sent — awaiting tutor confirmation.')}
               unavailable={Boolean(error) || !data?.free.some((slot) => slot.id === panel.slot.id && slot.starts_at === panel.slot.starts_at && slot.ends_at === panel.slot.ends_at)} />
           )}
           {panel.kind === 'choose' && (
@@ -255,7 +271,7 @@ export function BookingCalendar({ userId, manageAvailability, tutor, subjectId, 
               {mutationError && <Alert>{mutationError}</Alert>}
               <div className="button-row">
                 {selected.editable && <Button onClick={() => open({ kind: 'edit', window: selected.window, range: { from: selected.start, to: selected.end } })}>Edit time</Button>}
-                {!active && +selected.start > Date.now() && (
+                {!active && +selected.start > +calendar.now && (
                   <ConfirmAction label={selected.window.is_recurring ? 'Skip this date' : 'Remove availability'} question="Remove this time from your calendar?"
                     confirmLabel="Yes, remove" onConfirm={() => remove(selected.window)} />
                 )}

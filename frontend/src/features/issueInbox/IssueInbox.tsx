@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
 import { useLiveRefresh } from '../../shared/realtime';
@@ -19,6 +19,7 @@ const EMPTY: Record<IssueStatus, string> = {
  * key={status} so that changing the filter shows a loading state instead of the previous list.
  */
 export function IssueInbox({ status }: { status: IssueStatus }) {
+  const { search } = useLocation();
   const fetchInbox = useCallback((offset: number, signal?: AbortSignal) => issuesApi.inbox(status, offset, signal), [status]);
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(fetchInbox);
   // New reports and resolutions made elsewhere appear without a reload (#93).
@@ -56,7 +57,7 @@ export function IssueInbox({ status }: { status: IssueStatus }) {
           <li key={issue.id} className="card">
             <div className="session__head">
               <h2 className="tutor-card__name">
-                <Link to={`/coordinator/issues/${issue.id}`}>Report {reference(issue.id)}</Link>
+                <NavLink state={{ fromQueue: true }} to={`/coordinator/issues/${issue.id}${search}`}>Report {reference(issue.id)}</NavLink>
               </h2>
               <IssueStatusBadge status={issue.status} />
             </div>

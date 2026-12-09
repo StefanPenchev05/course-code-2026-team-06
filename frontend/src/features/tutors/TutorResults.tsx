@@ -91,7 +91,7 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
         {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
         {current.hasMore ? ' so far' : ''}
       </h2>
-      <ul className="card-list">
+      <ul className="card-list tutor-results">
         {current.items.map((tutor) => (
           <li key={tutor.id} className="card tutor-result">
             <div className="tutor-result__summary">
@@ -99,6 +99,7 @@ export function TutorResults({ filters, preferredTime }: { filters: TutorSearchF
               <p className="card__meta">{tutor.offering.subject_name} · {ratingText(tutor)}</p>
               {tutor.offering.description && <p className="preserve-lines">{tutor.offering.description}</p>}
             </div>
+            <span className="tutor-result__approval">Approved tutor</span>
             <Link
               className="button button--secondary tutor-result__link"
               to={`/tutors/${tutor.id}${preferredTime ? '/calendar' : ''}?${new URLSearchParams({

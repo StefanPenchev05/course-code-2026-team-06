@@ -21,14 +21,14 @@ export function addDays(date: Date, count: number): Date {
 }
 
 export function startOfWeek(date: Date): Date {
-  return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
+  return startOfDay(addDays(date, -((date.getDay() + 6) % 7)));
 }
 
 function startOfMonth(date: Date, offset = 0): Date {
   const month = startOfDay(date);
   month.setDate(1);
   month.setMonth(month.getMonth() + offset);
-  return month;
+  return startOfDay(month);
 }
 
 export function rangeFor(date: Date, view: CalendarView): DateRange {
@@ -37,7 +37,7 @@ export function rangeFor(date: Date, view: CalendarView): DateRange {
     return { from: startOfWeek(startOfMonth(date)), to: startOfWeek(addDays(next, 6)) };
   }
   const from = view === 'Week' ? startOfWeek(date) : startOfDay(date);
-  return { from, to: addDays(from, view === 'Week' ? 7 : view === 'Agenda' ? 14 : 1) };
+  return { from, to: startOfDay(addDays(from, view === 'Week' ? 7 : view === 'Agenda' ? 14 : 1)) };
 }
 
 export function moveDate(date: Date, view: CalendarView, direction: -1 | 1): Date {
@@ -98,4 +98,13 @@ export function minutesInDay(day: Date): number {
 
 export function nextInterval(now: Date): Date {
   return atMinute(startOfDay(now), (Math.floor((+now - +startOfDay(now)) / (MINUTE * INTERVAL)) + 1) * INTERVAL);
+}
+
+export function defaultAvailability(date: Date, now = new Date()): Date {
+  const workday = startOfDay(date);
+  workday.setHours(9);
+  if (workday > now) return workday;
+  const tomorrow = addDays(startOfDay(now), 1);
+  tomorrow.setHours(9);
+  return tomorrow;
 }

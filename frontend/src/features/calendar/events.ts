@@ -18,6 +18,7 @@ export interface CalendarEvent {
   status: string;
   detail?: string;
   editable?: boolean;
+  selectable?: boolean;
 }
 
 export interface PositionedEvent<T extends CalendarEvent> {

@@ -91,6 +91,7 @@ export function SubjectSearch({ selected, onSelect, programId, error }: SubjectS
     <div>
       <TextField
         label="Subject"
+        placeholder="Search by course name or code"
         type="search"
         name="subject"
         autoComplete="off"
@@ -118,7 +119,7 @@ export function SubjectSearch({ selected, onSelect, programId, error }: SubjectS
               {current.items.map((subject) => (
                 <li key={subject.id}>
                   <button type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
-                    <strong>{subject.name}</strong> <span className="muted">{subject.code}</span>
+                    <span className="course-code">{subject.code}</span> <strong>{subject.name}</strong>
                   </button>
                 </li>
               ))}

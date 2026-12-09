@@ -36,7 +36,8 @@ test('logging out ends the Tutti session, explains the university session, and B
   await page.goto('/login');
   await logIn(page, student.email, student.password);
   await expect(page.getByRole('heading', { name: `Welcome, ${student.name}` })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My sessions' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My schedule' }).click();
+  await page.getByRole('navigation', { name: 'My schedule' }).getByRole('link', { name: 'Sessions' }).click();
   await expect(page.getByRole('heading', { name: 'My sessions', level: 1 })).toBeVisible();
 
   await logOut(page);

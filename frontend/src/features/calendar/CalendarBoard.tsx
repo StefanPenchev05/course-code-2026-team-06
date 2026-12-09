@@ -1,18 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, SelectField } from '../../shared/ui';
+import { useState, type ReactNode } from 'react';
+import { Button, ResponsiveDetails, SelectField } from '../../shared/ui';
 import { browserTimeZone } from '../../shared/utils/datetime';
 import { Agenda, MonthGrid } from './CalendarDays';
-import { addDays, calendarViews, dayKey, daysIn, monthName, moveDate, rangeFor, startOfDay, titleFor, type CalendarView, type DateRange } from './dates';
+import { calendarViews, dayKey, daysIn, monthName, moveDate, rangeFor, startOfDay, titleFor, type CalendarView, type DateRange } from './dates';
 import { categoryLabels, type CalendarCategory, type CalendarEvent } from './events';
+import type { useCalendar } from './useCalendar';
 import { Timeline } from './Timeline';
 import './calendar.css';
-
-export function useCalendar(initialDate?: Date) {
-  const [date, setDate] = useState(() => startOfDay(initialDate ?? new Date()));
-  const [view, setView] = useState<CalendarView>(() => window.matchMedia?.('(max-width: 640px)').matches ? 'Day' : 'Week');
-  const range = useMemo(() => rangeFor(date, view), [date, view]);
-  return { date, setDate, view, setView, range };
-}
 
 interface BoardProps<T extends CalendarEvent> {
   calendar: ReturnType<typeof useCalendar>;
@@ -22,25 +16,20 @@ interface BoardProps<T extends CalendarEvent> {
   filters?: ReactNode;
   notices?: ReactNode;
   events: readonly T[];
-  onEvent: (entry: T) => void;
+  onEvent: (entry: T, suggestedStart?: Date) => void;
   onRange?: (range: DateRange) => void;
   onEdit?: (entry: T, range: DateRange) => void;
   canSelect?: (start: Date) => boolean;
+  markUnpublished?: boolean;
 }
 
-export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, links, action, filters, notices, events, onEvent, onRange, onEdit, canSelect }: BoardProps<T>) {
-  const { date, setDate, view, setView, range } = calendar;
-  const [now, setNow] = useState(() => new Date());
+export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, links, action, filters, notices, events, onEvent, onRange, onEdit, canSelect, markUnpublished }: BoardProps<T>) {
+  const { date, setDate, view, setView, range, now } = calendar;
   const [hidden, setHidden] = useState<CalendarCategory[]>([]);
   const [miniDate, setMiniDate] = useState<{ base: string; date: Date } | null>(null);
   const base = dayKey(date);
   const mini = miniDate?.base === base ? miniDate.date : date;
   const shown = events.filter((event) => !hidden.includes(event.category));
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   function openDay(day: Date) {
     setDate(day);
@@ -51,22 +40,20 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
     <section className="calendar-page page">
       <header className="calendar-heading">
         <div><h1>{heading}</h1>{links}</div>
-        {action}
       </header>
       <div className="calendar-layout">
         <aside className="calendar-sidebar" aria-label="Calendar navigation and filters">
-          <div className="calendar-sidebar__month">
-            <div className="calendar-mini-controls">
-              <strong>{monthName.format(mini)}</strong>
-              <button type="button" className="calendar-arrow" aria-label="Previous month in date picker"
-                onClick={() => setMiniDate({ base, date: moveDate(mini, 'Month', -1) })}>‹</button>
-              <button type="button" className="calendar-arrow" aria-label="Next month in date picker"
-                onClick={() => setMiniDate({ base, date: moveDate(mini, 'Month', 1) })}>›</button>
+          <ResponsiveDetails className="calendar-filters" expandAt="64rem" summary="Calendar filters">
+            <div className="calendar-sidebar__month">
+              <div className="calendar-mini-controls">
+                <strong>{monthName.format(mini)}</strong>
+                <button type="button" className="calendar-arrow" aria-label="Previous month in date picker"
+                  onClick={() => setMiniDate({ base, date: moveDate(mini, 'Month', -1) })}>‹</button>
+                <button type="button" className="calendar-arrow" aria-label="Next month in date picker"
+                  onClick={() => setMiniDate({ base, date: moveDate(mini, 'Month', 1) })}>›</button>
+              </div>
+              <MonthGrid month={mini} range={rangeFor(mini, 'Month')} selected={date} today={now} mini events={[]} onDay={setDate} />
             </div>
-            <MonthGrid month={mini} range={rangeFor(mini, 'Month')} selected={date} today={now} mini events={[]} onDay={setDate} />
-          </div>
-          <details className="calendar-filters" open>
-            <summary>Calendar filters</summary>
             {filters}
             <fieldset>
               <legend>Show on calendar</legend>
@@ -78,7 +65,7 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
                 </label>
               ))}
             </fieldset>
-          </details>
+          </ResponsiveDetails>
         </aside>
         <div className="calendar-workspace">
           <div className="calendar-toolbar">
@@ -91,6 +78,7 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
             <SelectField className="calendar-view" label="Calendar view" name="view" value={view} onChange={(event) => setView(event.target.value as CalendarView)}>
               {calendarViews.map((item) => <option key={item}>{item}</option>)}
             </SelectField>
+            {action}
           </div>
           <div className="calendar-caption">
             <span>{browserTimeZone()}</span>
@@ -103,19 +91,10 @@ export function CalendarBoard<T extends CalendarEvent>({ calendar, heading, link
           {view === 'Agenda' && <Agenda range={range} events={shown} onEvent={onEvent} />}
           {(view === 'Day' || view === 'Week') && (
             <Timeline days={view === 'Day' ? [range.from] : daysIn(range)} now={now} events={shown} onDay={openDay}
-              onEvent={onEvent} onRange={onRange} onEdit={onEdit} canSelect={canSelect} />
+              onEvent={onEvent} onRange={onRange} onEdit={onEdit} canSelect={canSelect} markUnpublished={markUnpublished} />
           )}
         </div>
       </div>
     </section>
   );
-}
-
-export function defaultAvailability(date: Date, now = new Date()): Date {
-  const workday = startOfDay(date);
-  workday.setHours(9);
-  if (workday > now) return workday;
-  const tomorrow = addDays(startOfDay(now), 1);
-  tomorrow.setHours(9);
-  return tomorrow;
 }

@@ -8,7 +8,7 @@ export function MySessionsPage() {
   const tab: SessionTab = params.get('show') === 'all' ? 'all' : 'active';
 
   return (
-    <section className="page">
+    <section className="page sessions-workspace">
       <header className="page-heading">
         <h1>My sessions</h1>
         <p>Track requests and confirmed sessions. Times are shown in {browserTimeZone()}.</p>

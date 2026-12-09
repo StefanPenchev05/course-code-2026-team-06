@@ -45,7 +45,7 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   await logIn(page, learner.email, learner.password);
 
   // Subject selection on the student home goes directly to matching tutors.
-  const search = page.getByRole('region', { name: 'Find a tutor' });
+  const search = page.getByRole('region', { name: 'Which course do you need help with?' });
   await search.getByRole('button', { name: new RegExp(testCatalog().subjectName) }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/tutors' && url.searchParams.get('subject_id') === testCatalog().subjectId);
   await page.getByRole('link', { name: `View availability for ${tutor.name}` }).click();
@@ -72,7 +72,8 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
   await expect(form.getByRole('alert')).toContainText('You or the tutor already have a session at this time.');
 
   // Cancel: a reason is required.
-  await page.getByRole('link', { name: 'My sessions' }).first().click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My schedule' }).click();
+  await page.getByRole('navigation', { name: 'My schedule' }).getByRole('link', { name: 'Sessions' }).click();
   await card.getByRole('button', { name: /^Cancel / }).click();
   await expect(card.getByText('This is a late cancellation')).toHaveCount(0); // three days ahead: not late
   await card.getByRole('button', { name: 'Cancel the session' }).click();

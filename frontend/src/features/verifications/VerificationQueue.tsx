@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
 import { useLiveRefresh } from '../../shared/realtime';
@@ -9,6 +9,7 @@ import { useProgramNames } from './useProgramNames';
 
 /** Pending student registrations of the coordinator's faculty, oldest first (FR2, UC01). */
 export function VerificationQueue() {
+  const { search } = useLocation();
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(verificationsApi.pending);
   // New registrations and decisions made elsewhere appear without a reload (#93).
   useLiveRefresh(['coordination.changed'], refresh);
@@ -45,7 +46,7 @@ export function VerificationQueue() {
         {state.items.map((verification) => (
           <li key={verification.id} className="card">
             <h2 className="tutor-card__name">
-              <Link to={`/coordinator/verifications/${verification.id}`}>{verification.name || 'Student'}</Link>
+              <NavLink state={{ fromQueue: true }} to={`/coordinator/verifications/${verification.id}${search}`}>{verification.name || 'Student'}</NavLink>
             </h2>
             <p className="card__meta">
               Student ID {verification.student_number || '–'} · {verification.email || 'no email shown'}
