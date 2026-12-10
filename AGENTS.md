@@ -101,7 +101,7 @@ course-code-2026-team-06/
     ├── README.md                     # Map of the documentation folders
     ├── Deliverable_1/                # Deliverable 1 report, slides, requirements and UML documents
     ├── Deliverable_2/                # Deliverable 2 report and its readiness checklist
-    ├── requirements/                 # Decisions D01–D21 and the traceability matrix
+    ├── requirements/                 # Decisions D01–D22 and the traceability matrix
     ├── modules/
     │   ├── identity.md               # Auth, cookies, verification, activation, API
     │   ├── catalog.md                # Catalog endpoints, shared subject membership
@@ -209,7 +209,7 @@ Every number below (notice, deadlines, late cancellation, lengths, no-show windo
 - Tutor availability is a weekly semester-bounded recurrence plus concrete slots, exceptions and one-off windows. The local weekday/time must be resolved in its IANA time zone; ambiguous/nonexistent local clock times are rejected.
 - `REQUESTED` and `ACCEPTED` sessions reserve **both participants** through PostgreSQL triggers. A person cannot hold overlapping sessions in student and tutor roles; half-open intervals `[start,end)` permit adjacent sessions.
 - Never remove or mutate an availability slot in a way that invalidates an active session. Student-facing free intervals are a read projection; final availability/eligibility **must be rechecked in the booking transaction**.
-- Minimum booking notice: **3 hours**. Introduction: **30 minutes**. Other purposes: **60/90/120 minutes**.
+- Minimum booking notice: **3 hours**. Introduction: **30 minutes**. Other purposes: **60/90/120 minutes**. Starts are on the **30-minute grid** (:00 and :30, D22); Go refuses other starts.
 - Request expiry: for **3–25 hours** of notice, `min(request + 1h, start - 2h)`; for **more than 25 hours**, `min(request + 48h, start - 24h)`. Reuse the domain function and database constraint; do not reimplement different formulas.
 - Tutor accepts/declines a still-pending request; students or tutors may cancel with a reason. Less than 24 hours before start is a late participant cancellation. Expiration worker must not override an already-decided session.
 

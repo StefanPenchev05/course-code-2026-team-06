@@ -15,20 +15,37 @@ func TestSuspensionRules(t *testing.T) {
 	if got, err := SuspensionReason("  " + strings.Repeat("é", 1000) + "  "); err != nil || len(got) != 2000 {
 		t.Fatal(got, err)
 	}
-	for _, suspended := range []bool{false, true} {
-		p := Principal{ID: "target", Student: true, Suspended: suspended}
-		if err := p.ChangeSuspension(!suspended); err != nil {
-			t.Fatal(err)
-		}
-		if err := p.ChangeSuspension(suspended); !errors.Is(err, ErrConflict) {
-			t.Fatal(err)
-		}
+	// An active student can only be suspended, a suspended one only reinstated.
+	active := Principal{ID: "target", Student: true}
+	suspended := Principal{ID: "target", Student: true, Suspended: true}
+	if err := active.CanBeSuspended(); err != nil {
+		t.Fatal(err)
+	}
+	if err := suspended.CanBeReinstated(); err != nil {
+		t.Fatal(err)
+	}
+	if err := suspended.CanBeSuspended(); !errors.Is(err, ErrConflict) {
+		t.Fatal(err)
+	}
+	if err := active.CanBeReinstated(); !errors.Is(err, ErrConflict) {
+		t.Fatal(err)
+	}
+	// A closed account accepts neither decision.
+	for _, p := range []Principal{active, suspended} {
 		p.Closed = true
-		if err := p.ChangeSuspension(!suspended); !errors.Is(err, ErrConflict) {
+		if err := p.CanBeSuspended(); !errors.Is(err, ErrConflict) {
+			t.Fatal(err)
+		}
+		if err := p.CanBeReinstated(); !errors.Is(err, ErrConflict) {
 			t.Fatal(err)
 		}
 	}
-	if err := (Principal{ID: "coordinator only"}).ChangeSuspension(true); !errors.Is(err, ErrNotFound) {
+	// Only student accounts are administered here.
+	coordinator := Principal{ID: "coordinator only"}
+	if err := coordinator.CanBeSuspended(); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+	if err := coordinator.CanBeReinstated(); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
 }

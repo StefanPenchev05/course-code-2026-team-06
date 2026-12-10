@@ -19,6 +19,7 @@ const SHAPE: Record<keyof Policy, readonly string[]> = {
     'late_cancellation_hours',
     'introduction_minutes',
     'session_minutes',
+    'start_step_minutes',
   ],
   attendance: ['no_show_report_hours', 'flag_violations'],
   tutoring: ['transcript_max_bytes', 'min_grade', 'max_grade'],

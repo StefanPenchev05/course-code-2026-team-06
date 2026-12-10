@@ -3,6 +3,7 @@ package policy
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 const TranscriptMaxBytes = 5 << 20
@@ -19,6 +20,7 @@ type View struct {
 		LateCancellationHours    int   `json:"late_cancellation_hours"`
 		IntroductionMinutes      []int `json:"introduction_minutes"`
 		SessionMinutes           []int `json:"session_minutes"`
+		StartStepMinutes         int   `json:"start_step_minutes"`
 	} `json:"booking"`
 	Attendance struct {
 		NoShowReportHours int `json:"no_show_report_hours"`
@@ -55,6 +57,7 @@ func (p Policy) View() View {
 	v.Booking.LateCancellationHours = h(p.Booking.LateCancellation)
 	v.Booking.IntroductionMinutes = p.Booking.AllowedMinutes(true)
 	v.Booking.SessionMinutes = p.Booking.AllowedMinutes(false)
+	v.Booking.StartStepMinutes = int(p.Booking.StartGrid / time.Minute)
 	v.Attendance.NoShowReportHours = h(p.Attendance.NoShowReportWindow)
 	v.Attendance.FlagViolations = p.Attendance.FlagViolations
 	v.Tutoring.TranscriptMaxBytes = TranscriptMaxBytes

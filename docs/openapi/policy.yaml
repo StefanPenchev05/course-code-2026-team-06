@@ -45,6 +45,7 @@ paths:
                         late_cancellation_hours: 24
                         introduction_minutes: [30]
                         session_minutes: [60, 90, 120]
+                        start_step_minutes: 30
                       attendance:
                         no_show_report_hours: 168
                         flag_violations: 2
@@ -106,7 +107,8 @@ components:
             urgent_notice_max_hours of notice the tutor must answer within urgent_answer_hours and at least
             urgent_start_buffer_hours before the start, otherwise within standard_answer_hours and at least
             standard_start_buffer_hours before the start, whichever comes first. Cancelling closer to the start than
-            late_cancellation_hours is late; exactly that limit is not.'
+            late_cancellation_hours is late; exactly that limit is not. Sessions start every start_step_minutes,
+            on the hour and the half hour (D22).'
           additionalProperties: false
           required:
           - min_notice_hours
@@ -118,6 +120,7 @@ components:
           - late_cancellation_hours
           - introduction_minutes
           - session_minutes
+          - start_step_minutes
           properties:
             min_notice_hours: {$ref: '#/components/schemas/Hours'}
             urgent_notice_max_hours: {$ref: '#/components/schemas/Hours'}
@@ -130,6 +133,10 @@ components:
               $ref: '#/components/schemas/Minutes'
             session_minutes:
               $ref: '#/components/schemas/Minutes'
+            start_step_minutes:
+              type: integer
+              minimum: 1
+              maximum: 60
         attendance:
           type: object
           description: 'FR18. A no-show can be reported from the scheduled end until no_show_report_hours after it.
