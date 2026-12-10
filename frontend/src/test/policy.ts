@@ -12,6 +12,7 @@ export const testPolicy: Policy = {
     late_cancellation_hours: 24,
     introduction_minutes: [30],
     session_minutes: [60, 90, 120],
+    start_step_minutes: 30,
   },
   attendance: { no_show_report_hours: 168, flag_violations: 2 },
   tutoring: { transcript_max_bytes: 5242880, min_grade: 15, max_grade: 20 },

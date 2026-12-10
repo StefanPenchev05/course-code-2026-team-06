@@ -7,8 +7,8 @@ Semester project for Team 6 | Software Engineering (2026). Focused on Agile plan
 - Course: Software Engineering (2026)
 - Team: Team 6
 - Project board: https://github.com/users/StefanPenchev05/projects/11
-- Project status: In progress
-- Project goal: Create a peer tutoring platform that connects students who need academic help with students who can provide support, while helping coordinators manage participation and course coverage.
+- Project status: Final system for Deliverable 3 (December 2026)
+- Project goal: Create a peer tutoring platform that connects students who need academic help with students who can provide support, while faculty coordinators approve tutors, handle reports and keep sessions within the rules.
 - Project timeline: Winter Semester 2026
 
 ## Tech Stack
@@ -90,14 +90,14 @@ The [documentation map](docs/README.md) lists every document in `docs/`, grouped
 
 <!-- ## Project Details
 - Problem statement: Many students struggle to find timely academic support and reliable peers who can help with specific courses. A structured peer tutoring platform helps match needs with available tutors efficiently.
-- Target users: Students seeking academic help, students offering tutoring support, and course coordinators managing tutoring coverage.
-- Key features: Tutor search and filtering, session booking and scheduling, tutor availability management, user profiles, and coordinator oversight for course coverage.
-- Requirements: Users should be able to search for tutors by subject, view availability, request or book sessions, manage appointments, and allow coordinators to monitor tutor participation and coverage.
+- Target users: Students seeking academic help, students offering tutoring support, and faculty coordinators who approve and monitor tutors.
+- Key features: Tutor search and filtering, session booking and scheduling, tutor availability management, tutor applications with transcript checks, and coordinator oversight.
+- Requirements: Users should be able to search for tutors by subject, view availability, request or book sessions, manage appointments, and allow coordinators to monitor tutor participation.
 - Deliverables: Project documentation, project board updates, functional prototype or application, and final team presentation.
 - Documentation: [Add links to design docs, architecture notes, or reports] -->
 
 ## Peer Tutoring Platform Idea
-A system for connecting students who need help with students offering tutoring. Users can search for suitable tutors, request or book sessions, and manage availability, while coordinators oversee tutor participation and course coverage.
+A system for connecting students who need help with students offering tutoring. Users can search for suitable tutors, request or book sessions, and manage availability, while faculty coordinators approve tutors, handle problem and no-show reports and keep sessions within the rules.
 
 ## Database
 

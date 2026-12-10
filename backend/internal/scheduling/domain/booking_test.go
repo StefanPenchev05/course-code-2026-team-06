@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -42,6 +43,8 @@ func TestBookingValidation(t *testing.T) {
 		func(r *Request) { r.Purpose = "INVALID" },
 		func(r *Request) { r.Mode = Both },
 		func(r *Request) { r.Description = " " },
+		func(r *Request) { r.StartsAt = now.Add(15 * time.Minute) },
+		func(r *Request) { r.StartsAt = now.Add(30*time.Minute + time.Second) },
 	} {
 		bad := r
 		change(&bad)
@@ -51,6 +54,19 @@ func TestBookingValidation(t *testing.T) {
 	}
 	r.Purpose, r.Minutes = Introduction, 30
 	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	// D22: half-hour starts are on the grid, in UTC and in Luxembourg time.
+	for _, start := range []time.Time{now.Add(30 * time.Minute), time.Date(2026, 12, 1, 9, 30, 0, 0, time.FixedZone("CET", 3600))} {
+		onGrid := r
+		onGrid.StartsAt = start
+		if err := onGrid.Validate(); err != nil {
+			t.Fatal(start, err)
+		}
+	}
+	offGrid := r
+	offGrid.StartsAt = now.Add(10 * time.Minute)
+	if err := offGrid.Validate(); err == nil || !strings.Contains(err.Error(), "every 30 minutes") {
 		t.Fatal(err)
 	}
 	w.Mode = Onsite

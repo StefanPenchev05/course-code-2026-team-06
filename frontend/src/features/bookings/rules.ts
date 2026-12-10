@@ -28,7 +28,7 @@ export const PURPOSE_LABEL: Record<Purpose, string> = Object.fromEntries(PURPOSE
 >;
 
 const HOUR_MS = 60 * 60 * 1000;
-const STEP_MS = 30 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 /** A little margin so a start time offered now still has the minimum notice when the request arrives. */
 const NOTICE_MARGIN_MS = 5 * 60 * 1000;
 export const DESCRIPTION_MAX_BYTES = 4000;
@@ -53,22 +53,24 @@ export function hasEnded(endsAt: string, now = new Date()): boolean {
 }
 
 /**
- * Start times (every 30 minutes, on the hour and half hour) inside a free
- * interval where a session of `minutes` fits and that start at least the
- * policy's minimum notice from now (FR6).
+ * Start times on the policy's start grid (every 30 minutes, on the hour and
+ * half hour, D22) inside a free interval where a session of `minutes` fits and
+ * that start at least the policy's minimum notice from now (FR6). The server
+ * refuses any other start.
  */
 export function startOptions(
   window: { starts_at: string; ends_at: string },
   minutes: number,
-  booking: Pick<BookingPolicy, 'min_notice_hours'>,
+  booking: Pick<BookingPolicy, 'min_notice_hours' | 'start_step_minutes'>,
   now = new Date(),
 ): Date[] {
+  const step = booking.start_step_minutes * MINUTE_MS;
   const from = new Date(window.starts_at).getTime();
   const to = new Date(window.ends_at).getTime();
   const earliest = now.getTime() + booking.min_notice_hours * HOUR_MS + NOTICE_MARGIN_MS;
-  const first = Math.ceil(Math.max(from, earliest) / STEP_MS) * STEP_MS;
+  const first = Math.ceil(Math.max(from, earliest) / step) * step;
   const options: Date[] = [];
-  for (let start = first; start + minutes * 60 * 1000 <= to; start += STEP_MS) options.push(new Date(start));
+  for (let start = first; start + minutes * MINUTE_MS <= to; start += step) options.push(new Date(start));
   return options;
 }
 
@@ -80,7 +82,7 @@ export function startOptions(
  */
 export function firstBookableTime<T extends { starts_at: string; ends_at: string }>(
   windows: T[],
-  booking: Pick<BookingPolicy, 'min_notice_hours' | 'introduction_minutes' | 'session_minutes'>,
+  booking: Pick<BookingPolicy, 'min_notice_hours' | 'introduction_minutes' | 'session_minutes' | 'start_step_minutes'>,
   now = new Date(),
 ): T | null {
   const shortest = Math.min(...booking.introduction_minutes, ...booking.session_minutes);

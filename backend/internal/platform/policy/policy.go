@@ -33,6 +33,9 @@ type Booking struct {
 	// IntroductionMinutes are the lengths of an introduction session; SessionMinutes of every other purpose (FR4).
 	IntroductionMinutes [1]int
 	SessionMinutes      [3]int
+	// StartGrid: sessions start on this grid, on the hour and the half hour
+	// (Deliverable 1 assumption, decision D22). Lengths are multiples of it.
+	StartGrid time.Duration
 }
 
 // Attendance holds the no-show and discipline rules (FR18, D06).
@@ -90,6 +93,7 @@ var current = Policy{
 		LateCancellation:    24 * time.Hour,
 		IntroductionMinutes: [1]int{30},
 		SessionMinutes:      [3]int{60, 90, 120},
+		StartGrid:           30 * time.Minute,
 	},
 	Attendance: Attendance{NoShowReportWindow: 168 * time.Hour, FlagViolations: 2},
 	Tutoring:   Tutoring{MinGrade: 15, MaxGrade: 20},
@@ -124,9 +128,14 @@ func (p Policy) Validate() error {
 	if p.Sponsors.ReportDelay <= 0 || p.Sponsors.ReportDelay%(24*time.Hour) != 0 {
 		problems = append(problems, errors.New("sponsor report delay must be a positive whole number of days"))
 	}
+	grid := int(b.StartGrid / time.Minute)
+	if b.StartGrid <= 0 || b.StartGrid%time.Minute != 0 || time.Hour%b.StartGrid != 0 {
+		problems = append(problems, errors.New("the start grid must be a whole number of minutes that divides an hour"))
+		grid = 30
+	}
 	for _, m := range append(b.IntroductionMinutes[:], b.SessionMinutes[:]...) {
-		if m <= 0 || m%30 != 0 {
-			problems = append(problems, errors.New("session lengths must be positive multiples of 30 minutes"))
+		if m <= 0 || m%grid != 0 {
+			problems = append(problems, fmt.Errorf("session lengths must be positive multiples of %d minutes, the start grid", grid))
 			break
 		}
 	}
@@ -145,6 +154,14 @@ func (b Booking) AllowedMinutes(introduction bool) []int {
 		return append([]int(nil), b.IntroductionMinutes[:]...)
 	}
 	return append([]int(nil), b.SessionMinutes[:]...)
+}
+
+// OnStartGrid reports whether a session may start at t: on the start grid
+// (every 30 minutes, on the hour and the half hour) with no seconds. The grid
+// is counted in UTC, so it is the same in every time zone with a whole-hour or
+// half-hour offset, such as Luxembourg's.
+func (b Booking) OnStartGrid(t time.Time) bool {
+	return b.StartGrid > 0 && t.Truncate(b.StartGrid).Equal(t)
 }
 
 // HoursText is "1 hour", "3 hours" or "7 days" for messages.

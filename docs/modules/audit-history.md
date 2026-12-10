@@ -45,7 +45,7 @@ Knowledge map:
 | Faculty/privacy | NFR1/NFR2/NFR4 and module contracts: session tutor faculty differs from account home faculty |
 | Database/transactions | Applied migrations and concrete writers, then database implementation/schema v0.3 |
 | Retention | U04 in requirements decisions; provisional design periods are not university approval |
-| Open decisions | U01 start grid, U02 SSO, U03 academic evidence, U04 DPO retention approval; none is silently resolved here |
+| Open decisions | U02 SSO, U03 academic evidence, U04 DPO retention approval; none is silently resolved here (U01, the start grid, was resolved by D22) |
 | Historical material | v0.2 DBML, original PDFs/UML describe superseded multi-subject applications, expiry and semester rules; current migrations and approved refinements govern |
 
 Initial gaps: mutable session/application histories, qualifications, violations,

@@ -1,6 +1,7 @@
 package coordinationhttp
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -20,14 +21,26 @@ func NewSuspension(service *application.SuspensionService, logger *slog.Logger) 
 	return &SuspensionHandler{service, logger}
 }
 func (h *SuspensionHandler) RegisterRoutes(mux *http.ServeMux, auth *identityhttp.Handler) {
-	for _, action := range []string{"suspend", "reinstate"} {
-		mux.Handle("POST /api/v1/coordinator/users/{id}/"+action, auth.RequireSameOrigin(auth.RequireAuthentication(auth.RequireCoordinator(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			h.change(w, r, action == "suspend")
-		})))))
+	guard := func(next http.HandlerFunc) http.Handler {
+		return auth.RequireSameOrigin(auth.RequireAuthentication(auth.RequireCoordinator(next)))
 	}
+	mux.Handle("POST /api/v1/coordinator/users/{id}/suspend", guard(h.suspend))
+	mux.Handle("POST /api/v1/coordinator/users/{id}/reinstate", guard(h.reinstate))
 }
 
-func (h *SuspensionHandler) change(w http.ResponseWriter, r *http.Request, suspend bool) {
+func (h *SuspensionHandler) suspend(w http.ResponseWriter, r *http.Request) {
+	h.decide(w, r, h.service.Suspend)
+}
+
+func (h *SuspensionHandler) reinstate(w http.ResponseWriter, r *http.Request) {
+	h.decide(w, r, h.service.Reinstate)
+}
+
+// accountDecision is SuspensionService.Suspend or SuspensionService.Reinstate.
+type accountDecision func(ctx context.Context, actor identity.Principal, id, reason string) (application.SuspensionResult, error)
+
+// decide reads the reason, runs one account decision and writes its result.
+func (h *SuspensionHandler) decide(w http.ResponseWriter, r *http.Request, run accountDecision) {
 	if r.URL.RawQuery != "" {
 		h.fail(w, r, errMalformed)
 		return
@@ -40,7 +53,7 @@ func (h *SuspensionHandler) change(w http.ResponseWriter, r *http.Request, suspe
 		return
 	}
 	actor, _ := identityhttp.CurrentPrincipal(r.Context())
-	result, err := h.service.Change(r.Context(), actor, r.PathValue("id"), in.Reason, suspend)
+	result, err := run(r.Context(), actor, r.PathValue("id"), in.Reason)
 	if err != nil {
 		h.fail(w, r, err)
 		return

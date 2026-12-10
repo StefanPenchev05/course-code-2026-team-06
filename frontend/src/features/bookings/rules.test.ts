@@ -49,7 +49,16 @@ describe('startOptions', () => {
     // now 08:00, 3 hours → earliest 11:05 → first half hour 11:30
     expect(startOptions(window, 60, booking, now)[0].toISOString()).toBe('2030-01-07T11:30:00.000Z');
     // 4 hours → earliest 12:05 → first half hour 12:30
-    expect(startOptions(window, 60, { min_notice_hours: 4 }, now)[0].toISOString()).toBe('2030-01-07T12:30:00.000Z');
+    expect(startOptions(window, 60, { ...booking, min_notice_hours: 4 }, now)[0].toISOString()).toBe('2030-01-07T12:30:00.000Z');
+  });
+
+  it('follows the start grid of the policy (D22)', () => {
+    const window = { starts_at: '2030-01-08T09:00:00Z', ends_at: '2030-01-08T12:00:00Z' };
+    expect(startOptions(window, 60, { ...booking, start_step_minutes: 60 }, now).map(iso)).toEqual([
+      '2030-01-08T09:00:00.000Z',
+      '2030-01-08T10:00:00.000Z',
+      '2030-01-08T11:00:00.000Z',
+    ]);
   });
 
   it('offers nothing when the session no longer fits', () => {

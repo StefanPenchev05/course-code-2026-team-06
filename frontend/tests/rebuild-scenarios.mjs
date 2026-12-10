@@ -61,6 +61,10 @@ try {
   }
   const queue = await request(student, '/sessions/me?limit=100');
   const tutorId = 'f6000000-0000-4000-8000-000000000012';
+  // Sessions start on the policy's grid (D22). A free time clipped to `from`
+  // can begin at any minute, so each booking uses the first grid start in it.
+  const step = (await request(student, '/public/policy')).data.booking.start_step_minutes * 60000;
+  const gridStart = (w) => Math.ceil(Date.parse(w.starts_at) / step) * step;
   for (const [i, action] of ['pending', 'accept', 'decline'].entries()) {
     const description = [
       'Review the next problem set',
@@ -76,12 +80,12 @@ try {
         '/tutors/' + tutorId + '/availability?from=' + from.toISOString() + '&to=' + to.toISOString(),
       )
     ).data;
-    const slot = windows.find((w) => Date.parse(w.ends_at) - Date.parse(w.starts_at) >= 3600000);
+    const slot = windows.find((w) => Date.parse(w.ends_at) - gridStart(w) >= 3600000);
     assert.ok(slot);
     const { data: s } = await request(student, '/sessions', {
       offering_id: 'f6000000-0000-4000-8000-000000000022',
       availability_slot_id: slot.id,
-      starts_at: slot.starts_at,
+      starts_at: new Date(gridStart(slot)).toISOString(),
       duration_minutes: 60,
       mode: 'ONLINE',
       purpose: 'HOMEWORK',

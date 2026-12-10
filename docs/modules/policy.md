@@ -14,6 +14,7 @@ The numbers come from the requirements and the decisions. They are not settings:
 | Standard answer time and start buffer | 48 hours, 24 hours | FR6: otherwise within 48 hours and at least 24 hours before the start. | `tutoring_sessions` expiry check |
 | Late cancellation | 24 hours | FR8: cancelling closer to the start is late; exactly 24 hours is not. | `session_policies` row |
 | Session lengths | Introduction 30 minutes; other purposes 60, 90, 120 minutes | FR4. | `tutoring_sessions` purpose and duration checks |
+| Start grid | 30 minutes | FR3, D22: sessions start on the hour or the half hour, with no seconds (counted in UTC, the same in Luxembourg time). | Not checked by PostgreSQL; Go refuses other starts with 422 |
 | No-show report window | 168 hours (7 days) | FR18: reports are open from the scheduled end until this long after it. | `attendance_reports` trigger (migration 6) |
 | Flag threshold | 2 violations | FR18, D06: confirmed violations in one semester that flag an account. | `session_policies` row; `user_semester_flags` keeps two violation columns |
 | Grade range | 15 to 20 | FR11: grades out of 20, at most two decimals. | `tutor_qualifications` grade check (migration 3) |
@@ -28,14 +29,14 @@ Text length limits (descriptions, reasons, comments, notes) are input limits, no
 
 `policy.Current()` returns a copy of the policy. The domain rules use it:
 
-- **Scheduling**: `Purpose.Allows`, `Expiration`, `LateCancellation`, `ReminderLead()` and the reminder e-mail text.
+- **Scheduling**: `Purpose.Allows`, `Request.Validate` (start grid, `Booking.OnStartGrid`), `Expiration`, `LateCancellation`, `ReminderLead()` and the reminder e-mail text.
 - **Coordination**: `AbsentParticipant` (no-show window), `SponsorMinimumGroup()`, `SponsorReportDelay()` and the report notes.
 - **Tutoring**: `ParseGrade` and `Grade.Valid`.
 - **Feedback**: `Input.Normalize` and its error message.
 
 Error messages name the number from the policy, for example `booking requires at least 3 hours of notice`.
 
-`Policy.Validate()` checks that the numbers fit together: whole hours, whole days for the sponsor delay, lengths in steps of 30 minutes, ordered ranges, and booking times that always leave time to answer before the start.
+`Policy.Validate()` checks that the numbers fit together: whole hours, whole days for the sponsor delay, a start grid that divides an hour, lengths in steps of the start grid, ordered ranges, and booking times that always leave time to answer before the start.
 
 ### Startup check
 
@@ -61,7 +62,7 @@ It also runs `CheckPolicy` and checks that a changed policy is reported. A numbe
 ```json
 {"data":{"booking":{"min_notice_hours":3,"urgent_notice_max_hours":25,"urgent_answer_hours":1,
 "urgent_start_buffer_hours":2,"standard_answer_hours":48,"standard_start_buffer_hours":24,
-"late_cancellation_hours":24,"introduction_minutes":[30],"session_minutes":[60,90,120]},
+"late_cancellation_hours":24,"introduction_minutes":[30],"session_minutes":[60,90,120],"start_step_minutes":30},
 "attendance":{"no_show_report_hours":168,"flag_violations":2},"tutoring":{"min_grade":15,"max_grade":20},
 "feedback":{"min_rating":1,"max_rating":5},"reminders":{"lead_hours":24},
 "sponsor_reports":{"minimum_group":5,"delay_days":7}}}
