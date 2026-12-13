@@ -1,0 +1,159 @@
+main {width:100%}
+.page,main>.alert,main>.content-skeleton {width:min(var(--width),100% - var(--gutter)*2);margin:clamp(1.7rem,5vw,3.8rem) auto 5rem}
+.page {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--space)}
+.page--narrow,.schedule:not(:has(.session-calendar[open])) {max-width:48rem}
+.page--narrow {max-width:39rem}
+:is(.page--narrow,.record)>.form,.page--narrow>.heading,.page--narrow>h1 {margin-bottom:0}
+.page--narrow>p,.records .heading p {font-size:.955rem;color:var(--quiet)}
+.split,.dashboard,.profile-layout,.queue-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space);align-items:start}
+.dashboard {grid-template-columns:1.15fr 1fr}
+:is(.dashboard>div,.profile-layout>div,.split>section,.queue-columns>section,.page>section,.tasks,.booking,.reserve>section,.subjects,.home-sessions,.offerings,.academic-panel,.academic-fields,.tutor-results,.metrics,.record>.card){
+  display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-content:start;
+}
+.dashboard>div {gap:var(--space)}
+:is(.subjects,.tasks,.home-sessions,.academic-panel,.matches,.reserve,.metrics,.split>section,.queue-columns>section,.offerings,.page>.form,.record>.details,.page>.card,.card-list,.stats,.page>section[aria-labelledby],.record>section,.faculty-directory,.schedule>p:not(.live-announcement)) {
+  background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--elevation);padding:var(--space);
+}
+:is(section,div)>.card-list:not(.page>.card-list),.metrics .stats {padding:0;box-shadow:none;border:0;border-radius:0;background:transparent}
+.page .card-list {padding-block:0}
+.card,.agenda-body,.schedule-entry,.identity {display:grid;grid-template-columns:minmax(0,1fr);gap:.62rem;justify-items:start}
+.card,.match,.task-link,.offerings li,.home-sessions li,.choice-list li,.offering,.window,.schedule-entry {border-bottom:1px solid var(--rule)}
+:is(.card,.match,.task-link,.offerings li,.home-sessions li,.choice-list li,.offering,.window,.schedule-entry):last-child {border-bottom:0}
+.card,.match {padding-block:1.4rem}
+.card :is(.session__head,.application__head,.details,.form,.alert,.feedback,.agenda-body),.card>div {width:100%}
+.card :is(h2,h3) a,.home-sessions a,.identity a {text-decoration:none}
+.card :is(h2,h3) a:hover,.home-sessions a:hover,.identity a:hover {text-decoration:underline}
+.details,.transcript-comparison {display:grid;grid-template-columns:minmax(7rem,30%) 1fr;gap:.55rem 1rem;line-height:1.42;align-items:baseline}
+.details dt,.details dd {font-size:.922rem}
+.details dd {font-weight:550}
+.return {font-size:var(--small)}
+.return a {text-decoration:none}
+.link-list>li+li {margin-top:.7rem}
+.record {max-width:53rem}
+.record:has(.schedule-board) {max-width:var(--width)}
+.record h1 {font-size:clamp(1.9rem,4vw,2.4rem)}
+.record>.details {row-gap:1rem}
+.record>.form {max-width:46rem}
+.record>p,.card>p {max-width:74ch}
+.records>.field,.records>.filters {max-width:22rem}
+.records>.card-list h2 a::after {content:" ›";margin-left:.3em}
+.records>.card-list .details {grid-template-columns:minmax(8rem,18%) 1fr}
+.records>.live-announcement:empty+p {padding:2rem;text-align:center;border-radius:1rem;background:var(--wash);color:var(--quiet)}
+.page>.live-announcement:empty {display:none}
+
+/* Agenda and subject shortcuts */
+.welcome {background:linear-gradient(160deg,#d3eef0,#fff3ca);position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.45rem,4vw,3rem);border-radius:1.7rem;color:#102e33}
+.welcome::before {left:32%;background-size:100% 106%;mask-image:linear-gradient(to right,transparent,#000 43%)}
+.welcome h1 {max-width:61%;margin-bottom:1.45rem}
+.welcome .eyebrow {color:#065c53}
+.welcome .button {background:#006554;color:white}
+.subjects>p,.empty-note,.tasks small,.identity>p,.offerings p {color:var(--quiet);font-size:.925rem}
+.subjects>p {margin-top:-.55rem}
+.subjects .field__hint,.subjects .field__label {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.choice-list {margin-top:.65rem}
+.choice-list__item,.task-link {display:flex;align-items:center;text-align:left;justify-content:start;padding:.9rem .35rem;gap:.95rem;width:100%;font-size:1rem;letter-spacing:-.01em;color:var(--ink);border-radius:.5rem}
+.choice-list__item svg,.task-link svg {color:var(--accent)}
+.choice-list__item>svg:first-child {background:var(--mint);width:2.55rem;height:2.55rem;padding:.65rem;border-radius:.72rem}
+.choice-list li:nth-child(3n+2) svg:first-child {color:var(--blue);background:var(--ice)}
+.choice-list li:nth-child(3n) svg:first-child {color:var(--amber);background:var(--honey)}
+.choice-list__item svg:last-child,.task-link svg:last-child {margin-left:auto;color:var(--quiet)}
+.choice-list__item small,.task-link small {display:block;font-weight:450;margin-top:.18rem}
+.tasks {gap:0}
+.tasks h2 {margin-bottom:.55rem}
+.tasks a:last-child {padding-bottom:.55rem}
+.empty-note {text-align:center;text-wrap:pretty;padding:1.4rem;background:var(--wash);border-radius:1rem}
+.empty-note svg {display:block;margin:0 auto .65rem;color:var(--accent)}
+.home-sessions .row a {font-size:var(--small)}
+.home-sessions li {padding-block:.8rem;display:grid;grid-template-columns:1fr auto;gap:.3rem .6rem;align-items:center}
+.home-sessions li time {grid-row:2;color:var(--quiet);font-size:var(--small)}
+.home-sessions li .badge {grid-area:1/2/3/3}
+
+/* Catalog and booking */
+.tabs,.discovery-modes {display:flex;padding:.25rem;gap:.2rem;background:var(--wash);width:fit-content;border-radius:1rem}
+:is(.tabs,.discovery-modes) .button {border-radius:.75rem;color:var(--quiet);font-size:var(--small);padding:.62rem .95rem;min-height:2.4rem}
+:is(.tabs,.discovery-modes) .button[aria-pressed=true] {color:var(--ink);background:var(--paper);box-shadow:0 1px 5px #0e28291c}
+.academic-panel {gap:1.4rem}
+.academic-parents {display:flex;flex-wrap:wrap;gap:1rem}
+.academic-parents .field {flex:1 1 14rem}
+.academic-parents .field:nth-child(2) {flex:.55 1 10rem}
+.academic-fields .choice-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));column-gap:1.4rem}
+.context-strip,.subject-chosen {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.context-strip .button {text-align:left}
+.scope-note {color:var(--quiet);font-size:var(--small)}
+.compact-filters-toggle,.mobile-calendar-link {display:none}
+.filter-drawer {margin:auto auto 0;background:var(--paper);color:var(--ink);border:none;box-shadow:var(--float);width:100%;max-width:36rem;padding:1.25rem 1.25rem max(1.5rem,env(safe-area-inset-bottom));border-radius:1.6rem 1.6rem 0 0;max-height:87svh}
+.filter-drawer::backdrop {background:#041a2480}
+.filter-drawer header {display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+body:has(dialog[open]) {overflow:hidden}
+.matches {padding-block:0}
+.match {display:grid;grid-template-columns:auto 1fr auto auto;gap:1.35rem}
+.match .identity h3 {font-size:1.25rem}
+.result-rating {color:var(--amber);font-size:var(--small);font-weight:600}
+.result-actions {display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:.35rem;font-size:var(--small)}
+.result-actions p {max-width:14rem}
+.result-description,.offering p {max-width:54ch}
+.profile-layout {grid-template-columns:minmax(0, .8fr) minmax(0,1.3fr);gap:clamp(1rem,4vw,4rem)}
+.profile-header .avatar {width:5.25rem;font-size:1.8rem;margin-bottom:1rem}
+.profile-header h1 {font-size:clamp(1.9rem,3vw,2.6rem);margin-bottom:.3rem}
+.biography>section {margin-top:1rem}
+.offering {padding:1rem 0}
+.offering p {margin-top:.4rem;font-size:var(--small);color:var(--quiet)}
+.booking {padding-top:1.5rem;border-top:1px solid var(--rule)}
+.rating__options {display:flex;flex-wrap:wrap;gap:.4rem}
+.rating__option {background:var(--wash);display:flex;align-items:center;gap:.35rem;padding:.5rem .75rem;border-radius:.65rem;cursor:pointer;font-size:var(--small)}
+.rating__option:has(:checked) {background:var(--mint);color:var(--accent)}
+.stars {color:var(--amber);letter-spacing:.1em}
+.feedback__comment {margin-top:.65rem}
+
+/* Faculty and tutor reporting */
+.stats {display:flex;flex-wrap:wrap;gap:1.5rem 1rem;font-variant-numeric:tabular-nums}
+.stats__item {flex:1 1 9rem;display:flex;flex-direction:column;justify-content:space-between;gap:.45rem}
+.stats dd {font-weight:650;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.17;letter-spacing:-.045em;color:var(--accent)}
+.stats dd.stats__empty {font-size:1rem;letter-spacing:normal;color:var(--quiet)}
+.feedback-coverage {display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;font-size:var(--small);font-weight:550;padding-top:1rem;border-top:1px solid var(--rule)}
+.feedback-coverage meter {flex:1}
+.faculty-directory {border-spacing:0;padding:0;text-align:left;font-size:.95rem;width:100%;overflow:hidden}
+.faculty-directory :is(th,td) {padding:1.1rem .9rem}
+.faculty-directory thead {background:var(--wash);font-size:var(--small);color:var(--quiet)}
+.faculty-directory tbody tr+tr>* {border-top:1px solid var(--rule)}
+.faculty-directory tbody tr:hover {background:var(--wash)}
+.offerings li {display:flex;align-items:baseline;gap:1rem;justify-content:space-between;padding-block:1rem}
+.offerings li p {margin-top:.35rem}
+.offerings .row a {font-size:var(--small);text-decoration:none}
+@media(max-width:57rem) {
+  .dashboard,.split,.queue-columns,.profile-layout {grid-template-columns:minmax(0,1fr)}
+  .mobile-calendar-link {display:block}
+  .profile-header {display:flex;align-items:center;gap:1rem}
+  .profile-header .avatar {margin:0}
+  .welcome::before {background-size:100% 82%}
+  .match {grid-template-columns:auto 1fr auto}
+  .result-rating {grid-area:2/2}
+  .result-actions {grid-area:1/3/3/4}
+  .faculty-directory,.faculty-directory tbody {display:block}
+  .faculty-directory thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .faculty-directory tr {display:grid;grid-template-columns:1fr auto;gap:.32rem;padding:1.15rem}
+  .faculty-directory tbody tr+tr>* {border:0}
+  .faculty-directory tbody tr+tr {border-top:1px solid var(--rule)}
+  .faculty-directory :is(th,td) {padding:0;grid-column:1}
+  .faculty-directory td:last-child {grid-area:1/2}
+}
+@media(max-width:40rem) {
+  .welcome {padding-bottom:8rem}
+  .welcome h1 {max-width:100%;font-size:1.8rem}
+  .welcome::before {left:0;mask-image:none;background-size:100% 9rem}
+  .welcome .button {position:relative;z-index:1}
+  .match {grid-template-columns:auto 1fr;gap:.75rem}
+  .match .avatar {width:2.6rem;font-size:1rem}
+  .result-actions {grid-area:auto;grid-column:1/-1}
+  .result-actions p {max-width:none}
+  .compact-filters-toggle {display:inline-flex;background:var(--mint);color:var(--accent)}
+  .academic-fields[data-compact]{display:none}
+  .details,.records>.card-list .details {grid-template-columns:1fr;gap:.12rem}
+  .details dt:not(:first-child) {margin-top:.65rem}
+  .home-sessions li .badge {grid-area:3/1}
+  .stats__item {flex-basis:7rem}
+  .task-link {font-size:.94rem}
+  .profile-header .avatar {width:3.6rem;font-size:1.2rem}
+  .tabs,.discovery-modes {width:100%}
+  :is(.tabs,.discovery-modes) .button {flex:1;padding-inline:.35rem}
+}
