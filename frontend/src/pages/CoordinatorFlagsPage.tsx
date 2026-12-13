@@ -7,7 +7,10 @@ export function CoordinatorFlagsPage() {
   const flagAt = usePolicy().policy?.attendance.flag_violations;
   return (
     <section className="page records">
-      <Heading title="Flagged accounts">A flag means {flagAt === undefined ? 'repeated violations' : `${flagAt} violations`} in one semester. A flag never suspends anyone.</Heading>
+      <Heading title="Flagged accounts">
+        A flag means {flagAt === undefined ? 'repeated violations' : `${flagAt} violations`} in one semester. A flag
+        never suspends anyone.
+      </Heading>
       <FlaggedList />
     </section>
   );

@@ -49,10 +49,23 @@
   text-transform: uppercase;
 }
 
-.session-options {width:100%}
-.session-options>div {display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
-.session-options a,.session-options .button--link {font-size:var(--small);color:var(--quiet)}
-.session-options form {width:100%}
+.session-options {
+  width: 100%;
+}
+.session-options > div {
+  display: flex;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.session-options a,
+.session-options .button--link {
+  font-size: var(--small);
+  color: var(--quiet);
+}
+.session-options form {
+  width: 100%;
+}
 .response-deadline,
 .protected-note {
   color: var(--amber);

@@ -19,24 +19,34 @@ export function TutorAvailabilityPage() {
   const [liveKey, setLiveKey] = useState(0);
   useLiveRefresh(['availability.changed'], () => setLiveKey((n) => n + 1), { entityId: user?.id });
 
-  const [params]=useSearchParams();
-  const view=params.get('view');
-  if(view==='weekly'||view==='add') return (
-    <section className="page reading planners">
-      <Link className="back" to="/tutor/availability">← My availability</Link>
-      {view==='weekly'? <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed}/> :
-        <OneOffForm onAdded={changed}/>}
-    </section>
-  );
+  const [params] = useSearchParams();
+  const view = params.get('view');
+  if (view === 'weekly' || view === 'add')
+    return (
+      <section className="page reading planners">
+        <Link className="back" to="/tutor/availability">
+          ← My availability
+        </Link>
+        {view === 'weekly' ? (
+          <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+        ) : (
+          <OneOffForm onAdded={changed} />
+        )}
+      </section>
+    );
   return (
     <section className="page availability">
       <h1>My availability</h1>
-      <TeachingNav/>
+      <TeachingNav />
       <div className="button-row">
-        <Link className="button button--primary" to="?view=add">Add time</Link>
-        <Link className="button button--link" to="?view=weekly">Weekly times</Link>
+        <Link className="button button--primary" to="?view=add">
+          Add time
+        </Link>
+        <Link className="button button--link" to="?view=weekly">
+          Weekly times
+        </Link>
       </div>
-      <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed}/>
+      <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
     </section>
   );
 }

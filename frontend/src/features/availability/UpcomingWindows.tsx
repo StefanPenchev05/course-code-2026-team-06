@@ -151,9 +151,11 @@ export function UpcomingWindows({
       )}
       {current?.status === 'ok' && current.windows.length > 0 && (
         <>
-          <details className="session-calendar"><summary>View calendar</summary><ScheduleBoard bounds={current} events={events} timeZone={timeZone} /></details>
+          <details className="session-calendar">
+            <summary>View calendar</summary>
+            <ScheduleBoard bounds={current} events={events} timeZone={timeZone} />
+          </details>
           <div className="calendar-agenda">
-            
             {groupByDay(windows, timeZone).map((day) => (
               <div key={day.key} className="day">
                 <h3 className="day__title">{day.label}</h3>

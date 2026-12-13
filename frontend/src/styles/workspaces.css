@@ -14,12 +14,31 @@ main > .content-skeleton {
   gap: var(--space);
 }
 
-.reading,.profile,.teaching,.availability,.schedule,.home,.records,.activity,.participation,.results-page {
- max-width:46rem;
+.reading,
+.profile,
+.teaching,
+.availability,
+.schedule,
+.home,
+.records,
+.activity,
+.participation,
+.results-page {
+  max-width: 46rem;
 }
-.home,.results-page {max-width:54rem}
-.page:has(.session-calendar[open],.faculty-directory,.schedule-board:not(details:not([open]) *)) {max-width:var(--width)}
-.page>.button,.back,.subjects>.button,.academic-panel>.button {justify-self:start}
+.home,
+.results-page {
+  max-width: 54rem;
+}
+.page:has(.session-calendar[open], .faculty-directory) {
+  max-width: var(--width);
+}
+.page > .button,
+.back,
+.subjects > .button,
+.academic-panel > .button {
+  justify-self: start;
+}
 .page--narrow {
   max-width: 39rem;
 }
@@ -28,17 +47,27 @@ main > .content-skeleton {
   font-size: 0.955rem;
   color: var(--quiet);
 }
-.split,.application-flow,.queue-columns,.profile-layout,.application-flow>section,.biography>div:not([hidden]),.time-picker>section {
- display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;
+.split,
+.application-flow,
+.queue-columns,
+.profile-layout,
+.application-flow > section,
+.biography > div:not([hidden]),
+.time-picker > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
 }
-.split,.application-flow,.queue-columns {gap:2.5rem}
+.split,
+.application-flow,
+.queue-columns {
+  gap: 2.5rem;
+}
 :is(
-
   .profile-layout > div,
   .split > section,
   .queue-columns > section,
   .page > section,
-
   .booking,
   .reserve > section,
   .subjects,
@@ -56,30 +85,76 @@ main > .content-skeleton {
   align-content: start;
 }
 
-.page>section[aria-labelledby], .record>section,.queue-columns>section,.application-flow>section {align-content:start}
+.page > section[aria-labelledby],
+.record > section,
+.queue-columns > section,
+.application-flow > section {
+  align-content: start;
+}
+.application-flow > section > .button {
+  justify-self: start;
+}
 .section-links {
- display:flex;align-items:center;gap:clamp(1rem,3vw,2.1rem);
- border-bottom:1px solid var(--rule);flex-wrap:wrap;row-gap:0;
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.1rem);
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .section-links a {
- display:inline-flex;align-items:center;min-height:2.8rem;
- font-size:var(--small);text-decoration:none;color:var(--quiet);font-weight:550;
- border-bottom:2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.8rem;
+  font-size: var(--small);
+  text-decoration: none;
+  color: var(--quiet);
+  font-weight: 550;
+  border-bottom: 2px solid transparent;
 }
-.section-links a.active,.section-links a:hover {color:var(--accent);border-color:currentColor}
+.section-links a.active,
+.section-links a:hover {
+  color: var(--accent);
+  border-color: currentColor;
+}
 .directory-links a {
- color:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:1.25rem .25rem;
- text-decoration:none;font-size:1.08rem;letter-spacing:-.015em;gap:.8rem;
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 0.25rem;
+  text-decoration: none;
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+  gap: 0.8rem;
 }
-.directory-links svg {color:var(--quiet)}
-.directory-links li+li {border-top:1px solid var(--rule)}
-.directory-links a:hover {color:var(--accent)}
-details:not(.enrollment) > summary {font-size:var(--small);padding-inline:.25rem;gap:.75rem}
-details:not(.enrollment,.session-calendar:has(svg))>summary::after {
- content:'';width:.4rem;height:.4rem;border-right:1.5px solid;border-bottom:1.5px solid;
- transform:rotate(45deg);margin-bottom:.2rem;
+.directory-links svg {
+  color: var(--quiet);
 }
-details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transform:rotate(225deg);margin-bottom:0}
+.directory-links li + li {
+  border-top: 1px solid var(--rule);
+}
+.directory-links a:hover {
+  color: var(--accent);
+}
+details:not(.enrollment) > summary {
+  font-size: var(--small);
+  padding-inline: 0.25rem;
+  gap: 0.75rem;
+}
+details:not(.enrollment) > summary:not(:has(svg))::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+  margin-bottom: 0.2rem;
+}
+details[open]:not(.enrollment) > summary:not(:has(svg))::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
 .card,
 .agenda-body,
 .schedule-entry,
@@ -99,16 +174,7 @@ details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transf
 .schedule-entry {
   border-bottom: 1px solid var(--rule);
 }
-:is(
-  .card,
-  .match,
-  .offerings li,
-  .home-sessions li,
-  .choice-list li,
-  .offering,
-  .window,
-  .schedule-entry
-):last-child {
+:is(.card, .match, .offerings li, .home-sessions li, .choice-list li, .offering, .window, .schedule-entry):last-child {
   border-bottom: 0;
 }
 .card,
@@ -248,14 +314,39 @@ details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transf
 }
 
 .choice-list__item {
- display:flex;align-items:center;text-align:left;justify-content:start;padding:1rem .25rem;
- gap:.8rem;width:100%;font-size:1rem;letter-spacing:-.01em;color:var(--ink);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: start;
+  padding: 1rem 0.25rem;
+  gap: 0.8rem;
+  width: 100%;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
-.choice-list__item svg {margin-left:auto;color:var(--quiet)}
-.choice-list__item small {display:block;font-weight:450;margin-top:.16rem}
-.page.subjects {gap:1.6rem;}
-.subjects input {padding:1rem;min-height:3.4rem;background:var(--wash);border-color:transparent;border-radius:.9rem}
-.home-sessions {margin:1rem 0;}
+.choice-list__item svg {
+  margin-left: auto;
+  color: var(--quiet);
+}
+.choice-list__item small {
+  display: block;
+  font-weight: 450;
+  margin-top: 0.16rem;
+}
+.page.subjects {
+  gap: 1.6rem;
+}
+.subjects input {
+  padding: 1rem;
+  min-height: 3.4rem;
+  background-color: var(--wash);
+  border-color: transparent;
+  border-radius: 0.9rem;
+}
+.home-sessions {
+  margin: 1rem 0;
+}
 .home-sessions .row a {
   font-size: var(--small);
 }
@@ -358,16 +449,42 @@ details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transf
   max-width: 54ch;
 }
 
-.profile-header {display:flex;align-items:center;gap:1rem}
-.profile-header .avatar {width:3.9rem;font-size:1.35rem}
-.profile-header h1 {font-size:clamp(1.85rem,3vw,2.3rem)}
-.biography section {margin-top:.7rem}
-.offering {padding:.7rem 0;}
-.offering p {color:var(--quiet);font-size:var(--small);margin-top:.3rem}
-.time-picker>section {padding-top:1.5rem;border-top:1px solid var(--rule)}
-.reserve .booking {gap:1.25rem}
-.reserve .filters__row > .field {flex-basis:13rem}
-.reserve .filters__row > p {flex-basis:100%}
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.profile-header .avatar {
+  width: 3.9rem;
+  font-size: 1.35rem;
+}
+.profile-header h1 {
+  font-size: clamp(1.85rem, 3vw, 2.3rem);
+}
+.biography section {
+  margin-top: 0.7rem;
+}
+.offering {
+  padding: 0.7rem 0;
+}
+.offering p {
+  color: var(--quiet);
+  font-size: var(--small);
+  margin-top: 0.3rem;
+}
+.time-picker > section {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.reserve .booking {
+  gap: 1.25rem;
+}
+.reserve .filters__row > .field {
+  flex-basis: 13rem;
+}
+.reserve .filters__row > p {
+  flex-basis: 100%;
+}
 .rating__options {
   display: flex;
   flex-wrap: wrap;
@@ -560,8 +677,13 @@ details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transf
   .stats__item {
     flex-basis: 7rem;
   }
-  .section-links {gap:0;justify-content:space-between}
-  .section-links a {font-size:clamp(.75rem,3.5vw,.9rem)}
+  .section-links {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .section-links a {
+    font-size: clamp(0.75rem, 3.5vw, 0.9rem);
+  }
   .profile-header .avatar {
     width: 3.6rem;
     font-size: 1.2rem;

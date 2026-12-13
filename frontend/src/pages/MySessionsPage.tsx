@@ -35,7 +35,7 @@ export function MySessionsPage() {
             aria-pressed={tab === 'active'}
             onClick={() => setParams({}, { replace: true })}
           >
-            Requested and confirmed
+            Upcoming
           </Button>
           <Button
             variant="ghost"

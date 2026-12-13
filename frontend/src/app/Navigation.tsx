@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, NavLink } from 'react-router';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { hasRole, type CurrentUser } from '../features/auth/types';
 import { Appearance } from '../shared/ui/Appearance';
-import { Avatar } from '../shared/ui/Avatar';
+
 import { Button } from '../shared/ui';
 
 export function Wordmark() {
@@ -35,20 +35,30 @@ export function Navigation({ user, busy, onLogout }: { user: CurrentUser; busy: 
   return (
     <nav aria-label="Main" className="navigation">
       <div className="destinations">
-        {faculty ? <>
-          <NavLink end to="/coordinator">Reviews</NavLink>
-          <NavLink to="/coordinator/tutors">Tutors</NavLink>
-          <NavLink to="/coordinator/participation">Participation</NavLink>
-        </> : <>
-          {user.verified_student && <>
-            <NavLink to="/tutors">Find a tutor</NavLink>
-            <NavLink to="/sessions">My sessions</NavLink>
-          </>}
-          {tutor && <NavLink to="/tutor">Teaching</NavLink>}
-        </>}
+        {faculty ? (
+          <>
+            <NavLink end to="/coordinator">
+              Reviews
+            </NavLink>
+            <NavLink to="/coordinator/tutors">Tutors</NavLink>
+            <NavLink to="/coordinator/participation">Participation</NavLink>
+          </>
+        ) : (
+          <>
+            {user.verified_student && (
+              <>
+                <NavLink to="/tutors">Find a tutor</NavLink>
+                <NavLink to="/sessions">My sessions</NavLink>
+              </>
+            )}
+            {tutor && <NavLink to="/tutor">Teaching</NavLink>}
+          </>
+        )}
       </div>
       <div className="utilities">
-        <div ref={account} className="account"
+        <div
+          ref={account}
+          className="account"
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
           }}
@@ -57,23 +67,42 @@ export function Navigation({ user, busy, onLogout }: { user: CurrentUser; busy: 
               setExpanded(false);
               trigger.current?.focus();
             }
-          }}>
-          <Button title="Account and more" ref={trigger} variant="ghost"
-            aria-label="Account and more" aria-expanded={expanded} aria-controls="account-menu"
-            onClick={() => setExpanded(!expanded)}>
-            <Avatar name={user.name} /><ChevronDown size={14} aria-hidden />
+          }}
+        >
+          <Button
+            title="Account and more"
+            ref={trigger}
+            variant="ghost"
+            aria-label="Account and more"
+            aria-expanded={expanded}
+            aria-controls="account-menu"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <UserRound aria-hidden size={19} />
+            <ChevronDown size={14} aria-hidden />
           </Button>
-          <div id="account-menu" hidden={!expanded} className="account-menu"
-            onClick={(event) => {if ((event.target as Element).closest('a')) setExpanded(false)}}>
+          <div
+            id="account-menu"
+            hidden={!expanded}
+            className="account-menu"
+            onClick={(event) => {
+              if ((event.target as Element).closest('a')) setExpanded(false);
+            }}
+          >
             <strong>{user.name}</strong>
             <p>{faculty ? 'Faculty coordinator' : tutor ? 'Student and tutor' : 'Student'}</p>
-            {coordinator && user.verified_student &&
-              <Link to={faculty ? '/' : '/coordinator'}>{faculty ? 'Student home' : 'Faculty reviews'}</Link>}
-            {user.verified_student && <>
-              <Link to="/tutor-applications">{tutor ? 'My applications' : 'Become a tutor'}</Link>
-              <Link to="/report">Report a problem</Link>
-            </>}
-            <div className="preference-row">Appearance <Appearance /></div>
+            {coordinator && user.verified_student && (
+              <Link to={faculty ? '/' : '/coordinator'}>{faculty ? 'Student home' : 'Faculty reviews'}</Link>
+            )}
+            {user.verified_student && (
+              <>
+                <Link to="/tutor-applications">{tutor ? 'My applications' : 'Become a tutor'}</Link>
+                <Link to="/report">Report a problem</Link>
+              </>
+            )}
+            <div className="preference-row">
+              Appearance <Appearance />
+            </div>
           </div>
         </div>
         <Button title="Log out" aria-label="Log out" variant="ghost" size="icon" onClick={onLogout} loading={busy}>

@@ -31,7 +31,7 @@ export function TeachingSubjects() {
     <section className="offerings" aria-labelledby="teaching-subjects">
       <header className="row">
         <h2 id="teaching-subjects">Subjects I teach</h2>
-        <Link to="/tutor-applications">
+        <Link to="/tutor-applications?apply=1">
           <Plus size={16} aria-hidden /> Apply for a subject
         </Link>
       </header>

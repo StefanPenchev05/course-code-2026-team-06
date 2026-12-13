@@ -47,7 +47,9 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
   return (
     <section aria-labelledby="weekly-heading" aria-busy={refreshing || undefined}>
       <h1 id="weekly-heading">Weekly times</h1>
-      <p className="muted">Repeat every week until the end of the semester. Changing one updates its future free times.</p>
+      <p className="muted">
+        Repeat every week until the end of the semester. Changing one updates its future free times.
+      </p>
       {!current && <Spinner label="Loading weekly times…" />}
       {current?.status === 'error' && (
         <Alert
@@ -114,7 +116,12 @@ function RuleItem({ rule, onChanged, version }: { rule: Rule; onChanged: () => v
             <Button variant="link" onClick={() => setEditing(true)} aria-label={`Edit ${text}`}>
               Edit
             </Button>
-            <Button variant="link" onClick={() => setShowSkipped((open) => !open)} aria-expanded={showSkipped} aria-label={`Skipped dates of ${text}`}>
+            <Button
+              variant="link"
+              onClick={() => setShowSkipped((open) => !open)}
+              aria-expanded={showSkipped}
+              aria-label={`Skipped dates of ${text}`}
+            >
               Skipped dates
             </Button>
             <ConfirmAction
@@ -185,22 +192,47 @@ function RuleEditor({ rule, onCancel, onSaved }: { rule: Rule; onCancel: () => v
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={(event) => void save(event)} className="form" aria-label="Edit weekly time">
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={(event) => void save(event)}
+      className="form"
+      aria-label="Edit weekly time"
+    >
       {formError && (
         <div ref={alertRef} tabIndex={-1}>
           <Alert>{formError}</Alert>
         </div>
       )}
       <div className="filters__row">
-        <SelectField label="Day" name="weekday" value={form.weekday} onChange={(e) => update('weekday', e.target.value)}>
+        <SelectField
+          label="Day"
+          name="weekday"
+          value={form.weekday}
+          onChange={(e) => update('weekday', e.target.value)}
+        >
           {WEEKDAYS.map((day, index) => (
             <option key={day} value={String(index + 1)}>
               {day}
             </option>
           ))}
         </SelectField>
-        <TextField label="From" type="time" name="start" value={form.start} onChange={(e) => update('start', e.target.value)} error={errors.start} />
-        <TextField label="Until" type="time" name="end" value={form.end} onChange={(e) => update('end', e.target.value)} error={errors.end} />
+        <TextField
+          label="From"
+          type="time"
+          name="start"
+          value={form.start}
+          onChange={(e) => update('start', e.target.value)}
+          error={errors.start}
+        />
+        <TextField
+          label="Until"
+          type="time"
+          name="end"
+          value={form.end}
+          onChange={(e) => update('end', e.target.value)}
+          error={errors.end}
+        />
         <TextField
           label="Time zone"
           name="zone"
@@ -210,7 +242,12 @@ function RuleEditor({ rule, onCancel, onSaved }: { rule: Rule; onCancel: () => v
           error={errors.zone}
           hint="The clock times are in this zone, e.g. Europe/Luxembourg."
         />
-        <SelectField label="Where" name="mode" value={form.mode} onChange={(e) => update('mode', e.target.value as SessionMode)}>
+        <SelectField
+          label="Where"
+          name="mode"
+          value={form.mode}
+          onChange={(e) => update('mode', e.target.value as SessionMode)}
+        >
           {(Object.keys(MODE_LABEL) as SessionMode[]).map((mode) => (
             <option key={mode} value={mode}>
               {MODE_LABEL[mode]}

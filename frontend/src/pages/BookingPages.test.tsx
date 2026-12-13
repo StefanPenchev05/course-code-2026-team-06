@@ -108,15 +108,14 @@ describe('booking from a tutor profile', () => {
     await user.click(await screen.findByRole('button', { name: /^Book / }));
     const purpose = screen.getByLabelText('Purpose');
     expect(purpose).toHaveValue('INTRODUCTION');
-    const length = screen.getByLabelText('Length');
-    expect(within(length).getAllByRole('option').map((o) => o.textContent)).toEqual(['30 minutes']);
-    expect(length).toHaveValue('30');
-    const hint = screen.getByText('An introduction is always 30 minutes.');
-    expect(length.nextElementSibling).toBe(hint);
-    expect(length).toHaveAccessibleDescription(hint.textContent!);
+    expect(screen.queryByLabelText('Length')).toBeNull();
+    expect(purpose).toHaveAccessibleDescription('Session length is 30 minutes.');
     await user.selectOptions(purpose, 'HOMEWORK');
-    expect(within(length).getAllByRole('option').map(o=>o.textContent)).toEqual(['60 minutes','90 minutes','120 minutes']);
-    expect(screen.queryByText('An introduction is always 30 minutes.')).toBeNull();
+    const length = screen.getByLabelText('Length');
+    expect(within(length).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      '60 minutes', '90 minutes', '120 minutes',
+    ]);
+    expect(purpose).not.toHaveAccessibleDescription();
     await user.selectOptions(length,'90');
     await user.type(screen.getByLabelText('What do you need help with?'), 'Study plan');
     expect(length).toHaveValue('90');
@@ -126,7 +125,8 @@ describe('booking from a tutor profile', () => {
     expect(length).toHaveValue('90');
     expect(screen.getByLabelText('What do you need help with?')).toHaveValue('Study plan');
     await user.selectOptions(purpose,'INTRODUCTION');
-    expect(length).toHaveValue('30');
+    expect(screen.queryByLabelText('Length')).toBeNull();
+    expect(purpose).toHaveAccessibleDescription('Session length is 30 minutes.');
   });
 
   it('requires a description and explains an overlap from the server', async () => {

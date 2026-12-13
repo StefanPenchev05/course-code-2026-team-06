@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from 'react-router';
 import { useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { useLiveRefresh } from '../../shared/realtime';
@@ -14,6 +15,7 @@ import { MyApplications } from './MyApplications';
  * replaced by a notice while one is waiting for review.
  */
 export function StudentApplications() {
+  const [params, setParams] = useSearchParams();
   // applicationsApi.mine is a module-level function, so its identity never changes between renders.
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(applicationsApi.mine);
   const [submitted, setSubmitted] = useState<{ subject: Subject; id: string } | null>(null);
@@ -22,6 +24,7 @@ export function StudentApplications() {
 
   function handleSubmitted(subject: Subject, id: string) {
     setSubmitted({ subject, id });
+    if (params.has('apply')) setParams({}, { replace: true });
     reload();
   }
 
@@ -46,10 +49,22 @@ export function StudentApplications() {
   const sentAndWaiting =
     submitted !== null && !state.items.some((a) => a.id === submitted.id && a.status !== 'PENDING');
 
+  if (!pending && !sentAndWaiting && (state.items.length === 0 || params.get('apply') === '1')) {
+    return (
+      <section className="application-form">
+        {state.items.length > 0 && (
+          <Link className="back" to="/tutor-applications">
+            ← Your applications
+          </Link>
+        )}
+        <h2>Apply for a subject</h2>
+        <ApplicationForm onSubmitted={handleSubmitted} />
+      </section>
+    );
+  }
   return (
     <div className="application-flow">
       <section>
-        {!pending && !sentAndWaiting && <h2 id="apply-heading">Apply for a subject</h2>}
         {submitted && sentAndWaiting ? (
           <Alert kind="success" title="Application sent">
             The coordinator of your faculty will review your application for {submitted.subject.name}. You'll get an
@@ -61,7 +76,9 @@ export function StudentApplications() {
             subject once it has been decided.
           </Alert>
         ) : (
-          <ApplicationForm onSubmitted={handleSubmitted} />
+          <Link className="button button--primary" to="?apply=1">
+            Apply for another subject
+          </Link>
         )}
       </section>
 

@@ -7,42 +7,66 @@ import { TutorResults } from '../features/tutors/TutorResults';
 import { Button } from '../shared/ui';
 
 export function TutorSearchPage() {
-  const {user} = useAuth();
+  const { user } = useAuth();
   const program = user?.program_id || undefined;
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  if (program && !params.size) return (
-    <section className="page reading subjects">
-      <h1>Find a tutor</h1>
-      <p>Choose a subject from your program.</p>
-      <SubjectSearch selected={null} programId={program} onSelect={subject=>{
-        if(subject) navigate('/tutors?subject_id='+encodeURIComponent(subject.id));
-      }}/>
-      <Button variant="link" onClick={()=>navigate('/tutors?mode=browse')}>Browse by faculty</Button>
-    </section>
-  );
-  return <CatalogSearch ownProgram={program}/>;
+  if (program && !params.size)
+    return (
+      <section className="page reading subjects">
+        <h1>Find a tutor</h1>
+        <p>Choose a subject from your program.</p>
+        <SubjectSearch
+          selected={null}
+          programId={program}
+          onSelect={(subject) => {
+            if (subject) navigate('/tutors?subject_id=' + encodeURIComponent(subject.id));
+          }}
+        />
+        <Button variant="link" onClick={() => navigate('/tutors?mode=browse')}>
+          Browse by faculty
+        </Button>
+      </section>
+    );
+  return <CatalogSearch ownProgram={program} />;
 }
 
-function CatalogSearch({ownProgram}:{ownProgram?:string}){
-  const selection=useAcademicSelection();
-  const {subject,program,direct}=selection;
-  if(subject && (direct || program)){
+function CatalogSearch({ ownProgram }: { ownProgram?: string }) {
+  const selection = useAcademicSelection();
+  const { subject, program, direct } = selection;
+  if (subject && (direct || program)) {
     const filters = {
       subject_id: subject.id,
-      ...(!direct && program ? {faculty_id:selection.facultyId,program_id:program.id,level:selection.level} : {})
+      ...(!direct && program
+        ? { faculty_id: selection.facultyId, program_id: program.id, level: selection.level }
+        : {}),
     };
-    return <section className="page results-page">
-      <Button className="back" variant="link" onClick={()=>direct ? selection.reset() : selection.changeSubject(null)}>← Change subject</Button>
-      <header className="heading"><div>
-        <h1>{subject.name}</h1>
-        <p>{subject.code}{program && ' · '+program.name}</p>
-      </div></header>
-      <TutorResults key={JSON.stringify(filters)} filters={filters} onClear={selection.reset}/>
-    </section>
+    return (
+      <section className="page results-page">
+        <Button
+          className="back"
+          variant="link"
+          onClick={() => (direct ? selection.reset() : selection.changeSubject(null))}
+        >
+          ← Change subject
+        </Button>
+        <header className="heading">
+          <div>
+            <h1>{subject.name}</h1>
+            <p>
+              {subject.code}
+              {program && ' · ' + program.name}
+            </p>
+          </div>
+        </header>
+        <TutorResults key={JSON.stringify(filters)} filters={filters} onClear={selection.reset} />
+      </section>
+    );
   }
-  return <section className="page reading discovery-page">
-    <h1>Find a tutor</h1>
-    <AcademicFilters selection={selection} sharedWith={ownProgram}/>
-  </section>
+  return (
+    <section className="page reading discovery-page">
+      <h1>Find a tutor</h1>
+      <AcademicFilters selection={selection} sharedWith={ownProgram} />
+    </section>
+  );
 }

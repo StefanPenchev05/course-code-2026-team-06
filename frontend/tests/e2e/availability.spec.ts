@@ -56,6 +56,15 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await page.getByRole('link',{name:'← My availability',exact:true}).click();
   await expect(page.getByText('Online or on site · Weekly').first()).toBeVisible();
 
+  // Expanding the schedule remains possible with reduced motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const calendar = page.getByText('View calendar', { exact: true });
+  await expect(page.getByLabel('Calendar view')).toBeHidden();
+  await calendar.click();
+  await expect(page.getByLabel('Calendar view')).toBeVisible();
+  await calendar.click();
+  await expect(page.getByLabel('Calendar view')).toBeHidden();
+
   // Add a one-off time.
   const oneOff = localDay(new Date(Date.now() + 5 * DAY_MS));
   await page.getByRole('link',{name:'Add time',exact:true}).click();

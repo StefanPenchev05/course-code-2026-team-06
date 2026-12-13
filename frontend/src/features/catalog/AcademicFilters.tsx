@@ -1,4 +1,4 @@
-import { Alert, Button, SelectField, TextField, Spinner } from '../../shared/ui';
+import { Alert, Button, SelectField, Spinner } from '../../shared/ui';
 import { errorMessage } from '../../shared/api/errors';
 import { SubjectSearch } from './SubjectSearch';
 import type { useAcademicSelection } from './useAcademicSelection';
@@ -35,48 +35,47 @@ export function AcademicFilters({
               ))}
             </SelectField>
           )}
-          {!facultyLocked && (
-            <SelectField
-              label="Study level"
-              value={s.level ?? ''}
-              disabled={!s.facultyId}
-              onChange={(event) => s.changeLevel(event.target.value)}
-            >
-              <option value="">All study levels</option>
-              <option value="BACHELOR">Bachelor</option>
-              <option value="MASTER">Master</option>
-            </SelectField>
+          {s.facultyId && (
+            <>
+              {!facultyLocked && (
+                <SelectField
+                  label="Study level"
+                  value={s.level ?? ''}
+                  onChange={(event) => s.changeLevel(event.target.value)}
+                >
+                  <option value="">All study levels</option>
+                  <option value="BACHELOR">Bachelor</option>
+                  <option value="MASTER">Master</option>
+                </SelectField>
+              )}
+              <SelectField
+                label={facultyLocked ? 'Program' : 'Study program'}
+                value={s.program?.id ?? ''}
+                disabled={!s.programs.data}
+                onChange={(event) => s.changeProgram(event.target.value)}
+              >
+                <option value="">
+                  {!s.programs.data
+                    ? 'Loading programs…'
+                    : facultyLocked
+                      ? 'All programs of your faculty'
+                      : 'Select a program'}
+                </option>
+                {s.programs.data?.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </SelectField>
+            </>
           )}
-          <SelectField
-            label={facultyLocked ? 'Program' : 'Study program'}
-            value={s.program?.id ?? ''}
-            disabled={!s.programs.data}
-            onChange={(event) => s.changeProgram(event.target.value)}
-          >
-            <option value="">
-              {!s.facultyId
-                ? 'Choose a faculty first'
-                : !s.programs.data
-                  ? 'Loading programs…'
-                  : facultyLocked
-                    ? 'All programs of your faculty'
-                    : 'Select a program'}
-            </option>
-            {s.programs.data?.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </SelectField>
         </div>
       )}
       {s.programs.data?.length === 0 && <p className="muted">No programs match this faculty and study level.</p>}
       {s.faculties.data?.length === 0 && <p className="muted">No faculties are currently listed.</p>}
       {s.direct && !s.subject && (
         <p className="scope-note">
-          {sharedWith
-            ? 'Find tutors across faculties for a subject in your program.'
-            : 'Search across faculties.'}
+          {sharedWith ? 'Find tutors across faculties for a subject in your program.' : 'Search across faculties.'}
         </p>
       )}
       {s.direct || s.program ? (
@@ -91,16 +90,7 @@ export function AcademicFilters({
             sharedWith={sharedWith}
           />
         )
-      ) : (
-        <TextField
-          label="Subject"
-          name="subject"
-          type="search"
-          value=""
-          disabled
-          placeholder="Choose a program first"
-        />
-      )}
+      ) : null}
       {failure && (
         <Alert
           action={
@@ -118,7 +108,8 @@ export function AcademicFilters({
     <section className="academic-panel" aria-label="Academic filters">
       {!facultyLocked && (
         <div className="discovery-modes" role="group" aria-label="Discovery method">
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             type="button"
             aria-pressed={!s.direct}
             onClick={() => {
@@ -127,7 +118,8 @@ export function AcademicFilters({
           >
             Browse by faculty
           </Button>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             type="button"
             aria-pressed={s.direct}
             onClick={() => {
@@ -139,7 +131,11 @@ export function AcademicFilters({
         </div>
       )}
       {fields}
-      {(s.facultyId && !facultyLocked || s.program) && <Button variant="link" onClick={s.reset}>Clear filters</Button>}
+      {((s.facultyId && !facultyLocked) || s.program) && (
+        <Button variant="link" onClick={s.reset}>
+          Clear filters
+        </Button>
+      )}
     </section>
   );
 }

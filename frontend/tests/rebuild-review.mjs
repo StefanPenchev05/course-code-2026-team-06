@@ -6,6 +6,16 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import assert from 'node:assert/strict';
 
+async function setAppearance(page, theme) {
+  const appearance = page.locator('select[aria-label="Appearance"]');
+  await appearance.waitFor({ state: 'attached' });
+  const settings = page.getByRole('button', { name: 'Account and more' });
+  const signedIn = await settings.isVisible();
+  if (signedIn) await settings.click();
+  await appearance.selectOption(theme);
+  if (signedIn) await page.keyboard.press('Escape');
+}
+
 const base = join(process.env.LOCALAPPDATA || join(homedir(), '.local/share'), 'TuttiDemo', 'rebuild');
 const engine = process.argv[2] === 'firefox' ? firefox : process.argv[2] === 'webkit' ? webkit : chromium;
 const output = join(base, 'screens', process.argv[2] ?? 'redesign');
@@ -23,9 +33,10 @@ const routes = {
     '/tutor-applications',
     '/report',
   ],
-  tutor: ['/tutor', '/tutor/availability', '/tutor/activity'],
+  tutor: ['/tutor', '/tutor/availability', '/tutor/availability?view=add', '/tutor/availability?view=weekly', '/tutor/subjects', '/tutor/activity'],
   coordinator: [
     '/coordinator',
+    '/coordinator/participation',
     ...['verifications', 'tutor-applications', 'tutors', 'issues', 'no-show-reports', 'flags', 'sponsor-reports'].map(
       (s) => '/coordinator/' + s,
     ),
@@ -35,13 +46,13 @@ const routes = {
 const checkLayouts = process.argv.includes('--layout');
 async function reviewLayout(page, name) {
   for (const theme of ['light','dark']) {
-    await page.getByLabel('Appearance').selectOption(theme);
+    await setAppearance(page, theme);
     for (const width of [360,390,768,1024,1440,1920]) {
       await page.setViewportSize({width,height:900});
       const stats = await page.evaluate(async () => {
         await document.fonts.ready;
-        return {width:document.documentElement.scrollWidth, font:document.fonts.check('16px Inter'),
-          other:[...document.querySelectorAll('h1,h2,button,select,input,textarea,.wordmark,main p')].filter(el=>el.getClientRects().length && !getComputedStyle(el).fontFamily.startsWith('Inter')).map(el=>el.tagName)};
+        return {width:document.documentElement.scrollWidth, font:document.fonts.status === 'loaded',
+          other:[...document.querySelectorAll('h1,h2,button,select,input,textarea,.wordmark,main p')].filter(el=>el.getClientRects().length && !getComputedStyle(el).fontFamily.includes('system-ui')).map(el=>el.tagName)};
       });
       assert.ok(stats.width<=width, name+' overflows at '+width);
       assert.ok(stats.font && !stats.other.length, name+' uses an unexpected font: '+stats.other.join(','));
@@ -69,7 +80,7 @@ async function auditPage(page) {
 async function verifyAcademicBrowse(page) {
   const faculty = page.getByLabel('Faculty', {exact:true});
   const program = page.getByLabel('Study program');
-  await page.goto('/tutors');
+  await page.goto('/tutors?mode=browse');
   await faculty.selectOption({label:'Faculty of Humanities, Education and Social Sciences'});
   await page.getByLabel('Study level').selectOption('BACHELOR');
   await program.selectOption({label:'Bachelor in Psychology'});
@@ -86,25 +97,20 @@ async function verifyAcademicBrowse(page) {
   const canonical = selection.get('subject_id');
   const searchURL = page.url();
   for (const theme of ['light','dark']) {
-    await page.getByLabel('Appearance').selectOption(theme);
+    await setAppearance(page, theme);
     for (const width of [390,768,1024,1440,1920]) {
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
       if (width === 390) {
-        const edit = page.getByRole('button',{name:'Edit academic filters'});
-        await edit.click();
-        const drawer = page.getByRole('dialog',{name:'Academic filters'});
-        await drawer.waitFor();
-        await program.waitFor({state:'visible'});
-        await page.screenshot({path:join(output,'filter-drawer-'+theme+'.png'),animations:'disabled'});
-        const drawerAudit = await auditPage(page);
-        assert.deepEqual(drawerAudit.violations.map(v=>v.id),[]);
-        if(theme==='dark') await page.keyboard.press('Escape');
-        else await drawer.getByRole('button',{name:'Done'}).click();
-        await drawer.waitFor({state:'hidden'});
-        await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='Edit academic filters');
-        assert.ok(!(await program.isVisible()));
-
+        await page.getByRole('button', { name: /Change subject/ }).click();
+        await program.waitFor();
+        assert.equal(await program.inputValue(), selection.get('program_id'));
+        await page.screenshot({path:join(output,'change-subject-'+theme+'.png'),animations:'disabled'});
+        const audit = await auditPage(page);
+        assert.deepEqual(audit.violations.map(v=>v.id),[]);
+        await page.goBack();
+        await results.first().waitFor();
+        assert.equal(page.url(), searchURL);
       }
       if (width === 390 || width === 1440)
         await page.screenshot({path:join(output,'faculty-browse-'+theme+'-'+width+'.png')});
@@ -119,6 +125,7 @@ async function verifyAcademicBrowse(page) {
   await page.getByRole('link',{name:/Back to search/}).click();
   await results.first().waitFor();
   assert.equal(page.url(),searchURL);
+  await page.getByRole('button', { name: /Change subject/ }).click();
   await page.getByRole('button',{name:'Search by subject'}).click();
   await page.getByLabel('Subject',{exact:true}).fill('Software Engineering');
   const direct = page.getByRole('list',{name:'Matching subjects'}).getByRole('button',{name:/Software Engineering/});
@@ -129,13 +136,16 @@ async function verifyAcademicBrowse(page) {
   const names = await namesShown();
   assert.ok(names.length > expected.length);
   assert.ok(expected.every(t => names.includes(t.name)));
-  await page.getByRole('button',{name:'Clear filters'}).click();
-  assert.ok(await program.isDisabled());
+  await page.getByRole('button', { name: /Change subject/ }).click();
+  await page.getByRole('button', { name: 'Browse by faculty' }).click();
+  await faculty.waitFor();
+  assert.equal(await program.count(), 0);
   await faculty.selectOption({label:'Faculty of Humanities, Education and Social Sciences'});
   await page.getByLabel('Study level').selectOption('MASTER');
   await program.selectOption({label:'Master in Contemporary European History'});
   await subjects.getByRole('button',{name:/Software Engineering/}).click();
   await page.getByText('No tutors found',{exact:true}).waitFor();
+  await page.getByRole('button', { name: /Change subject/ }).click();
   // One seeded program contains the full catalog, spanning two 25-subject pages.
   const largeProgram = 'f6000000-0000-4000-8000-000000000004';
   const faculties = (await (await page.request.get('/api/v1/faculties')).json()).data;
@@ -171,7 +181,7 @@ try {
     await page.getByLabel(/username|email/i).fill('tutti-demo-' + role);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
-    await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty overview' : /Welcome,/ }).waitFor();
+    await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty reviews' : /Welcome,/ }).waitFor();
     for (const [i, route] of paths.entries()) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
@@ -186,6 +196,7 @@ try {
         }
         if(role==='tutor' && route==='/tutor/availability') {
           await page.getByLabel('Show session reservations').check();
+          await page.getByText('View calendar', { exact: true }).click();
           await page.getByLabel('Calendar view').selectOption('week');
           await reviewLayout(page,'tutor-week');
           await page.getByLabel('Calendar view').selectOption('day');
@@ -194,6 +205,7 @@ try {
         if(role==='coordinator' && route==='/coordinator/tutors') {
           const detail=page.locator('main a[href^="/coordinator/tutors/"]').first();
           await detail.click();
+          await page.getByRole('button', { name: 'Schedule', exact: true }).click();
           await page.getByRole('heading',{name:'Schedule',exact:true}).waitFor();
           await reviewLayout(page,'faculty-schedule');
         }
@@ -203,6 +215,7 @@ try {
     if (role === 'student' && process.argv[2] !== 'baseline') {
       scopedSearch = await verifyAcademicBrowse(page);
       await page.goto('/sessions');
+      await page.locator('details.session-options').filter({ has: page.locator('a[download]') }).first().locator('summary').click();
       const calendar = page.getByRole('link', {name:'Add to calendar'}).first();
       await calendar.waitFor();
       const download = page.waitForEvent('download');
@@ -217,11 +230,11 @@ try {
       }
       await page.goto('/tutors');
       for (const theme of ['dark', 'light', 'system']) {
-        await page.getByLabel('Appearance').selectOption(theme);
+        await setAppearance(page, theme);
         await page.reload();
         await page.getByRole('heading', { name: 'Find a tutor', exact: true }).waitFor();
-        await page.getByLabel('Faculty', {exact:true}).locator('option').nth(1).waitFor({state:'attached'});
-        assert.equal(await page.getByLabel('Appearance').inputValue(), theme);
+        await page.getByRole('list', { name: 'Subjects in your program' }).waitFor();
+        assert.equal(await page.locator('select[aria-label="Appearance"]').inputValue(), theme);
         for (const width of [360, 390, 768, 1024, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           assert.ok(
@@ -236,7 +249,7 @@ try {
       await page.goto('/coordinator/tutors');
       await page.getByRole('table',{name:'Tutors'}).waitFor();
       for (const theme of ['light','dark']) {
-        await page.getByLabel('Appearance').selectOption(theme);
+        await setAppearance(page, theme);
         for (const width of [390,768,1024,1440,1920]) {
           await page.setViewportSize({width,height:900});
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
@@ -249,7 +262,7 @@ try {
     }
     if (process.argv[2] !== 'baseline') {
       await page.goto(paths[0]);
-      await page.getByLabel('Appearance').selectOption('dark');
+      await setAppearance(page, 'dark');
       await page.setViewportSize({width:390,height:844});
       await page.waitForLoadState('networkidle');
       const report = await auditPage(page);
@@ -263,7 +276,7 @@ try {
       await phone.goto(scopedSearch);
       await phone.locator('.tutor-results h3 a').first().waitFor();
       for (const theme of ['light','dark']) {
-        await phone.getByLabel('Appearance').selectOption(theme);
+        await setAppearance(phone, theme);
         const report = await auditPage(phone);
         assert.deepEqual(report.violations.map(v=>v.id),[]);
       }

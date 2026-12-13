@@ -26,7 +26,7 @@ test('a tutor application and its decision appear live for another coordinator b
   const reviewer = await reviewerContext.newPage();
 
   await openAs(applicant, student, '/tutor-applications');
-  await expect(applicant.getByText("You haven't applied to tutor a subject yet.")).toBeVisible();
+  await expect(applicant.getByRole('heading',{name:'Apply for a subject'})).toBeVisible();
   await openAs(queue, coordinator, '/coordinator/tutor-applications');
   await expect(queue.getByRole('heading', { name: 'Tutor applications', level: 1 })).toBeVisible();
   await Promise.all([waitUntilLive(applicant), waitUntilLive(queue)]);

@@ -1,4 +1,4 @@
-import {useSearchParams} from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useEffect, useId, useState } from 'react';
 import { ApiError, type Pagination } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
@@ -20,20 +20,21 @@ export function TutorOverview({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
   const subjectsHeading = useId();
-  const [params,setParams]=useSearchParams();
-  const view = params.get("view");
-  const section = view==="schedule" || view==="feedback" ? view : "profile";
-  function select(target:string){
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view');
+  const section = view === 'schedule' || view === 'feedback' ? view : 'profile';
+  function select(target: string) {
     const next = new URLSearchParams(params);
-    if(target==="profile")next.delete("view");
-    else next.set("view",target);
+    if (target === 'profile') next.delete('view');
+    else next.set('view', target);
     setParams(next);
   }
 
   useEffect(() => {
     const controller = new AbortController();
     monitoringApi.tutor(id, controller.signal).then(
-      (response) => setLoad({ attempt, status: 'ready', tutor: response.data, offerings: response.offerings_pagination }),
+      (response) =>
+        setLoad({ attempt, status: 'ready', tutor: response.data, offerings: response.offerings_pagination }),
       (error: unknown) => {
         if (!controller.signal.aborted) setLoad({ attempt, status: 'error', error });
       },
@@ -48,7 +49,9 @@ export function TutorOverview({ id }: { id: string }) {
     monitoringApi.tutor(id).then(
       (response) =>
         setLoad((previous) =>
-          previous?.status === 'ready' ? { ...previous, tutor: response.data, offerings: response.offerings_pagination } : previous,
+          previous?.status === 'ready'
+            ? { ...previous, tutor: response.data, offerings: response.offerings_pagination }
+            : previous,
         ),
       (error: unknown) => {
         if (noLongerVisible(error)) setLoad({ attempt, status: 'error', error });
@@ -90,7 +93,9 @@ export function TutorOverview({ id }: { id: string }) {
   }
 
   const { tutor, offerings } = current;
-  const since = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(tutor.approved_at));
+  const since = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' }).format(
+    new Date(tutor.approved_at),
+  );
 
   return (
     <>
@@ -103,40 +108,45 @@ export function TutorOverview({ id }: { id: string }) {
       </p>
       {!tutor.active && (
         <p className="muted">
-          Students can’t book this tutor right now, for example because the account is suspended or no subject is active. Past
-          activity is still shown.
+          Students can’t book this tutor right now, for example because the account is suspended or no subject is
+          active. Past activity is still shown.
         </p>
       )}
       <div className="tabs" role="group" aria-label="Tutor information">
-        {(['profile','schedule','feedback'] as const).map(item=><Button variant="ghost" key={item} aria-pressed={section===item} onClick={()=>select(item)}>{item==='profile'?'Overview':item==='schedule'?'Schedule':'Feedback'}</Button>)}
+        {(['profile', 'schedule', 'feedback'] as const).map((item) => (
+          <Button variant="ghost" key={item} aria-pressed={section === item} onClick={() => select(item)}>
+            {item === 'profile' ? 'Overview' : item === 'schedule' ? 'Schedule' : 'Feedback'}
+          </Button>
+        ))}
       </div>
-      {section==='profile' && <>
-      <Totals totals={tutor} />
-      <p className="muted">Totals count sessions of your faculty that are completed; no-shows are left out.</p>
+      {section === 'profile' && (
+        <>
+          <Totals totals={tutor} />
+          <p className="muted">Totals count sessions of your faculty that are completed; no-shows are left out.</p>
 
-      <section aria-labelledby={subjectsHeading}>
-        <h2 id={subjectsHeading}>Subjects</h2>
-        {tutor.offerings.length === 0 ? (
-          <p>This tutor has no approved subjects.</p>
-        ) : (
-          <ul className="card-list">
-            {tutor.offerings.map((offering) => (
-              <li key={offering.id} className="card">
-                <div className="session__head">
-                  <h3 className="card__title">{offering.subject_name}</h3>
-                  {!offering.active && <span className="badge badge--inactive">Inactive</span>}
-                </div>
-                {offering.description && <p className="preserve-lines">{offering.description}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {offerings.has_more && <p className="muted">Only the first {tutor.offerings.length} subjects are shown.</p>}
-      </section>
-
-      </>}
-      {section==='schedule' && <TutorSchedule tutorId={tutor.id} />}
-      {section==='feedback' && <TutorFeedback tutorId={tutor.id} />}
+          <section aria-labelledby={subjectsHeading}>
+            <h2 id={subjectsHeading}>Subjects</h2>
+            {tutor.offerings.length === 0 ? (
+              <p>This tutor has no approved subjects.</p>
+            ) : (
+              <ul className="card-list">
+                {tutor.offerings.map((offering) => (
+                  <li key={offering.id} className="card">
+                    <div className="session__head">
+                      <h3 className="card__title">{offering.subject_name}</h3>
+                      {!offering.active && <span className="badge badge--inactive">Inactive</span>}
+                    </div>
+                    {offering.description && <p className="preserve-lines">{offering.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {offerings.has_more && <p className="muted">Only the first {tutor.offerings.length} subjects are shown.</p>}
+          </section>
+        </>
+      )}
+      {section === 'schedule' && <TutorSchedule tutorId={tutor.id} />}
+      {section === 'feedback' && <TutorFeedback tutorId={tutor.id} />}
     </>
   );
 }

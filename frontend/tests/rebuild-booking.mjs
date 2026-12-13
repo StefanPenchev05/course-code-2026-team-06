@@ -51,7 +51,7 @@ async function login(role, name, password) {
   await username.fill('tutti-demo-' + role);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
-  await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty overview' : 'Welcome, ' + name, exact: true }).waitFor();
+  await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty reviews' : 'Welcome, ' + name, exact: true }).waitFor();
   assert.equal(new URL(page.url()).origin, origin);
   const me = await context.request.get('/api/v1/auth/me');
   assert.equal(me.status(), 200);
@@ -81,8 +81,10 @@ async function main() {
   assert.equal((await pending.request.get('/api/v1/tutors')).status(), 403);
   ok('pending account is restricted');
   stage = 'coordinator navigation';
-  await coordinator.getByRole('heading', { name: 'Faculty overview', exact: true }).waitFor();
+  await coordinator.getByRole('heading', { name: 'Faculty reviews', exact: true }).waitFor();
+  await coordinator.getByRole('link', { name: 'Participation' }).click();
   await coordinator.getByText('Approved tutors', { exact: true }).waitFor();
+  await coordinator.getByRole('link', { name: 'Reviews' }).click();
   await coordinator.getByRole('link', { name: 'Student registrations', exact: true }).click();
   await coordinator.getByRole('heading', { name: 'Student registrations', exact: true }).waitFor();
   await coordinator.getByRole('link', { name: 'Demo Pending Student', exact: true }).waitFor();
@@ -96,10 +98,9 @@ async function main() {
   await student.getByRole('navigation', { name: 'Main' }).waitFor();
   stage = 'tutor discovery and availability';
   await student.getByRole('link', { name: 'Find a tutor', exact: true }).first().click();
-  await student.getByRole('button',{name:'Search by subject'}).click();
   await student.getByLabel('Subject',{exact:true}).fill(subject);
   await student
-    .getByRole('list', { name: 'Matching subjects' })
+    .getByRole('list', { name: 'Subjects in your program' })
     .getByRole('button', { name: /Software Engineering/ })
     .click();
   await student.getByRole('link', { name: 'Demo Tutor', exact: true }).click();
@@ -167,6 +168,7 @@ async function main() {
   await mine.getByText('Confirmed', { exact: true }).waitFor();
   ok('tutor accepted through Teaching and the student saw confirmation live');
   stage = 'student cancellation';
+  await mine.getByText('Session options', { exact: true }).click();
   await mine.getByRole('button', { name: /^Cancel session/ }).click();
   await mine.getByLabel('Reason for cancellation').fill(reason);
   const [cancellation] = await Promise.all([

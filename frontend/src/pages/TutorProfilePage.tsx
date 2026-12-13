@@ -99,23 +99,23 @@ function TutorProfileDetails({ id }: { id: string }) {
           </header>
 
           <div hidden={requesting || !!booked}>
-          <p className="card__meta">{ratingText(profile)}</p>
-          {profile.description && <p>{profile.description}</p>}
+            <p className="card__meta">{ratingText(profile)}</p>
+            {profile.description && <p>{profile.description}</p>}
 
-          <section aria-labelledby="offerings-heading">
-            <h2 id="offerings-heading">Teaches</h2>
-            <ul className="offerings-list">
-              {offerings.map((offering) => (
-                <li key={offering.id} className="offering">
-                  <h3 className="card__title">{offering.subject_name}</h3>
-                  {/* For a first subject the API copies the description into the profile; don't repeat it. */}
-                  {offering.description && offering.description !== profile.description && (
-                    <p>{offering.description}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
+            <section aria-labelledby="offerings-heading">
+              <h2 id="offerings-heading">Teaches</h2>
+              <ul className="offerings-list">
+                {offerings.map((offering) => (
+                  <li key={offering.id} className="offering">
+                    <h3 className="card__title">{offering.subject_name}</h3>
+                    {/* For a first subject the API copies the description into the profile; don't repeat it. */}
+                    {offering.description && offering.description !== profile.description && (
+                      <p>{offering.description}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         </div>
         <div className="reserve">
@@ -132,34 +132,37 @@ function TutorProfileDetails({ id }: { id: string }) {
 
           {/* Keep the availability watch mounted while the student writes a request. */}
           <div hidden={requesting || !!booked} className="time-picker">
-          <FreeTimes
-            tutorId={profile.id}
-            selected={chosen}
-            reloadKey={freeTimesVersion}
-            onSelect={(slot) => {
-              setBooked(null);
-              setChoosingTime(false);
-              setUnavailable(false);
-              setChosen(slot);
-            }}
-            onSlots={(slots) => {
-              // Re-check an open booking form against the fresh free times. Never claim the time was
-              // booked by someone: the server only says it is no longer free.
-              const current = chosenRef.current;
-              if (!current) return;
-              const start = new Date(current.starts_at).getTime();
-              const same = slots.filter((slot) => slot.id === current.id);
-              const fragment =
-                same.find(
-                  (slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime(),
-                ) ?? same.find((slot) => new Date(slot.ends_at).getTime() > start);
-              setUnavailable(!fragment);
-              if (fragment) setChosen(fragment);
-            }}
-          />
-
+            <FreeTimes
+              tutorId={profile.id}
+              selected={chosen}
+              reloadKey={freeTimesVersion}
+              onSelect={(slot) => {
+                setBooked(null);
+                setChoosingTime(false);
+                setUnavailable(false);
+                setChosen(slot);
+              }}
+              onSlots={(slots) => {
+                // Re-check an open booking form against the fresh free times. Never claim the time was
+                // booked by someone: the server only says it is no longer free.
+                const current = chosenRef.current;
+                if (!current) return;
+                const start = new Date(current.starts_at).getTime();
+                const same = slots.filter((slot) => slot.id === current.id);
+                const fragment =
+                  same.find(
+                    (slot) => new Date(slot.starts_at).getTime() <= start && start < new Date(slot.ends_at).getTime(),
+                  ) ?? same.find((slot) => new Date(slot.ends_at).getTime() > start);
+                setUnavailable(!fragment);
+                if (fragment) setChosen(fragment);
+              }}
+            />
           </div>
-          {booked && <Button variant="link" onClick={() => setBooked(null)}>View free times</Button>}
+          {booked && (
+            <Button variant="link" onClick={() => setBooked(null)}>
+              View free times
+            </Button>
+          )}
           {chosen && (
             <div hidden={choosingTime}>
               <BookingForm
@@ -174,8 +177,9 @@ function TutorProfileDetails({ id }: { id: string }) {
                 onCancel={() => {
                   setChoosingTime(true);
                   requestAnimationFrame(() => {
-                    const picker=document.querySelector('.time-picker');
-                    const next=picker?.querySelector<HTMLElement>('.slot__button[aria-pressed=true]') ??
+                    const picker = document.querySelector('.time-picker');
+                    const next =
+                      picker?.querySelector<HTMLElement>('.slot__button[aria-pressed=true]') ??
                       picker?.querySelector<HTMLElement>('.slot__button:enabled,button:enabled');
                     next?.focus();
                   });

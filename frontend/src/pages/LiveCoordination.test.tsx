@@ -110,7 +110,7 @@ describe('tutor applications (tutor_application.changed)', () => {
 
     expect(screen.getByText('This subject is now on your tutor profile.')).toBeInTheDocument();
     expect(screen.queryByText('You have an application waiting for review')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Subject')).toBeInTheDocument();
+    expect(screen.getByRole('link',{name:'Apply for another subject'})).toBeVisible();
   });
 
   it('keeps a half-written rejection reason, then shows a decision made elsewhere', async () => {

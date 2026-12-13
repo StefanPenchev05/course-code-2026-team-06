@@ -172,7 +172,7 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
         <section aria-labelledby={feedbackHeading}>
           <h2 id={feedbackHeading}>Feedback from students</h2>
           {feedback.length === 0 ? (
-            <p>No feedback yet. Students can rate a session once you have marked it as completed.</p>
+            <p>No feedback yet. Students can rate completed sessions.</p>
           ) : (
             <ul className="card-list">
               {feedback.map((entry) => (

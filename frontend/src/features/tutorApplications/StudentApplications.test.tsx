@@ -55,7 +55,8 @@ describe('tutor applications: student', () => {
     renderApp('/tutor-applications');
     const user = userEvent.setup();
 
-    expect(await screen.findByText("You haven't applied to tutor a subject yet.")).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {name:'Apply for a subject'})).toBeVisible();
+    expect(screen.queryByRole('heading',{name:'Your applications'})).toBeNull();
     await chooseAlgorithms(user);
     await user.type(screen.getByLabelText(GRADE_LABEL), '17,5');
     await user.type(screen.getByLabelText(DESCRIPTION_LABEL), '  I enjoy explaining recursion.  ');
@@ -106,7 +107,9 @@ describe('tutor applications: student', () => {
     expect(screen.getByText('Approved')).toBeInTheDocument();
     expect(screen.getByText('This subject is now on your tutor profile.')).toBeInTheDocument();
     // No pending application, so the student can apply again.
-    expect(screen.getByLabelText('Subject')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Subject')).toBeNull();
+    await userEvent.click(screen.getByRole('link',{name:'Apply for another subject'}));
+    expect(await screen.findByLabelText('Subject')).toBeInTheDocument();
   });
 
   it('replaces the form with a notice while an application is pending', async () => {

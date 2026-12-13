@@ -15,7 +15,7 @@ interface MyApplicationsProps {
 
 /** The student's own applications with status and, if rejected, the coordinator's reason. Only the selected subject’s extraction is shown. */
 export function MyApplications({ applications, hasMore, loadingMore, moreError, onLoadMore }: MyApplicationsProps) {
-  if (applications.length === 0) return <p>You haven't applied to tutor a subject yet.</p>;
+  if (!applications.length) return null;
 
   return (
     <>

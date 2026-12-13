@@ -59,7 +59,7 @@ describe('academic dependencies', () => {
     await screen.findByRole('option', { name: 'Mathematics' });
     await act(async () => slow.finish(json(200, { data: [arts] })));
     expect(screen.queryByRole('option', { name: 'Art history' })).toBeNull();
-    expect(screen.getByLabelText('Subject')).toBeDisabled();
+    expect(screen.queryByLabelText('Subject')).toBeNull();
   });
   it('discards late subject pages after a program switch and resets descendants', async () => {
     const slow = delayed();
@@ -81,7 +81,7 @@ describe('academic dependencies', () => {
     await user.click(await screen.findByRole('button', { name: /RM-101/ }));
     await user.selectOptions(screen.getByLabelText('Faculty'), 'b');
     expect(router.state.location.search).toBe('?faculty_id=b');
-    expect(screen.getByLabelText('Subject')).toBeDisabled();
+    expect(screen.queryByLabelText('Subject')).toBeNull();
   });
   it('retains a compatible level and shared ID, then clears the subject on an incompatible level', async () => {
     mockApi(routes);
@@ -93,7 +93,7 @@ describe('academic dependencies', () => {
     expect(router.state.location.search).toContain('subject_id=s1');
     await user.selectOptions(screen.getByLabelText('Study level'), 'MASTER');
     expect(router.state.location.search).toBe('?faculty_id=b&level=MASTER');
-    expect(screen.getByLabelText('Subject')).toBeDisabled();
+    expect(screen.queryByLabelText('Subject')).toBeNull();
   });
   it.each([
     ['?faculty_id=b&program_id=arts&subject_id=s1', '?faculty_id=b'],

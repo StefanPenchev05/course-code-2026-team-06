@@ -122,7 +122,7 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
               <h3 className="card__title">
                 <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}</Link>
               </h3>
-  
+
               {tutor.offering.description && <p className="result-description">{tutor.offering.description}</p>}
             </div>
             <p className="result-rating" aria-label="Student rating">

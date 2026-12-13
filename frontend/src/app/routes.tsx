@@ -59,21 +59,87 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="coordinator" />,
             children: [
-              { path: 'coordinator/tutor-applications', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorApplicationsPage')).CoordinatorTutorApplicationsPage }) },
-              { path: 'coordinator/tutor-applications/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorApplicationPage')).CoordinatorTutorApplicationPage }) },
-              { path: 'coordinator', lazy: async () => ({ Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage }) },
-              { path: 'coordinator/participation', lazy: async () => ({ Component: (await import('../pages/CoordinatorParticipationPage')).CoordinatorParticipationPage }) },
-              { path: 'coordinator/tutors', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorsPage')).CoordinatorTutorsPage }) },
-              { path: 'coordinator/tutors/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorPage')).CoordinatorTutorPage }) },
-              { path: 'coordinator/verifications', lazy: async () => ({ Component: (await import('../pages/CoordinatorVerificationsPage')).CoordinatorVerificationsPage }) },
-              { path: 'coordinator/verifications/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorVerificationPage')).CoordinatorVerificationPage }) },
-              { path: 'coordinator/issues', lazy: async () => ({ Component: (await import('../pages/CoordinatorIssuesPage')).CoordinatorIssuesPage }) },
-              { path: 'coordinator/issues/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorIssuePage')).CoordinatorIssuePage }) },
-              { path: 'coordinator/no-show-reports', lazy: async () => ({ Component: (await import('../pages/CoordinatorNoShowReportsPage')).CoordinatorNoShowReportsPage }) },
-              { path: 'coordinator/no-show-reports/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorNoShowReportPage')).CoordinatorNoShowReportPage }) },
-              { path: 'coordinator/flags', lazy: async () => ({ Component: (await import('../pages/CoordinatorFlagsPage')).CoordinatorFlagsPage }) },
-              { path: 'coordinator/users/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorUserPage')).CoordinatorUserPage }) },
-              { path: 'coordinator/sponsor-reports', lazy: async () => ({ Component: (await import('../pages/CoordinatorSponsorReportsPage')).CoordinatorSponsorReportsPage }) },
+              {
+                path: 'coordinator/tutor-applications',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorTutorApplicationsPage'))
+                    .CoordinatorTutorApplicationsPage,
+                }),
+              },
+              {
+                path: 'coordinator/tutor-applications/:id',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorTutorApplicationPage')).CoordinatorTutorApplicationPage,
+                }),
+              },
+              {
+                path: 'coordinator',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage }),
+              },
+              {
+                path: 'coordinator/participation',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorParticipationPage')).CoordinatorParticipationPage,
+                }),
+              },
+              {
+                path: 'coordinator/tutors',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorTutorsPage')).CoordinatorTutorsPage,
+                }),
+              },
+              {
+                path: 'coordinator/tutors/:id',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorPage')).CoordinatorTutorPage }),
+              },
+              {
+                path: 'coordinator/verifications',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorVerificationsPage')).CoordinatorVerificationsPage,
+                }),
+              },
+              {
+                path: 'coordinator/verifications/:id',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorVerificationPage')).CoordinatorVerificationPage,
+                }),
+              },
+              {
+                path: 'coordinator/issues',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorIssuesPage')).CoordinatorIssuesPage,
+                }),
+              },
+              {
+                path: 'coordinator/issues/:id',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorIssuePage')).CoordinatorIssuePage }),
+              },
+              {
+                path: 'coordinator/no-show-reports',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorNoShowReportsPage')).CoordinatorNoShowReportsPage,
+                }),
+              },
+              {
+                path: 'coordinator/no-show-reports/:id',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorNoShowReportPage')).CoordinatorNoShowReportPage,
+                }),
+              },
+              {
+                path: 'coordinator/flags',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorFlagsPage')).CoordinatorFlagsPage }),
+              },
+              {
+                path: 'coordinator/users/:id',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorUserPage')).CoordinatorUserPage }),
+              },
+              {
+                path: 'coordinator/sponsor-reports',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorSponsorReportsPage')).CoordinatorSponsorReportsPage,
+                }),
+              },
             ],
           },
         ],

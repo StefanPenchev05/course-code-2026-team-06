@@ -167,6 +167,7 @@ function BookingFields({
           <SelectField
             label="Purpose"
             name="purpose"
+            hint={durations.length === 1 ? `Session length is ${duration} minutes.` : undefined}
             value={purpose}
             onChange={(e) => setPurpose(e.target.value as Purpose)}
           >
@@ -176,23 +177,20 @@ function BookingFields({
               </option>
             ))}
           </SelectField>
-          <SelectField
-            label="Length"
-            name="duration"
-            value={String(duration)}
-            onChange={(e) => setMinutes(Number(e.target.value))}
-            hint={
-              durations.length === 1 && purpose === 'INTRODUCTION'
-                ? `An introduction is always ${durations[0]} minutes.`
-                : undefined
-            }
-          >
-            {durations.map((value) => (
-              <option key={value} value={value}>
-                {value} minutes
-              </option>
-            ))}
-          </SelectField>
+          {durations.length > 1 && (
+            <SelectField
+              label="Length"
+              name="duration"
+              value={String(duration)}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+            >
+              {durations.map((value) => (
+                <option key={value} value={value}>
+                  {value} minutes
+                </option>
+              ))}
+            </SelectField>
+          )}
           {starts.length > 0 && (
             <SelectField label="Start" name="start" value={startValue} onChange={(e) => setStart(e.target.value)}>
               {starts.map((option) => (

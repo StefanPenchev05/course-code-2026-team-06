@@ -19,7 +19,10 @@ export function CoordinatorNoShowReportsPage() {
 
   return (
     <section className="page records">
-      <Heading title="No-show reports">General problem reports are separate. {reportHours !== undefined && `Reports are due within ${hoursText(reportHours)} of the session end.`}</Heading>
+      <Heading title="No-show reports">
+        General problem reports are separate.{' '}
+        {reportHours !== undefined && `Reports are due within ${hoursText(reportHours)} of the session end.`}
+      </Heading>
       <div className="filters">
         <SelectField
           label="Show reports"

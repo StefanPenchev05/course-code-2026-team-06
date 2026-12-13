@@ -30,6 +30,8 @@ async function openProfileFromSearch(page: Page, tutor: Student) {
 async function bookFirstFreeTime(page: Page, description: string) {
   await page.getByRole('button', { name: /^Book / }).first().click(); // 1
   const form = page.getByRole('region', { name: /^Book / });
+  await expect(form.getByLabel('Purpose')).toHaveAccessibleDescription('Session length is 30 minutes.');
+  await expect(form.getByLabel('Length')).toHaveCount(0);
   await form.getByLabel('Purpose').selectOption('EXAM_PREPARATION'); // 2
   await form.getByLabel('Length').selectOption('60');
   await form.getByLabel('What do you need help with?').fill(description);

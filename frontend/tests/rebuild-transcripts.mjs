@@ -6,6 +6,16 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
+async function setAppearance(page, theme) {
+  const appearance = page.locator('select[aria-label="Appearance"]');
+  await appearance.waitFor({ state: 'attached' });
+  const settings = page.getByRole('button', { name: 'Account and more' });
+  const signedIn = await settings.isVisible();
+  if (signedIn) await settings.click();
+  await appearance.selectOption(theme);
+  if (signedIn) await page.keyboard.press('Escape');
+}
+
 const origin = 'http://127.0.0.1:5174';
 const issuer = 'http://127.0.0.1:8181';
 const settings = join(
@@ -43,7 +53,7 @@ async function verifyAccessibility() {
         await page.goto('/coordinator/tutor-applications/' + item.id);
         await page.getByLabel(/Verification note/).waitFor();
       } else {
-        await page.goto('/tutor-applications');
+        await page.goto('/tutor-applications?apply=1');
         await page.getByLabel('Subject', { exact: true }).fill('PEER-001');
         await page.getByRole('button', { name: /Linear Algebra I/ }).click();
         await page.getByLabel('Academic transcript').setInputFiles({
@@ -57,7 +67,7 @@ async function verifyAccessibility() {
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         for (const theme of ['light', 'dark']) {
-          await page.getByLabel('Appearance').selectOption(theme);
+          await setAppearance(page, theme);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
           assert.deepEqual(
@@ -93,7 +103,7 @@ async function verifyJourneys() {
           (a) => a.transcript?.extraction_result === expected && a.subject_name === 'Linear Algebra I',
         );
         if (!item) {
-          await page.goto('/tutor-applications');
+          await page.goto('/tutor-applications?apply=1');
           await page.getByLabel('Subject', { exact: true }).fill('PEER-001');
           await page.getByRole('button', { name: /Linear Algebra I/ }).click();
           await page.getByLabel(/Your grade in this subject/).fill(declared);

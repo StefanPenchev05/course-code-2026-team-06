@@ -11,16 +11,23 @@ import { RealtimeNotice } from './RealtimeNotice';
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const previous = useRef(pathname);
+  const { pathname, search } = useLocation();
+  // These query changes replace the screen, unlike inline filters and status tabs.
+  const params = new URLSearchParams(search);
+  let stage = null;
+  if (pathname === '/tutors') stage = params.get('subject_id');
+  if (pathname === '/tutor/availability') stage = params.get('view');
+  if (pathname === '/tutor-applications') stage = params.get('apply');
+  const screenKey = JSON.stringify([pathname, stage]);
+  const previous = useRef(screenKey);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (previous.current !== pathname) {
-      previous.current = pathname;
+    if (previous.current !== screenKey) {
+      previous.current = screenKey;
       main.current?.focus({ preventScroll: true });
       main.current?.scrollIntoView?.({ block: 'start' });
     }
-  }, [pathname]);
+  }, [screenKey]);
   const [busy, setBusy] = useState(false);
 
   const [logoutFailed, setLogoutFailed] = useState(false);

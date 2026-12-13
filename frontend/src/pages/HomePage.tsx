@@ -32,16 +32,22 @@ function VerificationNotice() {
   }
 }
 
-export function HomePage(){
- const {user}=useAuth();
- if(!user)return null;
- if(hasRole(user,'coordinator') && !user.verified_student) return <Navigate to="/coordinator" replace/>;
- return <section className="page home">
-   <header className="welcome">
-     <h1>Welcome, {user.name}</h1>
-     {user.verified_student && <Link className="button button--primary" to="/tutors">Find a tutor <ArrowRight size={17} aria-hidden/></Link>}
-   </header>
-   <VerificationNotice/>
-   {user.verified_student && <HomeSessions/>}
- </section>
+export function HomePage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  if (hasRole(user, 'coordinator') && !user.verified_student) return <Navigate to="/coordinator" replace />;
+  return (
+    <section className="page home">
+      <header className="welcome">
+        <h1>Welcome, {user.name}</h1>
+        {user.verified_student && (
+          <Link className="button button--primary" to="/tutors">
+            Find a tutor <ArrowRight size={17} aria-hidden />
+          </Link>
+        )}
+      </header>
+      <VerificationNotice />
+      {user.verified_student && <HomeSessions />}
+    </section>
+  );
 }

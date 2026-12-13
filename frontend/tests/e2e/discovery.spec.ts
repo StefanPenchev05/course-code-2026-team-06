@@ -47,8 +47,8 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   const program = page.getByLabel('Study program');
   const level = page.getByLabel('Study level');
   const subject = page.getByLabel('Subject', { exact: true });
-  await expect(program).toBeDisabled();
-  await expect(subject).toBeDisabled();
+  await expect(program).toHaveCount(0);
+  await expect(subject).toHaveCount(0);
   await faculty.selectOption(testCatalog().facultyId);
   await level.selectOption('BACHELOR');
   await program.selectOption(testCatalog().programId);
@@ -71,7 +71,7 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await level.selectOption('MASTER');
   await expect(page).not.toHaveURL(/program_id=|subject_id=/);
   await expect(page.getByText('No programs match this faculty and study level.')).toBeVisible();
-  await expect(subject).toBeDisabled();
+  await expect(subject).toHaveCount(0);
   await expect(card).toHaveCount(0);
   await level.selectOption('BACHELOR');
   await program.selectOption(testCatalog().programId);

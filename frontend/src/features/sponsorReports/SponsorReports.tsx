@@ -22,16 +22,23 @@ export function SponsorReports() {
     <PolicyGate>
       {(policy) => (
         <>
-          <Button aria-expanded={creating} variant={creating?'link':'primary'} onClick={()=>setCreating(!creating)}>{creating?'Cancel':'New report'}</Button>
-          {creating &&
-          <NewReportForm
-            policy={policy}
-            onCreated={(report) => {
-              setCreated(report);
-              setCreating(false);
-              reload();
-            }}
-          />}
+          <Button
+            aria-expanded={creating}
+            variant={creating ? 'link' : 'primary'}
+            onClick={() => setCreating(!creating)}
+          >
+            {creating ? 'Cancel' : 'New report'}
+          </Button>
+          {creating && (
+            <NewReportForm
+              policy={policy}
+              onCreated={(report) => {
+                setCreated(report);
+                setCreating(false);
+                reload();
+              }}
+            />
+          )}
           {created && !creating && (
             <Alert kind="success">
               Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
@@ -104,11 +111,17 @@ function ReportCard({ report, policy }: { report: SponsorReport; policy: Policy 
           </div>
           <div className="stats__item">
             <dt>Average rating</dt>
-            <dd className={report.average_rating === null ? 'stats__empty' : undefined}>{averageText(report.average_rating, policy.feedback.max_rating)}</dd>
+            <dd className={report.average_rating === null ? 'stats__empty' : undefined}>
+              {averageText(report.average_rating, policy.feedback.max_rating)}
+            </dd>
           </div>
         </dl>
       )}
-      {note && <p className="sponsor-report__note"><strong>Withheld for privacy</strong> · <span>{note}</span></p>}
+      {note && (
+        <p className="sponsor-report__note">
+          <strong>Withheld for privacy</strong> · <span>{note}</span>
+        </p>
+      )}
     </li>
   );
 }
@@ -155,7 +168,9 @@ function NewReportForm({ onCreated, policy }: { onCreated: (report: SponsorRepor
     return <Alert kind="info">No sponsor is registered yet. The Tutti operators add sponsors.</Alert>;
   }
   if (semesters.length === 0) {
-    return <Alert kind="info">No semester can be reported yet. A semester can be reported {delay} after it ends.</Alert>;
+    return (
+      <Alert kind="info">No semester can be reported yet. A semester can be reported {delay} after it ends.</Alert>
+    );
   }
 
   async function submit(event: FormEvent) {

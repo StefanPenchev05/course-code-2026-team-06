@@ -40,10 +40,9 @@
   *::after {
     animation: none !important;
     transition: none !important;
-    transform: none !important;
   }
-  .skip:not(:focus) {
-    clip-path: inset(50%);
+  :is(.button, .navigation a, summary):active:not(:disabled) {
+    transform: none;
   }
   .button:active {
     opacity: 0.72;

@@ -59,7 +59,9 @@ export function OneOffForm({ onAdded, timeZone = browserTimeZone() }: { onAdded:
   return (
     <section aria-labelledby="one-off-heading">
       <h1 id="one-off-heading">Add a one-off free time</h1>
-      <p className="muted">For a single date. Times are in your time zone ({timeZone}) and must fall within a semester.</p>
+      <p className="muted">
+        For a single date. Times are in your time zone ({timeZone}) and must fall within a semester.
+      </p>
       <form ref={formRef} noValidate onSubmit={(event) => void handleSubmit(event)} className="form">
         {formError && (
           <div ref={alertRef} tabIndex={-1}>
@@ -68,9 +70,30 @@ export function OneOffForm({ onAdded, timeZone = browserTimeZone() }: { onAdded:
         )}
         {added && <Alert kind="success">Added. Students can now book this time.</Alert>}
         <div className="filters__row">
-          <TextField label="Date" type="date" name="date" value={values.date} onChange={(e) => update('date', e.target.value)} error={errors.date} />
-          <TextField label="From" type="time" name="start" value={values.start} onChange={(e) => update('start', e.target.value)} error={errors.start} />
-          <TextField label="Until" type="time" name="end" value={values.end} onChange={(e) => update('end', e.target.value)} error={errors.end} />
+          <TextField
+            label="Date"
+            type="date"
+            name="date"
+            value={values.date}
+            onChange={(e) => update('date', e.target.value)}
+            error={errors.date}
+          />
+          <TextField
+            label="From"
+            type="time"
+            name="start"
+            value={values.start}
+            onChange={(e) => update('start', e.target.value)}
+            error={errors.start}
+          />
+          <TextField
+            label="Until"
+            type="time"
+            name="end"
+            value={values.end}
+            onChange={(e) => update('end', e.target.value)}
+            error={errors.end}
+          />
           <SelectField label="Where" name="mode" value={values.mode} onChange={(e) => update('mode', e.target.value)}>
             {(Object.keys(MODE_LABEL) as SessionMode[]).map((mode) => (
               <option key={mode} value={mode}>
