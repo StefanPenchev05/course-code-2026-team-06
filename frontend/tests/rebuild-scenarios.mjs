@@ -33,7 +33,7 @@ async function login(role, suspended = false) {
     console.log('Verified suspended identity was denied a session');
     return;
   }
-  await page.getByRole('heading', { name: /Welcome,/ }).waitFor();
+  await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty overview' : /Welcome,/ }).waitFor();
   console.log('Verified SSO for ' + role);
   return ctx.request;
 }

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import {
   BadgeCheck, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleHelp,
   ClipboardCheck, FileChartColumn, Flag, GraduationCap, House, Inbox, LibraryBig,
-  LogOut, Search, Users, type LucideIcon,
+  LogOut, Search, Users, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { hasRole, type CurrentUser } from '../features/auth/types';
 import { Appearance } from '../shared/ui/Appearance';
@@ -80,11 +80,11 @@ export function Navigation({user, busy, onLogout}: {user: CurrentUser; busy: boo
       <div ref={account} className="account"
         onBlur={event=>{ if(!event.currentTarget.contains(event.relatedTarget)) setExpanded(false) }}
         onKeyDown={event=>{if(event.key==='Escape'){setExpanded(false);trigger.current?.focus()}}}>
-        <Button ref={trigger} variant="ghost" aria-label="Account and more" aria-expanded={expanded} aria-controls="account-menu" onClick={()=>setExpanded(!expanded)}>
-          <Avatar name={user.name}/><ChevronDown size={16} aria-hidden/>
+        <Button title="Account and more" ref={trigger} variant="ghost" aria-label="Account and more" aria-expanded={expanded} aria-controls="account-menu" onClick={()=>setExpanded(!expanded)}>
+          <UserRound size={20} aria-hidden/><ChevronDown size={15} aria-hidden/>
         </Button>
         <div id="account-menu" hidden={!expanded} className="account-menu" onClick={e=>{if((e.target as Element).closest('a'))setExpanded(false)}}>
-          <strong>{user.name}</strong>
+          <Avatar name={user.name}/><strong>{user.name}</strong>
           <p>{coordinator?'Faculty coordinator':tutor?'Student and tutor':'Student'}</p>
           <Destinations items={other}/>
         </div>
@@ -92,6 +92,6 @@ export function Navigation({user, busy, onLogout}: {user: CurrentUser; busy: boo
       <Button title="Log out" aria-label="Log out" variant="ghost" size="icon" onClick={onLogout} loading={busy}><LogOut size={18} aria-hidden/></Button>
     </div>
     {coordinator && pathname.startsWith('/coordinator') && <div className="context-nav"><Destinations items={faculty.slice(3)}/></div>}
-    {!coordinator && tutor && pathname.startsWith('/tutor/') && <div className="context-nav"><Destinations items={teach}/></div>}
+
   </nav>
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 
@@ -17,7 +17,11 @@ export function Heading({category, title, action, children}: HeadingProps){
 }
 
 export function TaskLink({to,label,icon: Icon, hint}:{to:string;label:string;icon:LucideIcon;hint?:string}){
-  return <Link className="task-link" to={to} aria-label={label}>
-    <Icon aria-hidden size={21}/><span>{label}{hint && <small>{hint}</small>}</span><ChevronRight aria-hidden size={17}/>
-  </Link>
+  const description = useId();
+  return <div className="task-link">
+    <Icon aria-hidden size={21}/><div>
+      <Link to={to} aria-describedby={hint ? description : undefined}>{label}</Link>
+      {hint && <small id={description}>{hint}</small>}
+    </div><ChevronRight aria-hidden size={17}/>
+  </div>
 }

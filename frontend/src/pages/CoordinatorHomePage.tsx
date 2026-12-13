@@ -1,5 +1,4 @@
-import { Heading } from '../shared/components/Workspace';
-import { TaskLink } from '../shared/components/Workspace';
+import { Heading, TaskLink } from '../shared/components/Workspace';
 import {
 
   BadgeCheck,

@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { ScheduleBoard } from '../availability/ScheduleBoard';
 import { MODE_LABEL } from '../../shared/utils/datetime';
@@ -10,7 +11,7 @@ export function SessionCalendar({ sessions }: { sessions: Session[] }) {
   if (!sessions.length) return null;
   return (
     <details className="session-calendar" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>View session calendar</summary>
+      <summary><CalendarDays size={18} aria-hidden/>View session calendar<ChevronDown size={16} aria-hidden/></summary>
       {open && (
         <ScheduleBoard
           events={sessions.map((s) => ({

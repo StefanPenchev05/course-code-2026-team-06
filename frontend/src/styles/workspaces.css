@@ -11,7 +11,7 @@ main {width:100%}
   display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-content:start;
 }
 .dashboard>div {gap:var(--space)}
-:is(.subjects,.tasks,.home-sessions,.academic-panel,.matches,.reserve,.metrics,.split>section,.queue-columns>section,.offerings,.page>.form,.record>.details,.page>.card,.card-list,.stats,.page>section[aria-labelledby],.record>section,.faculty-directory,.schedule>p:not(.live-announcement)) {
+:where(.subjects,.tasks,.home-sessions,.academic-panel,.matches,.reserve,.metrics,.split>section,.queue-columns>section,.offerings,.page>.form,.record>.details,.page>.card,.card-list,.stats,.page>section[aria-labelledby],.record>section,.faculty-directory,.schedule>p:not(.live-announcement)) {
   background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--elevation);padding:var(--space);
 }
 :is(section,div)>.card-list:not(.page>.card-list),.metrics .stats {padding:0;box-shadow:none;border:0;border-radius:0;background:transparent}
@@ -40,11 +40,12 @@ main {width:100%}
 .records>.card-list .details {grid-template-columns:minmax(8rem,18%) 1fr}
 .records>.live-announcement:empty+p {padding:2rem;text-align:center;border-radius:1rem;background:var(--wash);color:var(--quiet)}
 .page>.live-announcement:empty {display:none}
+.page>.tutor-results {background:none;box-shadow:none;padding:0;border:0}
 
 /* Agenda and subject shortcuts */
 .welcome {background:linear-gradient(160deg,#d3eef0,#fff3ca);position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.45rem,4vw,3rem);border-radius:1.7rem;color:#102e33}
-.welcome::before {left:32%;background-size:100% 106%;mask-image:linear-gradient(to right,transparent,#000 43%)}
-.welcome h1 {max-width:61%;margin-bottom:1.45rem}
+.welcome::before {left:24%;background-size:100% 106%;mask-image:linear-gradient(to right,transparent 28%,#000 64%)}
+.welcome h1 {max-width:55%;margin-bottom:1.45rem}
 .welcome .eyebrow {color:#065c53}
 .welcome .button {background:#006554;color:white}
 .subjects>p,.empty-note,.tasks small,.identity>p,.offerings p {color:var(--quiet);font-size:.925rem}
@@ -58,9 +59,13 @@ main {width:100%}
 .choice-list li:nth-child(3n) svg:first-child {color:var(--amber);background:var(--honey)}
 .choice-list__item svg:last-child,.task-link svg:last-child {margin-left:auto;color:var(--quiet)}
 .choice-list__item small,.task-link small {display:block;font-weight:450;margin-top:.18rem}
-.tasks {gap:0}
+.page .tasks {gap:0}
+.task-link {position:relative}
+.task-link a {color:inherit;text-decoration:none}
+.task-link a::after {content:"";position:absolute;inset:0}
+.task-link:focus-within {outline:3px solid var(--focus)}
 .tasks h2 {margin-bottom:.55rem}
-.tasks a:last-child {padding-bottom:.55rem}
+.task-link:last-child {padding-bottom:.55rem}
 .empty-note {text-align:center;text-wrap:pretty;padding:1.4rem;background:var(--wash);border-radius:1rem}
 .empty-note svg {display:block;margin:0 auto .65rem;color:var(--accent)}
 .home-sessions .row a {font-size:var(--small)}
@@ -108,7 +113,7 @@ body:has(dialog[open]) {overflow:hidden}
 /* Faculty and tutor reporting */
 .stats {display:flex;flex-wrap:wrap;gap:1.5rem 1rem;font-variant-numeric:tabular-nums}
 .stats__item {flex:1 1 9rem;display:flex;flex-direction:column;justify-content:space-between;gap:.45rem}
-.stats dd {font-weight:650;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.17;letter-spacing:-.045em;color:var(--accent)}
+.stats dd {font-weight:650;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.17;letter-spacing:-.035em;color:var(--accent)}
 .stats dd.stats__empty {font-size:1rem;letter-spacing:normal;color:var(--quiet)}
 .feedback-coverage {display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;font-size:var(--small);font-weight:550;padding-top:1rem;border-top:1px solid var(--rule)}
 .feedback-coverage meter {flex:1}
@@ -125,7 +130,7 @@ body:has(dialog[open]) {overflow:hidden}
   .mobile-calendar-link {display:block}
   .profile-header {display:flex;align-items:center;gap:1rem}
   .profile-header .avatar {margin:0}
-  .welcome::before {background-size:100% 82%}
+  .welcome::before {background-size:100% min(82%,16rem)}
   .match {grid-template-columns:auto 1fr auto}
   .result-rating {grid-area:2/2}
   .result-actions {grid-area:1/3/3/4}

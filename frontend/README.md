@@ -71,11 +71,12 @@ stay locked.
 ```text
 src/
 ├── main.tsx              # entry point: AuthProvider + router
-├── styles.css            # base styles and design tokens (:root variables)
+├── styles/               # index.css imports the theme, navigation, workspace, schedule and user preferences
 ├── app/                  # app-wide wiring
 │   ├── routes.tsx        # every URL of the app, in one place
 │   ├── guards.tsx        # RequireAuth, PublicOnly, RequireRole
-│   └── AppLayout.tsx     # header, navigation, logout
+│   ├── Navigation.tsx    # destinations, account menu and appearance
+│   └── AppLayout.tsx     # route focus, header and logout
 ├── pages/                # one component per screen (thin: composes features + shared UI)
 ├── features/<name>/      # everything for one feature: api.ts, types.ts, components, hooks
 │   ├── auth/             # session state (useAuth), university sign-in (sso.ts), logout, resubmission;
@@ -85,6 +86,7 @@ src/
 │   ├── api/client.ts     # the ONLY place that calls fetch
 │   ├── api/errors.ts     # errorMessage(): API error → sentence for the user
 │   ├── hooks/            # useFocusOnFailure (move focus to the problem after a failed submit)
+│   ├── components/       # shared page headings and task links
 │   └── ui/               # Button, TextField, SelectField, Alert, Spinner, PageLoader
 └── test/                 # unit-test setup and the fetch mock (mockApi, a TEST DOUBLE)
 tests/e2e/                # Playwright browser journeys against the real backend (no mocks)

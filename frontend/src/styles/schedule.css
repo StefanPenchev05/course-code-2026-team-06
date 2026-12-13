@@ -1,4 +1,5 @@
-.session-calendar summary {background:var(--mint)}
+.session-calendar summary {padding-inline:.25rem}
+.session-calendar[open] summary svg:last-child {transform:rotate(180deg)}
 .session-filter,.calendar-key,.board-tools,.calendar-bar,.calendar-nav,.slot-list,.window,.board-tools label,.calendar-bar label {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;font-size:var(--small)}
 .session-filter select {min-height:2.55rem;padding:.45rem}
 .agenda-entry {grid-template-columns:4rem 1fr;gap:1.35rem}
@@ -32,6 +33,7 @@
 .board-date:disabled {opacity:1;color:var(--quiet)}
 .board-axis span {display:block;height:var(--hour);padding-top:.2rem}
 .board-column {position:relative;border-left:1px solid var(--rule);background:repeating-linear-gradient(to bottom,var(--rule) 0 1px, transparent 1px var(--hour))}
+.board-week .board-empty {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
 .board-empty {color:var(--quiet);display:block;padding:.6rem}
 .board-event {position:absolute;display:flex;align-items:start;justify-content:start;flex-flow:column;gap:.12rem;padding:.35rem;text-align:left;border-radius:.5rem;font-size:.81rem;min-height:0;overflow:hidden;border:1px solid var(--paper);border-left:3px solid currentColor}
 .board-event>* {flex:none}

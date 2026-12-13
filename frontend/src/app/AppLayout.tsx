@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Alert } from '../shared/ui';
 import { Navigation, Wordmark } from './Navigation';
 import { useAuth } from '../features/auth/AuthContext';
-
 import { devPasswordLogin } from '../features/auth/devLogin';
 import { SponsorAcknowledgement } from '../features/sponsorReports';
 import { Appearance } from '../shared/ui/Appearance';
@@ -40,7 +39,6 @@ export function AppLayout() {
       setLogoutFailed(true);
     } finally {
       setBusy(false);
-
     }
   }
   return (

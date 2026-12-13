@@ -81,15 +81,15 @@
   </g>
   <g transform="translate(105 330) scale(.95)">
     <use href="#arch"/><use href="#arch" x="100"/><use href="#arch" x="200"/><use href="#arch" x="300"/>
-    <use href="#arch" x="400"/><use href="#arch" x="500"/><use href="#arch" x="600"/>
-    <path d="M0 0h701" stroke="#795f49" stroke-width="5"/><path d="M0-6h701" stroke="#785c44" stroke-width="6" stroke-dasharray="2 6"/>
-    <path d="M0-10h701" stroke="#795f49" stroke-width="2"/>
+    <use href="#arch" x="400"/><use href="#arch" x="500"/><use href="#arch" x="600"/><use href="#arch" x="700"/><use href="#arch" x="800"/>
+    <path d="M0 0h901" stroke="#795f49" stroke-width="5"/><path d="M0-6h901" stroke="#785c44" stroke-width="6" stroke-dasharray="2 6"/>
+    <path d="M0-10h901" stroke="#795f49" stroke-width="2"/>
   </g>
   <path fill="#9abc82" d="M0 321q170 3 273 68t307 64q161-1 219-56 93-31 284-51l517-59v313H0z"/>
   <path fill="url(#river)" d="M814 408q-128 22-24 45c125 18 190 5 215 36 49 53-252 69-309 111H282q226-70 496-86c304-19 12-41-38-61-65-26 20-41 74-45"/>
   <path fill="#fff2bc" d="M723 472l188 4-50 2zm14 69 151-11-103 12zm-227 33 204-9-69 7z"/>
   <g color="#377c72">
-    <use href="#grove" x="942" y="396"/><use href="#grove" x="1104" y="358"/><use href="#grove" x="1448" y="288"/>
+    <use href="#grove" x="936" y="352"/><use href="#grove" transform="translate(886 357) scale(.6)"/><use href="#grove" x="1104" y="358"/><use href="#grove" x="1448" y="288"/>
   </g>
   <use href="#house" x="1180" y="304"/><use href="#house" x="1257" y="295"/>
   <use href="#spire" x="1310" y="295"/><use href="#spire" transform="translate(1370 294) scale(.78)"/>
@@ -99,6 +99,7 @@
   <path fill="#374c4d" d="M1183 280l58-38 58 38h-8l-50-30-50 30z"/>
   <path fill="url(#windows)" d="M1195 288h95v80h-95z"/>
   <path fill="#fff3c6" d="M1194 286h9v71h-9zm23 0h9v71h-9zm30 0h9v71h-9zm29 0h9v71h-9z"/>
+  <path fill="#79a77a" d="M804 409q70-118 214-80v73l-200 28z"/>
   <path fill="url(#hill)" d="M859 434q120-23 193-52c143-45 219-4 351-72l197-61v351H790q449-141 69-166"/>
   <g color="#27756b">
     <use href="#grove" x="1340" y="341"/><use href="#grove" transform="translate(1043 405) scale(.72)"/>

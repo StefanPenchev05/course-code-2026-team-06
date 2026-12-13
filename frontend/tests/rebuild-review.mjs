@@ -75,7 +75,7 @@ async function verifyAcademicBrowse(page) {
   await program.selectOption({label:'Bachelor in Psychology'});
   const subjects = page.getByRole('list',{name:'Subjects in the selected program'});
   await subjects.getByRole('button',{name:/Software Engineering/}).click();
-  const results = page.locator('.tutor-result-list h3 a');
+  const results = page.locator('.tutor-results h3 a');
   await results.first().waitFor();
   const selection = new URL(page.url()).searchParams;
   const catalogResult = await page.request.get('/api/v1/tutors?' + selection);
@@ -171,7 +171,7 @@ try {
     await page.getByLabel(/username|email/i).fill('tutti-demo-' + role);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
-    await page.getByRole('heading', { name: /Welcome,/ }).waitFor();
+    await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty overview' : /Welcome,/ }).waitFor();
     for (const [i, route] of paths.entries()) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
@@ -261,7 +261,7 @@ try {
       const phone = await context.newPage();
       await phone.setViewportSize({width:390,height:844});
       await phone.goto(scopedSearch);
-      await phone.locator('.tutor-result-list h3 a').first().waitFor();
+      await phone.locator('.tutor-results h3 a').first().waitFor();
       for (const theme of ['light','dark']) {
         await phone.getByLabel('Appearance').selectOption(theme);
         const report = await auditPage(phone);

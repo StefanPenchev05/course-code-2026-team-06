@@ -51,7 +51,7 @@ async function login(role, name, password) {
   await username.fill('tutti-demo-' + role);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
-  await page.getByRole('heading', { name: 'Welcome, ' + name, exact: true }).waitFor();
+  await page.getByRole('heading', { name: role === 'coordinator' ? 'Faculty overview' : 'Welcome, ' + name, exact: true }).waitFor();
   assert.equal(new URL(page.url()).origin, origin);
   const me = await context.request.get('/api/v1/auth/me');
   assert.equal(me.status(), 200);
@@ -81,7 +81,6 @@ async function main() {
   assert.equal((await pending.request.get('/api/v1/tutors')).status(), 403);
   ok('pending account is restricted');
   stage = 'coordinator navigation';
-  await coordinator.getByRole('link', { name: 'Coordinator tools', exact: true }).click();
   await coordinator.getByRole('heading', { name: 'Faculty overview', exact: true }).waitFor();
   await coordinator.getByText('Approved tutors', { exact: true }).waitFor();
   await coordinator.getByRole('link', { name: 'Student registrations', exact: true }).click();
@@ -94,7 +93,7 @@ async function main() {
   assert.equal((await student.request.get('/api/v1/auth/me')).status(), 200);
   ok('student session survived reload');
   await student.setViewportSize({ width: 390, height: 844 });
-  await student.getByRole('button', { name: 'Open navigation' }).click();
+  await student.getByRole('navigation', { name: 'Main' }).waitFor();
   stage = 'tutor discovery and availability';
   await student.getByRole('link', { name: 'Find a tutor', exact: true }).first().click();
   await student.getByRole('button',{name:'Search by subject'}).click();
@@ -149,7 +148,7 @@ async function main() {
   await expect.poll(() => frames.get(tutor).includes(sessionId), { timeout: 14000 }).toBe(true);
   ok('authenticated tutor /ws received the new booking and queue updated without reload');
   stage = 'tutor acceptance and student live update';
-  await student.getByRole('button', { name: 'Open navigation' }).click();
+  await student.getByRole('navigation', { name: 'Main' }).waitFor();
   await student
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'My sessions', exact: true })

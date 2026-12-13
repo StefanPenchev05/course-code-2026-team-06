@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { approvedTutorWithFreeTime, bookWindow, loggedIn, verifiedStudent } from './backend';
+import { approvedTutor, approvedTutorWithFreeTime, bookWindow, loggedIn, verifiedStudent } from './backend';
 import { logIn } from './ui';
 
 // Browser journey for issue #33 (tutor answers and completes sessions) against the
@@ -101,4 +101,23 @@ test('a tutor declines one request with a reason and accepts another with a meet
   const studentCard = page.getByRole('listitem').filter({ hasText: 'Please accept me: recursion.' });
   await expect(studentCard.getByText('Confirmed', { exact: true })).toBeVisible();
   await expect(studentCard.getByRole('link', { name: 'https://teams.example/meet/e2e' })).toBeVisible();
+});
+
+test('a tutor can inspect their approved subjects and reach applications on a phone', async ({page}) => {
+  const tutor = await approvedTutor('mobile-tutor','I explain graphs and trees.',18);
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/login');
+  await logIn(page,tutor.email,tutor.password);
+  await page.getByRole('navigation',{name:'Main'}).getByRole('link',{name:'Teaching',exact:true}).click();
+  const subjects=page.getByRole('region',{name:'Subjects I teach'});
+  await expect(subjects.getByText('I explain graphs and trees.')).toBeVisible();
+  await expect(subjects.getByText('Active',{exact:true})).toBeVisible();
+  await subjects.getByRole('link',{name:'Apply for a subject'}).click();
+  await expect(page.getByRole('heading',{name:'Your applications'})).toBeVisible();
+  const menu=page.getByRole('button',{name:'Account and more'});
+  await menu.click();
+  await expect(page.getByRole('link',{name:'Teaching activity'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded','false');
 });

@@ -4,7 +4,7 @@
 .toolbar {position:sticky;top:0;background:var(--glass);backdrop-filter:blur(25px) saturate(155%);box-shadow:0 6px 22px #143d3606;z-index:10}
 .toolbar-inner,.brand,.guest-nav,.destinations,.utilities,.context-nav {display:flex;align-items:center}
 .toolbar-inner {position:relative;max-width:86rem;padding-inline:var(--gutter);margin:auto;min-height:4.7rem;gap:1.55rem;justify-content:space-between}
-.brand {font-size:1.68rem;letter-spacing:-.06em;gap:.45rem;color:var(--ink);font-weight:750;flex:none}
+.brand {font-size:1.68rem;letter-spacing:-.045em;gap:.45rem;color:var(--ink);font-weight:750;flex:none}
 .navigation {display:contents}
 .navigation a,.guest-nav {color:var(--quiet);font-size:var(--small);padding:.6rem .87rem;white-space:nowrap;letter-spacing:-.01em;flex:none}
 .navigation a.active {color:var(--accent);background:var(--mint)}
@@ -14,11 +14,11 @@
 .appearance select {position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .appearance:focus-within {outline:3px solid var(--focus)}
 .account {position:relative}
-.account .button {padding:.2rem .46rem;gap:.25rem}
-.account .avatar {width:2.13rem;font-size:var(--micro)}
+.account .button {background:var(--wash);padding:.2rem .46rem;gap:.25rem}
+.account .avatar {float:left;margin:.4rem .8rem 0 .4rem;width:2.5rem;font-size:var(--small)}
 .account-menu {position:absolute;right:0;top:calc(100% + .6rem);padding:.8rem;background:var(--paper);border-radius:1.1rem;box-shadow:var(--float);width:min(18rem,75vw);max-height:70svh;overflow:auto;z-index:2;border:1px solid var(--rule)}
 .account-menu>strong {display:block;padding:.45rem .8rem 0}
-.account-menu p {color:var(--quiet);padding:0 .8rem .75rem;margin-bottom:.3rem;font-size:var(--small);border-bottom:1px solid var(--rule)}
+.account-menu p {min-height:2.2rem;color:var(--quiet);padding:0 .8rem .75rem;margin-bottom:.3rem;font-size:var(--small);border-bottom:1px solid var(--rule)}
 .account-menu a {justify-content:start;width:100%;border-radius:.7rem;white-space:normal}
 .context-nav {position:absolute;top:100%;inset-inline:0;justify-content:safe center;padding:.4rem 1rem;overflow:auto;background:var(--canvas)}
 .context-nav a {font-size:.83rem;min-height:2.4rem}

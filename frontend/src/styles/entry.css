@@ -13,8 +13,8 @@
 .public-site .appearance {background:var(--glass)}
 .public-site:has(.entry) .app-footer {color:#fff;background:#103d42;padding:.6rem}
 .entry {display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(2rem,10svh,8rem) 1rem 2rem;gap:1rem}
-.entry h1 {font-size:clamp(3rem,6.4vw,6.25rem);font-weight:650;line-height:1.04;letter-spacing:-.068em}
-.entry em {font-family:Georgia,'Times New Roman',serif;color:var(--accent);font-weight:400;letter-spacing:-.063em}
+.entry h1 {font-size:clamp(3rem,6.4vw,6.25rem);font-weight:650;line-height:1.04;letter-spacing:-.042em}
+.entry em {font-family:Georgia,'Times New Roman',serif;color:var(--accent);font-weight:400;letter-spacing:-.045em}
 .invitation {max-width:29rem;font-size:clamp(1rem,1.58vw,1.23rem);letter-spacing:-.012em;line-height:1.48;text-wrap:balance}
 .entry-controls {width:min(100%,26rem)}
 .entry-controls:has(.alert,.dev-login,.enrollment[open]) {background:var(--glass);backdrop-filter:blur(26px);padding:1.3rem;box-shadow:var(--float);border-radius:1.6rem;width:min(100%,29rem)}
@@ -36,11 +36,12 @@ summary::-webkit-details-marker {display:none}
 .dev-login form {margin:1rem 0 .75rem;text-align:left;gap:.7rem}
 .dev-login .button {justify-self:stretch}
 @media(max-width:48rem) {
-  .entry {padding-top:9svh}
-  .public-site:has(.entry)::before {height:min(48svh,70vw);background-size:140% 100%;background-position:82% bottom}
+  .entry {padding-top:11svh}
+  .public-site:has(.entry)::before {height:min(50svh,92vw);background-size:135% 100%;background-position:55% bottom}
   .public-site .toolbar-inner {padding-top:.7rem}
-  .entry .university {padding-inline:1rem;font-size:.93rem}
+  .entry .university {padding-inline:1rem;font-size:.93rem;text-wrap:balance}
 }
+@media(max-width:27rem){.entry .university svg:last-child{display:none}}
 @media(max-height:44rem) {
   .entry {padding-top:1rem}
   .entry h1 {font-size:3rem}
