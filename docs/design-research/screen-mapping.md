@@ -1,0 +1,30 @@
+# Screen map and contract boundaries
+
+Routes on the left are browser locations. HTTP paths omit `/api/v1`. Reads use GET and decisions use POST unless marked otherwise. Sources link to the [observed workflows](competitive-analysis.md). The reference names indicate the closest structural analogue, not a claim that the product implements university policy.
+
+| Tutti screen | Reference workflow and structural adaptation | API and boundary |
+| --- | --- | --- |
+| /login, /register | Preply sign-in entry and Tutorful’s single entry action. Keep one public action area and a separate enrollment form | /auth/oidc/login, /auth/me, /auth/logout, /public/faculties and /public/faculties/{id}/programs. Development password login and registration remain gated |
+| / pending or rejected | Preply account prerequisite. Show the decision before the correction form | /auth/me, POST /auth/resubmit-verification. No self-approval |
+| / approved | Preply Find tutors and My lessons. Combine direct subject entry with dated next sessions | /programs/{id}/subjects, /sessions/me by status. Responses contain participant IDs, no inferred counterpart names |
+| /tutors, ?mode=browse, ?mode=direct | Preply subject selector and filter band. Default to the student’s program, pivot through faculty and level | /programs/{id}, /faculties, /faculties/{id}/programs, /programs/{id}/subjects, /subjects with shared_with where applicable. No subject popularity data |
+| /tutors?subject_id=… | Preply result rows and adjacent preview. One selected tutor’s times, linked identity, comparable ratings and relevant pitch | /subjects/{id}, /tutors with subject_id and optional faculty_id, program_id, level, limit and offset. No price, global availability filter or invented ranking |
+| /tutors/:id | Preply profile and action panel. Place free times alongside subject expertise | /tutors/{id}, /tutors/{id}/availability with from, to and paging. No media or individual reviews |
+| Request and receipt within profile | Preply trial booking. Start from the chosen interval, keep the note when switching, display pending confirmation | /public/policy, POST /sessions. No payment or automatic acceptance. Booking transaction checks conflicts |
+| /sessions, ?show=all or status | Preply My lessons and contextual actions. Agenda, calendar, status filter, cancellation, export, feedback and attendance | /sessions/me, /sessions/{id}, POST …/cancel, GET and POST …/feedback, POST …/no-show-reports. Calendar download is local. No rescheduling API |
+| /report and ?session=… | Preply lesson problem path. Separate optional session context from description | /sessions/{id}, POST /issues. No general chat or change to attendance |
+| /tutor-applications and ?apply=1 | Preply Become a tutor entry. Separate prior decisions from a new qualification | /tutor-applications/me, /programs/{id}/subjects, POST /tutor-applications with transcript. No editing an approved qualification |
+| /tutor | Preply lesson management. Requests and confirmed sessions in reading order with action controls on the request | /tutors/me/session-requests, POST …/{id}/accept or decline, /tutors/me/sessions/{id}/complete where allowed. No direct messaging |
+| /tutor/availability | Calendly list and calendar. Show dated times, reservation protection and removal | /tutors/me/availability, DELETE …/slots/{id}. No external calendar sync |
+| ?view=weekly and ?view=add | Calendly recurring versus specific hours. Use semester and zone, then exceptions or a one-off | /semesters, GET and POST …/rules, PATCH and DELETE …/rules/{id}, GET …/rules/{id}/exceptions, DELETE …/exceptions/{date}, POST …/slots. No mass overwrite |
+| /tutor/subjects, /tutor/activity | Preply tutor profile and private lesson management. Separate teaching scope, totals, upcoming work and feedback | /tutors/me, /tutors/me/activity, /tutors/me/feedback. No offering reactivation endpoint |
+| /coordinator, /coordinator/verifications and /:id | Linear Triage. Show registration work immediately and open a single decision | /coordinator/verifications and /{id}, POST …/approve or reject. Home faculty only |
+| /coordinator/tutor-applications and /:id | Linear intake and case. Status selector, private evidence and explicit decision | /coordinator/tutor-applications and /{id}, …/transcript, POST …/approve or reject. No public grades |
+| /coordinator/no-show-reports and /:id | Linear triage and decision. Split allegation from resolution | /coordinator/attendance-reports and /{id}, POST …/confirm or reject. Session faculty only |
+| /coordinator/issues and /:id | Linear Inbox and issue. Filter open or resolved, inspect evidence and resolve | /coordinator/issues and /{id}, POST …/resolve. No attendance decision here |
+| /coordinator/flags and /coordinator/users/:id | Linear intake and case history. Investigate before an explicit action | /coordinator/flagged-users, /coordinator/users/{id}/audit-history, POST …/suspend or reinstate. No automatic suspension |
+| /coordinator/tutors and /:id | Preply tutor list and profile adapted to a faculty directory. Overview, schedule and feedback are separate views | /coordinator/tutors and /{id}, …/schedule and …/feedback, POST /coordinator/sessions/{id}/cancel. No faculty-wide missing-coverage dataset |
+| /coordinator/participation and /coordinator/sponsor-reports | Linear list to detail. Separate faculty totals, report history and explicit creation | /coordinator/statistics, /coordinator/sponsor-reports/options, GET and POST /coordinator/sponsor-reports, …/{id}/export. Server decides eligibility and release |
+| Access denied, session expiry, unavailable and unknown routes | Preply account prerequisite pattern adapted to recovery. Give a clear return path | /auth/me and existing HTTP errors. Never display a protected record as fallback |
+
+The shared shell reads /public/sponsors. Existing HTTP cookies, same-origin checks, the /ws connection, availability watches and authorized refreshes remain authoritative. See [Identity](../modules/identity.md), [Tutoring](../modules/tutoring.md), [Scheduling](../modules/scheduling.md) and [Coordination](../modules/coordination.md).

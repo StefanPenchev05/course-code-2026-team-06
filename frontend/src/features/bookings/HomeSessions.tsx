@@ -1,3 +1,5 @@
+import { MODE_LABEL } from '../../shared/utils/datetime';
+import { CalendarDays } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { sessionsApi } from './api';
@@ -45,7 +47,7 @@ export function HomeSessions() {
     return () => controller.abort();
   }, [revision]);
   return (
-    <section className="home-sessions">
+    <section className="home-sessions panel">
       <header className="row">
         <h2>Upcoming sessions</h2>
         <Link to="/sessions">View all</Link>
@@ -66,17 +68,18 @@ export function HomeSessions() {
         <ul>
           {sessions.map((s) => (
             <li key={s.id}>
+              <span aria-hidden className="date-stamp"><small>{new Date(s.starts_at).toLocaleString(undefined,{month:'short'})}</small>{new Date(s.starts_at).getDate()}</span>
               <Link to={s.viewer_role === 'TUTOR' && s.status === 'REQUESTED' ? '/tutor' : '/sessions'}>
                 {s.subject_name}
               </Link>
               <time dateTime={s.starts_at}>
                 {new Date(s.starts_at).toLocaleString(undefined, {
                   weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
+                {' · '}{s.duration_minutes} min · {MODE_LABEL[s.mode]}
+                <span className="sr-only"> {new Date(s.starts_at).toLocaleDateString()}</span>
               </time>
               <span className={'badge badge--' + s.status.toLowerCase()}>
                 {s.status === 'ACCEPTED'
@@ -89,7 +92,7 @@ export function HomeSessions() {
           ))}
         </ul>
       ) : (
-        <p className="muted">No upcoming sessions.</p>
+        <div className="empty-agenda"><CalendarDays size={28} aria-hidden/><strong>No upcoming sessions.</strong><p>Choose a subject to request your first available time.</p></div>
       )}
     </section>
   );

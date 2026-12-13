@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router';
 
 export function Heading({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
@@ -13,15 +12,3 @@ export function Heading({ title, children, action }: { title: string; children?:
   );
 }
 
-export function TeachingNav() {
-  return (
-    <nav className="section-links" aria-label="Teaching tools">
-      <NavLink to="/tutor" end>
-        Sessions
-      </NavLink>
-      <NavLink to="/tutor/availability">Availability</NavLink>
-      <NavLink to="/tutor/subjects">Subjects</NavLink>
-      <NavLink to="/tutor/activity">Activity</NavLink>
-    </nav>
-  );
-}

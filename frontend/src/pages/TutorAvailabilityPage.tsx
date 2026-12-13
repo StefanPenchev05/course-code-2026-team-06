@@ -1,5 +1,4 @@
 import { Link, useSearchParams } from 'react-router';
-import { TeachingNav } from '../shared/components/Workspace';
 import { useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
 import { OneOffForm } from '../features/availability/OneOffForm';
@@ -37,7 +36,6 @@ export function TutorAvailabilityPage() {
   return (
     <section className="page availability">
       <h1>My availability</h1>
-      <TeachingNav />
       <div className="button-row">
         <Link className="button button--primary" to="?view=add">
           Add time

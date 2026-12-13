@@ -78,10 +78,16 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await ownSubjects.getByRole('button', { name: new RegExp(subjectName) }).click();
   const searchURL = page.url();
 
-  await card.getByRole('button', { name: 'Preview next free time' }).click();
-  await expect(card.locator('time')).toHaveAttribute('datetime', new RegExp(window.startsAt.toISOString().slice(0, 19)));
-  await expect(card).toContainText(TIME_ZONE);
+  const preview = page.getByRole('complementary', { name: 'Availability for ' + tutor.name });
+  const toggle = card.getByRole('button', { name: /free time/ });
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  await expect(preview.locator('time')).toHaveAttribute('datetime', new RegExp(window.startsAt.toISOString().slice(0, 19)));
+  await expect(preview).toContainText(TIME_ZONE);
+  await page.setViewportSize({width:375,height:812});
+  await expect(card.getByRole('complementary')).toBeVisible();
   await card.getByRole('button', { name: 'Hide free time' }).click();
+  await expect(preview).toHaveCount(0);
+  await page.setViewportSize({width:1280,height:800});
 
   // Profile: offering, rating count and the published free time in the student's time zone.
   await page.getByRole('link', { name: tutor.name, exact:true }).click();

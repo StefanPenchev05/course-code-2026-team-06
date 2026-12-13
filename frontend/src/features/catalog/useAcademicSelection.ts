@@ -6,7 +6,7 @@ import type { DegreeLevel, Subject } from './types';
 
 type Snapshot<T> = { key: string; data: T } | { key: string; error: unknown };
 
-function useCatalogRead<T>(scope: string, read: (signal: AbortSignal) => Promise<T>) {
+export function useCatalogRead<T>(scope: string, read: (signal: AbortSignal) => Promise<T>) {
   const [version, setVersion] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot<T>>();
   const key = JSON.stringify([scope, version]);

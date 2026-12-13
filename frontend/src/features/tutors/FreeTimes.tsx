@@ -104,7 +104,7 @@ export function FreeTimes({
     );
   return (
     <section aria-labelledby="free-times-heading">
-      <h2 id="free-times-heading">Free times</h2>
+      <h2 id="free-times-heading" tabIndex={-1}>Free times</h2>
       <p className="muted">
         {range.format(from)} – {range.format(new Date(to.getTime() - 1))}, shown in your time zone ({timeZone}).
       </p>

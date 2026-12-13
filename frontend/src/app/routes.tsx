@@ -16,10 +16,8 @@ import { TutorApplicationsPage } from '../pages/TutorApplicationsPage';
 import { TutorActivityPage } from '../pages/TutorActivityPage';
 import { ReportProblemPage } from '../pages/ReportProblemPage';
 
-/**
- * All screens of the app. Replace a ComingSoonPage with the real page when
- * its issue is implemented; the issue number is shown on the placeholder.
- */
+import { WorkspaceLayout } from './WorkspaceLayout';
+
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -50,15 +48,40 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="tutor" />,
             children: [
+{element:<WorkspaceLayout/>,children:[
               { path: 'tutor/availability', element: <TutorAvailabilityPage /> },
               { path: 'tutor', element: <TeachingPage /> },
               { path: 'tutor/subjects', element: <TeachingSubjectsPage /> },
               { path: 'tutor/activity', element: <TutorActivityPage /> },
+]},
             ],
           },
           {
             element: <RequireRole role="coordinator" />,
             children: [
+              {
+                path: 'coordinator/participation',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorParticipationPage')).CoordinatorParticipationPage,
+                }),
+              },
+              {
+                path: 'coordinator/tutors',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorTutorsPage')).CoordinatorTutorsPage,
+                }),
+              },
+              {
+                path: 'coordinator/tutors/:id',
+                lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorPage')).CoordinatorTutorPage }),
+              },
+              {
+                path: 'coordinator/sponsor-reports',
+                lazy: async () => ({
+                  Component: (await import('../pages/CoordinatorSponsorReportsPage')).CoordinatorSponsorReportsPage,
+                }),
+              },
+{element:<WorkspaceLayout reviews/>,children:[
               {
                 path: 'coordinator/tutor-applications',
                 lazy: async () => ({
@@ -75,22 +98,6 @@ export const routes: RouteObject[] = [
               {
                 path: 'coordinator',
                 lazy: async () => ({ Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage }),
-              },
-              {
-                path: 'coordinator/participation',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorParticipationPage')).CoordinatorParticipationPage,
-                }),
-              },
-              {
-                path: 'coordinator/tutors',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorTutorsPage')).CoordinatorTutorsPage,
-                }),
-              },
-              {
-                path: 'coordinator/tutors/:id',
-                lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorPage')).CoordinatorTutorPage }),
               },
               {
                 path: 'coordinator/verifications',
@@ -133,13 +140,7 @@ export const routes: RouteObject[] = [
               {
                 path: 'coordinator/users/:id',
                 lazy: async () => ({ Component: (await import('../pages/CoordinatorUserPage')).CoordinatorUserPage }),
-              },
-              {
-                path: 'coordinator/sponsor-reports',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorSponsorReportsPage')).CoordinatorSponsorReportsPage,
-                }),
-              },
+              },]},
             ],
           },
         ],

@@ -1,3 +1,4 @@
+import { ProgramShortcuts } from '../features/catalog';
 import { ArrowRight } from 'lucide-react';
 import { Link, Navigate } from 'react-router';
 import { HomeSessions } from '../features/bookings/HomeSessions';
@@ -47,7 +48,10 @@ export function HomePage() {
         )}
       </header>
       <VerificationNotice />
-      {user.verified_student && <HomeSessions />}
+      {user.verified_student && <div className={user.program_id?'home-columns':'home-single'}>
+          <HomeSessions />
+          {user.program_id && <ProgramShortcuts id={user.program_id}/>}
+        </div>}
     </section>
   );
 }
