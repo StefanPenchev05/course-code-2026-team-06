@@ -67,7 +67,7 @@ figure {
 body {
   overflow-wrap: anywhere;
 }
-ul {
+:where(ul) {
   padding: 0;
   list-style: none;
 }
@@ -415,6 +415,9 @@ textarea {
 }
 .badge {
   display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
   align-items: center;
   gap: 0.38rem;
   background: var(--wash);

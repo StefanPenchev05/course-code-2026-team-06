@@ -92,8 +92,13 @@ src/
 tests/e2e/                # Playwright browser journeys against the real backend (no mocks)
 ```
 
-Suggested feature folders as the issues land: `features/tutoring`, `features/scheduling`,
-`features/feedback`, `features/coordination`.
+### Workspaces and API limits
+
+- Students can start from their program subjects or search across faculties. Tutor search passes the student's program as `shared_with` to the catalog. Scheduling checks eligibility again when the student requests a session.
+- Tutors keep their student tools. Teaching displays active and inactive offerings from `GET /api/v1/tutors/me`. Tutors can apply for another subject and manage availability. The API has no action to edit or reactivate an approved offering.
+- Coordinators can inspect faculty statistics, filter the tutor directory by subject and review individual schedules. The API does not provide a faculty-wide report listing every subject without tutor coverage.
+
+Use `shared/components/Workspace.tsx` for page headings and task links. Define shared color, type and spacing values in `styles/foundation.css`. The app follows the device theme by default and respects reduced motion, reduced transparency and increased contrast preferences.
 
 ---
 

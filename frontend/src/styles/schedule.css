@@ -325,7 +325,16 @@
 .planners .form {
   margin-top: 0.7rem;
 }
+.planners .filters__row > .field:has(select[name='semester']) {
+  flex-basis: 100%;
+}
+.planners .filters__row > .field:has(select[name='mode'], input[name='zone']) {
+  flex-basis: 13rem;
+}
 @media (max-width: 40rem) {
+  .planners .filters__row > .field:not(:has(input[type='time'])) {
+    flex-basis: 100%;
+  }
   .agenda-entry {
     grid-template-columns: 1fr;
     gap: 0.7rem;

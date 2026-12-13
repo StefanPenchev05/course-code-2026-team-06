@@ -114,14 +114,22 @@ test('a tutor declines one request with a reason and accepts another with a meet
 });
 
 test('a tutor can inspect their approved subjects and reach applications on a phone', async ({ page }) => {
-  const tutor = await approvedTutor('mobile-tutor', 'I explain graphs and trees.', 18);
+  const description = 'I explain graphs and trees. Bring a problem you want to solve together.';
+  const tutor = await approvedTutor('mobile-tutor', description, 18);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/login');
   await logIn(page, tutor.email, tutor.password);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching', exact: true }).click();
   const subjects = page.getByRole('region', { name: 'Subjects I teach' });
-  await expect(subjects.getByText('I explain graphs and trees.')).toBeVisible();
-  await expect(subjects.getByText('Active', { exact: true })).toBeVisible();
+  await expect(subjects.getByText(description)).toBeVisible();
+  const status = subjects.getByText('Active', { exact: true });
+  await expect(status).toBeVisible();
+  const lines = await status.evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getClientRects().length;
+  });
+  expect(lines).toBe(1);
   await subjects.getByRole('link', { name: 'Apply for a subject' }).click();
   await expect(page.getByRole('heading', { name: 'Your applications' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Account and more' });

@@ -74,7 +74,6 @@ export function DevPasswordLogin({ onSubmit }: { onSubmit?: () => void }) {
         />
         <TextField
           label="Password"
-          
           type="password"
           name="password"
           autoComplete="current-password"
