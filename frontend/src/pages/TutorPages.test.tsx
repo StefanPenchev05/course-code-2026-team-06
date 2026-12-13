@@ -54,6 +54,36 @@ const PROGRAM_ID = '00000000-0000-0000-0000-000000000111';
 const OTHER_SUBJECT = { id: '00000000-0000-0000-0000-000000000222', code: 'DB-1', name: 'Databases' };
 
 describe('TutorSearchPage', () => {
+  it('links home subjects to the same eligible tutor list as program search', async () => {
+    const { calls } = mockApi({
+      ...catalog,
+      'GET /api/v1/auth/me': () => json(200, { ...verifiedStudent, program_id: PROGRAM_ID }),
+      'GET /api/v1/sessions/me': () => json(200, { data: [], pagination: { has_more: false } }),
+      [`GET /api/v1/programs/${PROGRAM_ID}/subjects`]: () => json(200, { data: [SUBJECT], pagination: { has_more: false } }),
+      'GET /api/v1/tutors': () => json(200, { data: [MATCH], pagination: { has_more: false } }),
+    });
+    const router = renderAt('/');
+    await userEvent.click(await screen.findByRole('link', { name: /Algorithms/ }));
+    expect(await screen.findByRole('link', { name: MATCH.name })).toBeVisible();
+    expect(router.state.location.search).toBe('?subject_id=' + SUBJECT.id);
+    expect(calls.some(({ url }) => url.startsWith('/api/v1/tutors?subject_id=' + SUBJECT.id))).toBe(true);
+  });
+
+  it('keeps subject selection usable while the program summary retries', async () => {
+    let fail = true;
+    mockApi({
+      'GET /api/v1/auth/me': () => json(200, { ...verifiedStudent, program_id: PROGRAM_ID }),
+      [`GET /api/v1/programs/${PROGRAM_ID}/subjects`]: () => json(200, { data: [SUBJECT], pagination: { has_more: false } }),
+      [`GET /api/v1/programs/${PROGRAM_ID}`]: () => fail ? json(500) : json(200, { data: { name: 'Computing', faculty: { name: 'Engineering' } } }),
+    });
+    renderAt('/tutors');
+    expect(await screen.findByRole('button', { name: /Algorithms/ })).toBeEnabled();
+    fail = false;
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry program details' }));
+    expect(await screen.findByText('Engineering')).toBeVisible();
+    expect(screen.getByText('Computing')).toBeVisible();
+  });
+
   it("lists the chosen program's subjects without typing, and filters them", async () => {
     const { calls } = mockApi({
       'GET /api/v1/auth/me': () => json(200, { ...verifiedStudent, program_id: PROGRAM_ID }),

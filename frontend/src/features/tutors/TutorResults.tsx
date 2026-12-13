@@ -1,4 +1,4 @@
-import {CalendarDays, ArrowRight} from 'lucide-react';
+import { CalendarDays, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NextFreeTime } from './NextFreeTime';
 import { Avatar } from '../../shared/ui/Avatar';
@@ -21,13 +21,13 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
   // Default to the first match only when the preview fits alongside the list.
   // An explicit choice (including closing it) survives a viewport change.
   const [preview, setPreview] = useState<string | null>();
-  const [wide,setWide]=useState(()=>window.matchMedia?.('(min-width: 62rem)').matches??false);
-  useEffect(()=>{
-    const query=window.matchMedia?.('(min-width: 62rem)');
-    const resize=()=>setWide(query.matches);
-    query?.addEventListener?.('change',resize);
-    return ()=>query?.removeEventListener?.('change',resize);
-  },[]);
+  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 62rem)').matches ?? false);
+  useEffect(() => {
+    const query = window.matchMedia?.('(min-width: 62rem)');
+    const resize = () => setWide(query.matches);
+    query?.addEventListener?.('change', resize);
+    return () => query?.removeEventListener?.('change', resize);
+  }, []);
   const [results, setResults] = useState<Results | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -118,13 +118,17 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
     }
   }
 
-  const selected=preview===undefined && wide ? current.items[0] : current.items.find(item=>item.id===preview);
-  const panel=selected && (
-    <aside id="time-preview" className="time-preview panel" aria-label={'Availability for '+selected.name}>
-      <h3><CalendarDays size={20} aria-hidden/> Next free time</h3>
+  const selected = preview === undefined && wide ? current.items[0] : current.items.find((item) => item.id === preview);
+  const panel = selected && (
+    <aside id="time-preview" className="time-preview panel" aria-label={'Availability for ' + selected.name}>
+      <h3>
+        <CalendarDays size={20} aria-hidden /> Next free time
+      </h3>
       <strong>{selected.name}</strong>
-      <NextFreeTime key={selected.id} tutorId={selected.id}/>
-      <Link to={`/tutors/${selected.id}${search}#free-times-heading`}>View full schedule <ArrowRight size={16} aria-hidden/></Link>
+      <NextFreeTime key={selected.id} tutorId={selected.id} />
+      <Link to={`/tutors/${selected.id}${search}#free-times-heading`}>
+        View full schedule <ArrowRight size={16} aria-hidden />
+      </Link>
     </aside>
   );
   return (
@@ -133,38 +137,49 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
         {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
         {current.hasMore ? ' so far' : ''}
       </h2>
-      <div className={selected && wide?'comparison with-preview':'comparison'}>
-      <ul className="matches">
-        {current.items.map((tutor) => {
-         const active=selected?.id===tutor.id;
-         return (
-          <li key={tutor.id}>
-          <div className="match panel" data-selected={active}>
-            <Avatar name={tutor.name} />
-            <div className="identity">
-              <h3 className="card__title">
-                <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}</Link>
-              </h3>
-              <p className="result-rating" aria-label="Student rating">{ratingText(tutor)}</p>
-            </div>
-            <p className="result-description">{tutor.offering.description || tutor.description}</p>
-            <div className="result-actions">
-              <Link className="button button--primary" to={`/tutors/${tutor.id}${search}`} aria-label={'View profile for ' + tutor.name}>
-                View profile <ArrowRight size={16} aria-hidden/>
-              </Link>
-              <Button variant="outline" size="small" className="preview-time"
-                aria-expanded={active} aria-controls={active?'time-preview':undefined}
-                onClick={() => setPreview(active ? null : tutor.id)}>
-                {active ? 'Hide free time' : 'Preview next free time'}
-              </Button>
-            </div>
-          </div>
-          {!wide && active && panel}
-          </li>
-         );
-        })}
-      </ul>
-      {wide && panel}
+      <div className={selected && wide ? 'comparison with-preview' : 'comparison'}>
+        <ul className="matches">
+          {current.items.map((tutor) => {
+            const active = selected?.id === tutor.id;
+            return (
+              <li key={tutor.id}>
+                <div className="match panel" data-selected={active}>
+                  <Avatar name={tutor.name} />
+                  <div className="identity">
+                    <h3 className="card__title">
+                      <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}</Link>
+                    </h3>
+                    <p className="result-rating" aria-label="Student rating">
+                      {ratingText(tutor)}
+                    </p>
+                  </div>
+                  <p className="result-description">{tutor.offering.description || tutor.description}</p>
+                  <div className="result-actions">
+                    <Link
+                      className="button button--primary"
+                      to={`/tutors/${tutor.id}${search}`}
+                      aria-label={'View profile for ' + tutor.name}
+                    >
+                      View profile <ArrowRight size={16} aria-hidden />
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="small"
+                      className="preview-time"
+                      aria-expanded={active}
+                      aria-controls={active ? 'time-preview' : undefined}
+                      onClick={() => setPreview(active ? null : tutor.id)}
+                    >
+                      {active ? 'Hide free time' : 'Preview next free time'}
+                    </Button>
+                  </div>
+                </div>
+                {!wide && active && panel}
+              </li>
+            );
+          })}
+        </ul>
+        {wide && panel}
       </div>
       {moreError && <Alert>{moreError}</Alert>}
       {current.hasMore && (

@@ -19,7 +19,7 @@ export function Navigation({ user, busy, onLogout }: { user: CurrentUser; busy: 
   const { pathname } = useLocation();
   const coordinator = hasRole(user, 'coordinator');
   const faculty = coordinator && (pathname.startsWith('/coordinator') || !user.verified_student);
-  const reviewing=faculty && !/^\/coordinator\/(tutors|participation|sponsor-reports)(\/|$)/.test(pathname);
+  const reviewing = faculty && !/^\/coordinator\/(tutors|participation|sponsor-reports)(\/|$)/.test(pathname);
   const tutor = hasRole(user, 'tutor');
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -38,18 +38,29 @@ export function Navigation({ user, busy, onLogout }: { user: CurrentUser; busy: 
       <div className="destinations">
         {faculty ? (
           <>
-            <Link to="/coordinator" className={reviewing?"active":undefined} aria-current={reviewing?"page":undefined}>
+            <Link
+              to="/coordinator"
+              className={reviewing ? 'active' : undefined}
+              aria-current={reviewing ? 'page' : undefined}
+            >
               Reviews
             </Link>
             <NavLink to="/coordinator/tutors">Tutors</NavLink>
-            <NavLink className={({isActive})=>isActive||pathname==="/coordinator/sponsor-reports"?"active":""} to="/coordinator/participation">Participation</NavLink>
+            <NavLink
+              className={({ isActive }) => (isActive || pathname === '/coordinator/sponsor-reports' ? 'active' : '')}
+              to="/coordinator/participation"
+            >
+              Participation
+            </NavLink>
           </>
         ) : (
           <>
             {user.verified_student && (
               <>
-                <NavLink to="/" end>Home</NavLink>
-<NavLink to="/tutors">Find a tutor</NavLink>
+                <NavLink to="/" end>
+                  Home
+                </NavLink>
+                <NavLink to="/tutors">Find a tutor</NavLink>
                 <NavLink to="/sessions">My sessions</NavLink>
               </>
             )}

@@ -86,7 +86,7 @@ src/
 │   ├── api/client.ts     # the ONLY place that calls fetch
 │   ├── api/errors.ts     # errorMessage(): API error → sentence for the user
 │   ├── hooks/            # useFocusOnFailure (move focus to the problem after a failed submit)
-│   ├── components/       # shared page headings and teaching navigation
+│   ├── components/       # shared page headings
 │   └── ui/               # Button, TextField, SelectField, Alert, Spinner, PageLoader
 └── test/                 # unit-test setup and the fetch mock (mockApi, a TEST DOUBLE)
 tests/e2e/                # Playwright browser journeys against the real backend (no mocks)
@@ -94,12 +94,12 @@ tests/e2e/                # Playwright browser journeys against the real backend
 
 ### Workspaces and API limits
 
-- **Students** start at `/tutors` with their program subjects. Choosing one opens the matching tutors. Faculty browsing reveals study level and program after faculty selection, then shared subjects. The URL keeps the academic selection when returning from a tutor profile. The catalog receives `shared_with` for eligible subjects and Scheduling checks eligibility again on submission. Choosing a time opens the request form. **My sessions** keeps secondary actions under **Session options**.
+- **Verified students** start at `/` with upcoming sessions and shortcuts to the first four subjects in their program. **Find a tutor** opens the full searchable list at `/tutors`. Choosing a subject opens matching tutors. A wide screen previews the first match’s availability beside the results. On a phone the preview opens within the selected result. Faculty browsing reveals study level and program after faculty selection, then shared subjects. The URL keeps the academic selection when returning from a tutor profile. The catalog receives `shared_with` for eligible subjects and Scheduling checks eligibility again on submission. Choosing a time opens the request form. **My sessions** keeps secondary actions under **Session options**.
 - **Tutors** keep their student tools. **Teaching** opens the session queue. **Availability** lists upcoming times, with separate views for a single time (`?view=add`) and weekly times (`?view=weekly`). **Subjects** at `/tutor/subjects` displays active and inactive offerings from `GET /api/v1/tutors/me`. The API has no action to edit or reactivate an approved offering. **Activity** holds teaching statistics.
 - **Account and more** contains appearance preferences, problem reporting and tutor applications when eligible. First-time applicants see the form directly. Returning applicants see their history and can start another application at `/tutor-applications?apply=1` once the pending decision is resolved.
-- **Coordinators** start in **Reviews**. **Tutors** opens the faculty directory with a subject filter and individual overview, schedule and feedback views. **Participation** at `/coordinator/participation` groups faculty statistics and access to sponsor reports. The API does not provide a faculty-wide report listing every subject without tutor coverage.
+- **Coordinators** start in **Reviews** with the registration queue. The queue selector stays beside the current work on a wide screen and opens above the list or decision on a phone. **Tutors** opens the faculty directory with a subject filter and individual overview, schedule and feedback views. **Participation** at `/coordinator/participation` groups faculty statistics and access to sponsor reports. The API does not provide a faculty-wide report listing every subject without tutor coverage.
 
-Use `shared/components/Workspace.tsx` for page headings and teaching navigation. Define shared color, type and spacing values in `styles/foundation.css`. The app follows the device theme by default and respects reduced motion, reduced transparency and increased contrast preferences.
+Use `shared/components/Workspace.tsx` for page headings and `app/WorkspaceLayout.tsx` for Teaching and Reviews navigation. See the [screen map](../docs/design-research/screen-mapping.md) and [design decisions](../docs/design-research/design-decisions.md). Define shared color, type and spacing values in `styles/foundation.css`. The app follows the device theme by default and respects reduced motion, reduced transparency and increased contrast preferences.
 
 ---
 

@@ -11,11 +11,16 @@ export const catalogApi = {
       .get<DataList<Program>>(`/public/faculties/${encodeURIComponent(facultyId)}/programs`, { signal })
       .then((result) => result.data),
 
-  program: (id:string, signal:AbortSignal) =>
-    api.get<{data: Program & {faculty:Faculty}}>(`/programs/${encodeURIComponent(id)}`,{signal}).then(result=>result.data),
-  faculties: (signal?: AbortSignal) => api.get<DataList<Faculty>>('/faculties', { signal }).then((result) => result.data),
+  program: (id: string, signal: AbortSignal) =>
+    api
+      .get<{ data: Program & { faculty: Faculty } }>(`/programs/${encodeURIComponent(id)}`, { signal })
+      .then((result) => result.data),
+  faculties: (signal?: AbortSignal) =>
+    api.get<DataList<Faculty>>('/faculties', { signal }).then((result) => result.data),
   programs: (facultyId: string, level: DegreeLevel | undefined, signal: AbortSignal) =>
-    api.get<DataList<Program>>(`/faculties/${encodeURIComponent(facultyId)}/programs`, { query: {level}, signal }).then(result => result.data),
+    api
+      .get<DataList<Program>>(`/faculties/${encodeURIComponent(facultyId)}/programs`, { query: { level }, signal })
+      .then((result) => result.data),
   /**
    * Search all subjects by code or name (q: at most 100 characters). With sharedWith,
    * only subjects that also belong to that program (a student's own program, D03).

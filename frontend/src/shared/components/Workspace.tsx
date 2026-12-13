@@ -11,4 +11,3 @@ export function Heading({ title, children, action }: { title: string; children?:
     </header>
   );
 }
-

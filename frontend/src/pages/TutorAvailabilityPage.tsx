@@ -1,3 +1,4 @@
+import { Plus, Repeat } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
@@ -35,15 +36,17 @@ export function TutorAvailabilityPage() {
     );
   return (
     <section className="page availability">
-      <h1>My availability</h1>
-      <div className="button-row">
-        <Link className="button button--primary" to="?view=add">
-          Add time
-        </Link>
-        <Link className="button button--link" to="?view=weekly">
-          Weekly times
-        </Link>
-      </div>
+      <header className="row">
+        <h1>My availability</h1>
+        <div className="button-row">
+          <Link className="button button--primary" to="?view=add">
+            <Plus aria-hidden size={18} /> Add time
+          </Link>
+          <Link className="button button--outline" to="?view=weekly">
+            <Repeat aria-hidden size={17} /> Weekly times
+          </Link>
+        </div>
+      </header>
       <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
     </section>
   );

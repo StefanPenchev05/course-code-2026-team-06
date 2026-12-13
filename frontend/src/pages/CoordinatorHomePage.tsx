@@ -5,7 +5,7 @@ export function CoordinatorHomePage() {
   return (
     <section className="page records">
       <Heading title="Faculty reviews">Student registrations awaiting verification</Heading>
-      <VerificationQueue/>
+      <VerificationQueue compact />
     </section>
   );
 }

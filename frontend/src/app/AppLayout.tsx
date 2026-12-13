@@ -15,7 +15,7 @@ export function AppLayout() {
   // These query changes replace the screen, unlike inline filters and status tabs.
   const params = new URLSearchParams(search);
   let stage = null;
-  if (pathname === '/tutors') stage = params.get('subject_id');
+  if (pathname === '/tutors') stage = params.get('subject_id') ?? (params.size ? 'filters' : null);
   if (pathname === '/tutor/availability') stage = params.get('view');
   if (pathname === '/tutor-applications') stage = params.get('apply');
   const screenKey = JSON.stringify([pathname, stage]);

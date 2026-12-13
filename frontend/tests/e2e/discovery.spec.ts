@@ -39,7 +39,9 @@ test('a student finds an approved tutor for a subject and sees the profile with 
 
   await page.goto('/login');
   await logIn(page, learner.email, learner.password);
+  await expect(page.getByRole('link', { name: new RegExp(subjectCode) })).toHaveAttribute('href', '/tutors?subject_id=' + subjectId);
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
+  await expect(page.getByText(testCatalog().facultyName, {exact:true})).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Find a tutor' })).toBeVisible();
 
   await page.getByRole('button',{name:'Browse by faculty'}).click();

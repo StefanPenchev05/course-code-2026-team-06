@@ -15,13 +15,14 @@ import { PublicOnly, RequireAuth, RequireRole } from './guards';
 import { TutorApplicationsPage } from '../pages/TutorApplicationsPage';
 import { TutorActivityPage } from '../pages/TutorActivityPage';
 import { ReportProblemPage } from '../pages/ReportProblemPage';
-
+import { PageLoader } from '../shared/ui';
 import { WorkspaceLayout } from './WorkspaceLayout';
 
 export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppLayout />,
+    hydrateFallbackElement: <PageLoader />,
     errorElement: <RouteErrorPage />,
     children: [
       {
@@ -48,12 +49,15 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="tutor" />,
             children: [
-{element:<WorkspaceLayout/>,children:[
-              { path: 'tutor/availability', element: <TutorAvailabilityPage /> },
-              { path: 'tutor', element: <TeachingPage /> },
-              { path: 'tutor/subjects', element: <TeachingSubjectsPage /> },
-              { path: 'tutor/activity', element: <TutorActivityPage /> },
-]},
+              {
+                element: <WorkspaceLayout />,
+                children: [
+                  { path: 'tutor/availability', element: <TutorAvailabilityPage /> },
+                  { path: 'tutor', element: <TeachingPage /> },
+                  { path: 'tutor/subjects', element: <TeachingSubjectsPage /> },
+                  { path: 'tutor/activity', element: <TutorActivityPage /> },
+                ],
+              },
             ],
           },
           {
@@ -81,66 +85,79 @@ export const routes: RouteObject[] = [
                   Component: (await import('../pages/CoordinatorSponsorReportsPage')).CoordinatorSponsorReportsPage,
                 }),
               },
-{element:<WorkspaceLayout reviews/>,children:[
               {
-                path: 'coordinator/tutor-applications',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorTutorApplicationsPage'))
-                    .CoordinatorTutorApplicationsPage,
-                }),
+                element: <WorkspaceLayout reviews />,
+                children: [
+                  {
+                    path: 'coordinator/tutor-applications',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorTutorApplicationsPage'))
+                        .CoordinatorTutorApplicationsPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/tutor-applications/:id',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorTutorApplicationPage'))
+                        .CoordinatorTutorApplicationPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/verifications',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorVerificationsPage')).CoordinatorVerificationsPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/verifications/:id',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorVerificationPage')).CoordinatorVerificationPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/issues',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorIssuesPage')).CoordinatorIssuesPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/issues/:id',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorIssuePage')).CoordinatorIssuePage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/no-show-reports',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorNoShowReportsPage')).CoordinatorNoShowReportsPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/no-show-reports/:id',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorNoShowReportPage')).CoordinatorNoShowReportPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/flags',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorFlagsPage')).CoordinatorFlagsPage,
+                    }),
+                  },
+                  {
+                    path: 'coordinator/users/:id',
+                    lazy: async () => ({
+                      Component: (await import('../pages/CoordinatorUserPage')).CoordinatorUserPage,
+                    }),
+                  },
+                ],
               },
-              {
-                path: 'coordinator/tutor-applications/:id',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorTutorApplicationPage')).CoordinatorTutorApplicationPage,
-                }),
-              },
-              {
-                path: 'coordinator',
-                lazy: async () => ({ Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage }),
-              },
-              {
-                path: 'coordinator/verifications',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorVerificationsPage')).CoordinatorVerificationsPage,
-                }),
-              },
-              {
-                path: 'coordinator/verifications/:id',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorVerificationPage')).CoordinatorVerificationPage,
-                }),
-              },
-              {
-                path: 'coordinator/issues',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorIssuesPage')).CoordinatorIssuesPage,
-                }),
-              },
-              {
-                path: 'coordinator/issues/:id',
-                lazy: async () => ({ Component: (await import('../pages/CoordinatorIssuePage')).CoordinatorIssuePage }),
-              },
-              {
-                path: 'coordinator/no-show-reports',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorNoShowReportsPage')).CoordinatorNoShowReportsPage,
-                }),
-              },
-              {
-                path: 'coordinator/no-show-reports/:id',
-                lazy: async () => ({
-                  Component: (await import('../pages/CoordinatorNoShowReportPage')).CoordinatorNoShowReportPage,
-                }),
-              },
-              {
-                path: 'coordinator/flags',
-                lazy: async () => ({ Component: (await import('../pages/CoordinatorFlagsPage')).CoordinatorFlagsPage }),
-              },
-              {
-                path: 'coordinator/users/:id',
-                lazy: async () => ({ Component: (await import('../pages/CoordinatorUserPage')).CoordinatorUserPage }),
-              },]},
             ],
           },
         ],

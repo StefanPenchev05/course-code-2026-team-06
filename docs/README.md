@@ -8,6 +8,7 @@ The documents are grouped by purpose. The code layout is described in the root [
 | [Deliverable_2](Deliverable_2/) | Deliverable 2 report (software architecture and MVP) and its readiness checklist |
 | [requirements](requirements/) | Requirement decisions made after Deliverable 1 and the traceability matrix |
 | [modules](modules/) | How each backend module works: API, rules, storage, real-time events and tests |
+| [design-research](design-research/competitive-analysis.md) | Six product comparisons, reference choices, navigation, screen-to-API mapping and visual checks |
 | [frontend-rebuild](frontend-rebuild/) | The rebuilt React frontend: which screen uses which API, its verification notes and the proposed transcript-evidence contract |
 | [guides](guides/) | How to run the local demo, the local sign-in provider and semester maintenance |
 | [verification](verification/) | Load measurements and verification reports for specific issues |

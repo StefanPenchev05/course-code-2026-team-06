@@ -21,7 +21,7 @@ export function TutorProfilePage() {
 
 function TutorProfileDetails({ id }: { id: string }) {
   const [params] = useSearchParams();
-  const { hash }=useLocation();
+  const { hash } = useLocation();
   const searchedSubject = params.get('subject_id');
   const [load, setLoad] = useState<Load | null>(null);
   // Booking (#32): step 1 picks a free time, step 2 fills in the form, step 3 sends it.
@@ -60,10 +60,10 @@ function TutorProfileDetails({ id }: { id: string }) {
   );
 
   const current = load?.id === id ? load : null;
-  const loaded=current?.status==='ok';
-  useEffect(()=>{
-    if(loaded && hash==='#free-times-heading') document.getElementById('free-times-heading')?.focus();
-  },[hash,loaded]);
+  const loaded = current?.status === 'ok';
+  useEffect(() => {
+    if (loaded && hash === '#free-times-heading') document.getElementById('free-times-heading')?.focus();
+  }, [hash, loaded]);
   if (!current) return <ContentSkeleton layout="profile" label="Loading tutor…" />;
 
   if (current.status === 'error') {
@@ -105,7 +105,13 @@ function TutorProfileDetails({ id }: { id: string }) {
 
           <div hidden={requesting || !!booked}>
             <p className="card__meta">{ratingText(profile)}</p>
-            <Button className="jump-times" variant="secondary" onClick={()=>document.getElementById('free-times-heading')?.focus()}>View free times</Button>
+            <Button
+              className="jump-times"
+              variant="secondary"
+              onClick={() => document.getElementById('free-times-heading')?.focus()}
+            >
+              View free times
+            </Button>
             {profile.description && <p>{profile.description}</p>}
 
             <section aria-labelledby="offerings-heading">
@@ -152,11 +158,7 @@ function TutorProfileDetails({ id }: { id: string }) {
                 // Re-check an open booking form against the fresh free times. Never claim the time was
                 // booked by someone: the server only says it is no longer free.
                 const current = chosenRef.current;
-                const loaded=current?.status==='ok';
-  useEffect(()=>{
-    if(loaded && hash==='#free-times-heading') document.getElementById('free-times-heading')?.focus();
-  },[hash,loaded]);
-  if (!current) return;
+                if (!current) return;
                 const start = new Date(current.starts_at).getTime();
                 const same = slots.filter((slot) => slot.id === current.id);
                 const fragment =

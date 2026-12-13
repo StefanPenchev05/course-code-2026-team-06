@@ -56,6 +56,17 @@ function renderAt(path: string) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Registration queue', () => {
+  it('opens the compact registration inbox without identifiers or requests for other queues', async () => {
+    const { calls } = mockCoordinator({
+      'GET /api/v1/coordinator/verifications': () => json(200, [verification()]),
+    });
+    renderAt('/coordinator');
+    expect(await screen.findByRole('link', { name: 'Nina Newcomer' })).toHaveAttribute('href', `/coordinator/verifications/${ID}`);
+    expect(screen.queryByText(/0231234567|nina.newcomer@/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Student registrations' })).toHaveAttribute('aria-current', 'page');
+    expect(calls.filter(({url})=>url.startsWith('/api/v1/coordinator/')).every(({url})=>url.includes('/verifications'))).toBe(true);
+  });
+
   it('lists pending registrations with the details to check, oldest first', async () => {
     const { calls } = mockCoordinator({
       'GET /api/v1/coordinator/verifications': () =>

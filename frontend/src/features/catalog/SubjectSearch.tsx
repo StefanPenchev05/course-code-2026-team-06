@@ -134,7 +134,7 @@ function SubjectOptions({
         {state.items.map((subject) => (
           <li key={subject.id}>
             <Button variant="ghost" type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
-              <BookOpen className="course-icon" size={20} aria-hidden/>
+              <BookOpen className="course-icon" size={20} aria-hidden />
               <span>
                 <strong>{subject.name}</strong> <small>{subject.code}</small>
               </span>

@@ -16,16 +16,17 @@ export function TutorSearchPage() {
       <section className="page catalog">
         <h1>Find a tutor</h1>
         <div className="catalog-columns">
-          <section className="subjects panel"><h2>Choose a subject</h2>
-        <SubjectSearch
-          selected={null}
-          programId={program}
-          onSelect={(subject) => {
-            if (subject) navigate('/tutors?subject_id=' + encodeURIComponent(subject.id));
-          }}
-        />
+          <section className="subjects panel">
+            <h2>Choose a subject</h2>
+            <SubjectSearch
+              selected={null}
+              programId={program}
+              onSelect={(subject) => {
+                if (subject) navigate('/tutors?subject_id=' + encodeURIComponent(subject.id));
+              }}
+            />
           </section>
-          <ProgramPanel id={program} onBrowse={()=>navigate('/tutors?mode=browse')}/>
+          <ProgramPanel id={program} onBrowse={() => navigate('/tutors?mode=browse')} />
         </div>
       </section>
     );
@@ -33,6 +34,7 @@ export function TutorSearchPage() {
 }
 
 function CatalogSearch({ ownProgram }: { ownProgram?: string }) {
+  const navigate = useNavigate();
   const selection = useAcademicSelection();
   const { subject, program, direct } = selection;
   if (subject && (direct || program)) {
@@ -68,7 +70,11 @@ function CatalogSearch({ ownProgram }: { ownProgram?: string }) {
     <section className="page discovery-page">
       <h1>Find a tutor</h1>
       <AcademicFilters selection={selection} sharedWith={ownProgram} />
-      {ownProgram && <Button variant="link" onClick={()=>navigate('/tutors')}>Back to my program</Button>}
+      {ownProgram && (
+        <Button variant="link" onClick={() => navigate('/tutors')}>
+          Back to my program
+        </Button>
+      )}
     </section>
   );
 }

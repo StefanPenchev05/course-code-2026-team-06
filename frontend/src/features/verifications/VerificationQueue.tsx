@@ -8,7 +8,7 @@ import { formatDateTime } from './rules';
 import { useProgramNames } from './useProgramNames';
 
 /** Pending student registrations of the coordinator's faculty, oldest first (FR2, UC01). */
-export function VerificationQueue() {
+export function VerificationQueue({ compact = false }: { compact?: boolean }) {
   const { state, reload, refresh, change, loadMore, loadingMore, moreError } = usePagedList(verificationsApi.pending);
   // New registrations and decisions made elsewhere appear without a reload (#93).
   useLiveRefresh(['coordination.changed'], refresh);
@@ -47,12 +47,14 @@ export function VerificationQueue() {
             <h2 className="tutor-card__name">
               <Link to={`/coordinator/verifications/${verification.id}`}>{verification.name || 'Student'}</Link>
             </h2>
+            {!compact && (
+              <p className="card__meta">
+                Student ID {verification.student_number || '–'} · {verification.email || 'no email shown'}
+              </p>
+            )}
             <p className="card__meta">
-              Student ID {verification.student_number || '–'} · {verification.email || 'no email shown'}
-            </p>
-            <p className="card__meta">
-              {(verification.program_id && programs.get(verification.program_id)) || 'Program of your faculty'} · Submitted{' '}
-              {formatDateTime(verification.submitted_at)}
+              {(verification.program_id && programs.get(verification.program_id)) || 'Program of your faculty'} ·
+              Submitted {formatDateTime(verification.submitted_at)}
             </p>
           </li>
         ))}

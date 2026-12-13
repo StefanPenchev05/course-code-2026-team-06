@@ -35,10 +35,10 @@
 }
 .toolbar-inner {
   position: relative;
-  max-width: 86rem;
+  max-width: calc(var(--width) + 2 * var(--gutter));
   padding-inline: var(--gutter);
   margin: auto;
-  min-height: 4.7rem;
+  min-height: 4.3rem;
   gap: 1.55rem;
   justify-content: space-between;
 }
@@ -62,11 +62,15 @@
   letter-spacing: -0.01em;
   flex: none;
 }
+.destinations a {
+  border-radius: 0.7rem;
+  font-size: 0.94rem;
+  font-weight: 550;
+}
 .navigation a.active {
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 0.62rem;
-  text-decoration-thickness: 2px;
+  background: var(--mint);
+  font-weight: 650;
 }
 .guest-nav {
   gap: 1.5rem;
@@ -163,7 +167,7 @@
     justify-content: space-evenly;
   }
   .destinations a {
-    flex: 1;
+    flex: 1 1 auto;
     font-size: clamp(0.76rem, 3.55vw, 0.9rem);
     padding: 0.35rem 0.1rem;
     white-space: normal;

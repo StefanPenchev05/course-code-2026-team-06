@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  --canvas: light-dark(#fdfefd, #121b1c);
+  --canvas: light-dark(#f5f7f8, #10181b);
   --paper: light-dark(#fff, #1b282b);
   --ink: light-dark(#102e33, #f3faf9);
   --quiet: light-dark(#516668, #afc3c5);
@@ -22,10 +22,10 @@
   --float: 0 12px 45px #051e2624, 0 1px 6px #051e260e;
   --small: 0.875rem;
   --micro: 0.7875rem;
-  --space: clamp(1rem, 2.3vw, 1.75rem);
+  --space: clamp(1rem, 2vw, 1.4rem);
   --gutter: clamp(1rem, 5vw, 4rem);
   --radius: 1.35rem;
-  --width: 66rem;
+  --width: 71rem;
   font:
     100%/1.53 -apple-system,
     BlinkMacSystemFont,
@@ -83,13 +83,13 @@ th {
   font-weight: 650;
 }
 h1 {
-  font-size: clamp(1.9rem, 3.2vw, 2.45rem);
+  font-size: clamp(1.65rem, 2.65vw, 2.08rem);
   letter-spacing: -0.033em;
   line-height: 1.09;
   text-wrap: balance;
 }
 h2 {
-  font-size: clamp(1.18rem, 2vw, 1.32rem);
+  font-size: clamp(1.12rem, 2vw, 1.27rem);
   line-height: 1.2;
   letter-spacing: -0.024em;
 }
@@ -196,6 +196,9 @@ summary,
   line-height: 1.28;
   text-align: center;
   transition: transform 0.18s ease-out;
+}
+.workspace .button {
+  border-radius: 0.75rem;
 }
 .button--primary {
   background: var(--action);

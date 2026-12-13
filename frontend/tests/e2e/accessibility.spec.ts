@@ -151,6 +151,16 @@ test('every screen passes automated accessibility checks and fits a phone screen
   // Coordinator.
   await asUser(page, { email: coordinatorEmail, password: coordinatorPassword });
   await visit(page, '/coordinator', 'Coordinator home', findings);
+  await page.setViewportSize(PHONE);
+  const reviewNav = page.getByRole('navigation', { name: 'Review queues' });
+  await reviewNav.getByRole('button', { name: 'Student registrations' }).click();
+  await expect(reviewNav.getByRole('link', { name: 'Problem reports' })).toBeVisible();
+  findings.push(...await audit(page, 'Review queue switcher'));
+  await page.setViewportSize(PHONE);
+  await reviewNav.getByRole('link', { name: 'Problem reports' }).click();
+  await expect(page.getByRole('heading', { name: 'Problem reports', level: 1 })).toBeVisible();
+  await expect(reviewNav.getByRole('button', { name: 'Problem reports' })).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize(DESKTOP);
   await visit(page, '/coordinator/participation', 'Participation', findings);
   await visit(page, '/coordinator/sponsor-reports', 'Sponsor reports', findings);
   await visit(page, '/coordinator/verifications', 'Verification queue', findings);

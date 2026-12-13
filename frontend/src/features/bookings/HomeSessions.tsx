@@ -1,3 +1,4 @@
+import { PURPOSE_LABEL } from './rules';
 import { MODE_LABEL } from '../../shared/utils/datetime';
 import { CalendarDays } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -68,7 +69,10 @@ export function HomeSessions() {
         <ul>
           {sessions.map((s) => (
             <li key={s.id}>
-              <span aria-hidden className="date-stamp"><small>{new Date(s.starts_at).toLocaleString(undefined,{month:'short'})}</small>{new Date(s.starts_at).getDate()}</span>
+              <span aria-hidden className="date-stamp">
+                <small>{new Date(s.starts_at).toLocaleString(undefined, { month: 'short' })}</small>
+                {new Date(s.starts_at).getDate()}
+              </span>
               <Link to={s.viewer_role === 'TUTOR' && s.status === 'REQUESTED' ? '/tutor' : '/sessions'}>
                 {s.subject_name}
               </Link>
@@ -78,9 +82,13 @@ export function HomeSessions() {
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
-                {' · '}{s.duration_minutes} min · {MODE_LABEL[s.mode]}
+                {' · '}
+                {s.duration_minutes} min · {MODE_LABEL[s.mode]}
                 <span className="sr-only"> {new Date(s.starts_at).toLocaleDateString()}</span>
               </time>
+              <p className="session-context">
+                {PURPOSE_LABEL[s.purpose]} · {s.viewer_role === 'TUTOR' ? 'Teaching' : 'Learning'}
+              </p>
               <span className={'badge badge--' + s.status.toLowerCase()}>
                 {s.status === 'ACCEPTED'
                   ? 'Confirmed'
@@ -92,7 +100,11 @@ export function HomeSessions() {
           ))}
         </ul>
       ) : (
-        <div className="empty-agenda"><CalendarDays size={28} aria-hidden/><strong>No upcoming sessions.</strong><p>Choose a subject to request your first available time.</p></div>
+        <div className="empty-agenda">
+          <CalendarDays size={28} aria-hidden />
+          <strong>No upcoming sessions.</strong>
+          <p>Choose a subject to find a tutor and request a session.</p>
+        </div>
       )}
     </section>
   );
