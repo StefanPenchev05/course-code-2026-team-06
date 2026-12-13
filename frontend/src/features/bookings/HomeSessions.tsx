@@ -1,4 +1,3 @@
-import { CalendarDays } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { sessionsApi } from './api';
@@ -90,10 +89,7 @@ export function HomeSessions() {
           ))}
         </ul>
       ) : (
-        <p className="empty-note">
-          <CalendarDays size={28} aria-hidden />
-          You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.
-        </p>
+        <p className="muted">No upcoming sessions.</p>
       )}
     </section>
   );

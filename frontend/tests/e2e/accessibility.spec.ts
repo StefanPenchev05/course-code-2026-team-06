@@ -128,6 +128,8 @@ test('every screen passes automated accessibility checks and fits a phone screen
   // Student.
   await asUser(page, learner);
   await visit(page, '/', 'Home (student)', findings);
+  await visit(page, '/tutors', 'Choose a subject', findings);
+  await visit(page, '/tutors?mode=browse', 'Browse by faculty', findings);
   await visit(page, `/tutors?subject_id=${testCatalog().subjectId}`, 'Find a tutor (results)', findings);
   await visit(page, `/tutors/${tutorId}`, 'Tutor profile', findings);
   await page.getByRole('button', { name: /^Book / }).first().click();
@@ -141,17 +143,29 @@ test('every screen passes automated accessibility checks and fits a phone screen
   await asUser(page, tutor);
   await visit(page, '/tutor', 'Teaching', findings);
   await visit(page, '/tutor/availability', 'My availability', findings);
+  await visit(page, '/tutor/availability?view=add', 'One-off time', findings);
+  await visit(page, '/tutor/availability?view=weekly', 'Weekly times', findings);
+  await visit(page, '/tutor/subjects', 'Teaching subjects', findings);
   await visit(page, '/tutor/activity', 'My activity', findings);
 
   // Coordinator.
   await asUser(page, { email: coordinatorEmail, password: coordinatorPassword });
   await visit(page, '/coordinator', 'Coordinator home', findings);
+  await visit(page, '/coordinator/participation', 'Participation', findings);
+  await visit(page, '/coordinator/sponsor-reports', 'Sponsor reports', findings);
   await visit(page, '/coordinator/verifications', 'Verification queue', findings);
   await visitFirstDetail(page, '/coordinator/verifications', '/coordinator/verifications/', 'Verification detail', findings);
   await visit(page, '/coordinator/tutor-applications', 'Tutor applications', findings);
   await visitFirstDetail(page, '/coordinator/tutor-applications', '/coordinator/tutor-applications/', 'Tutor application detail', findings);
   await visit(page, '/coordinator/tutors', 'Tutor monitoring', findings);
   await visitFirstDetail(page, '/coordinator/tutors', '/coordinator/tutors/', 'Tutor monitoring detail', findings);
+  if (await page.getByRole('button',{ name:'Schedule',exact:true }).count()) {
+    for(const name of ['Schedule','Feedback']){
+      await page.getByRole('button',{name,exact:true}).click();
+      await page.waitForLoadState('networkidle');
+      findings.push(...await audit(page,'Tutor '+name));
+    }
+  }
   await visit(page, '/coordinator/issues', 'Issue inbox', findings);
   await visitFirstDetail(page, '/coordinator/issues', '/coordinator/issues/', 'Issue detail', findings);
   await visit(page, '/coordinator/no-show-reports', 'No-show reports', findings);

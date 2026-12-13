@@ -13,10 +13,7 @@ export function CoordinatorIssuesPage() {
 
   return (
     <section className="page records">
-      <Heading title="Problem reports" category="Faculty">
-        General problems that students and tutors reported to your faculty: about a session of one of your faculty’s
-        tutors, or from a student of your faculty. No-show reports are separate.
-      </Heading>
+      <Heading title="Problem reports">No-show reports are separate.</Heading>
       <div className="filters">
         <SelectField
           label="Show reports"

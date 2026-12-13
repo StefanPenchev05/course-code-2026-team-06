@@ -42,6 +42,7 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
   await expect(page.getByRole('heading', { name: 'Find a tutor' })).toBeVisible();
 
+  await page.getByRole('button',{name:'Browse by faculty'}).click();
   const faculty = page.getByLabel('Faculty', { exact: true });
   const program = page.getByLabel('Study program');
   const level = page.getByLabel('Study level');
@@ -59,12 +60,14 @@ test('a student finds an approved tutor for a subject and sees the profile with 
 
   // Only the approved tutor is listed, with the matching offering and aggregate rating.
   const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: tutor.name, exact:true }) });
-  await expect(card).toContainText('Approved for '+subjectName);
+  await expect(page.getByRole('heading',{name:subjectName,level:1})).toBeVisible();
+  await expect(faculty).toHaveCount(0);
   await expect(card).toContainText('No ratings yet');
   await expect(card).toContainText(description);
   // (Other journeys may add approved tutors for the same subject, so the total isn't checked.)
   await expect(page.getByRole('link', { name: applicant.name })).toHaveCount(0);
 
+  await page.getByRole('button',{name:/Change subject/}).click();
   await level.selectOption('MASTER');
   await expect(page).not.toHaveURL(/program_id=|subject_id=/);
   await expect(page.getByText('No programs match this faculty and study level.')).toBeVisible();
@@ -98,8 +101,9 @@ test('a student finds an approved tutor for a subject and sees the profile with 
   await page.getByRole('link', {name: /Back to search/}).click();
   await expect(page).toHaveURL(searchURL);
   await expect(card).toBeVisible();
+  await page.getByRole("button",{name:/Change subject/}).click();
   await expect(program).toHaveValue(testCatalog().programId);
   await page.getByRole('button', {name:'Clear filters'}).click();
-  await expect(program).toBeDisabled();
-  await expect(subject).toBeDisabled();
+  await expect(page.getByRole('list',{name:'Subjects in your program'})).toBeVisible();
+  await expect(faculty).toHaveCount(0);
 });

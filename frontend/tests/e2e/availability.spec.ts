@@ -28,8 +28,10 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   await page.goto('/login');
   await logIn(page, tutor.email, tutor.password);
+  await page.getByRole('link',{name:'Teaching',exact:true}).click();
   await page.getByRole('link', { name: 'Availability', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'My availability' })).toBeVisible();
+  await page.getByRole('link',{name:'Weekly times',exact:true}).click();
   await expect(page.getByText('You have no weekly times.')).toBeVisible();
 
   // Create a weekly time in the browser, choosing this run's semester from GET /semesters (#31).
@@ -51,10 +53,12 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
 
   // Weekly time in its own local time and zone; its occurrences are listed as free times.
   await expect(page.getByText(`Every ${day}, 14:00–16:00 (${TIME_ZONE}) · Online or on site`)).toBeVisible();
+  await page.getByRole('link',{name:'← My availability',exact:true}).click();
   await expect(page.getByText('Online or on site · Weekly').first()).toBeVisible();
 
   // Add a one-off time.
   const oneOff = localDay(new Date(Date.now() + 5 * DAY_MS));
+  await page.getByRole('link',{name:'Add time',exact:true}).click();
   const form = page.getByRole('region', { name: 'Add a one-off free time' });
   await form.getByLabel('Date', { exact: true }).fill(oneOff.date);
   await form.getByLabel('From', { exact: true }).fill('09:00');
@@ -62,7 +66,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await form.getByLabel('Where', { exact: true }).selectOption('ONLINE');
   await form.getByRole('button', { name: 'Add free time' }).click();
   await expect(form.getByText('Added. Students can now book this time.')).toBeVisible();
-  await expect(page.getByText('Online · One-off')).toBeVisible();
+  await expect(page.getByRole('region',{name:'Upcoming free times'})).toHaveCount(0);
 
   // The same time again overlaps (real 409).
   await form.getByLabel('Date', { exact: true }).fill(oneOff.date);
@@ -71,6 +75,8 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await form.getByRole('button', { name: 'Add free time' }).click();
   await expect(form.getByRole('alert')).toContainText('This overlaps another free time of yours.');
 
+  await page.getByRole('link',{name:'← My availability',exact:true}).click();
+  await page.getByRole('link',{name:'Weekly times',exact:true}).click();
   // Edit the weekly time: end at 17:00 instead of 16:00.
   await page.getByRole('button', { name: `Edit Every ${day}, 14:00–16:00 (${TIME_ZONE}) · Online or on site` }).click();
   const editor = page.getByRole('form', { name: 'Edit weekly time' });
@@ -78,17 +84,20 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await editor.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText(`Every ${day}, 14:00–17:00 (${TIME_ZONE}) · Online or on site`)).toBeVisible();
 
+  await page.getByRole('link',{name:'← My availability',exact:true}).click();
   // Skip the first weekly occurrence, then restore it.
   const firstWeekly = page.getByRole('listitem').filter({ hasText: 'Online or on site · Weekly' }).first();
   await firstWeekly.getByRole('button', { name: /^Remove/ }).click();
   await firstWeekly.getByRole('button', { name: 'Yes, skip it' }).click();
   await expect(page.getByText('That date is now skipped')).toBeVisible();
+  await page.getByRole('link',{name:'Weekly times',exact:true}).click();
   await page.getByRole('button', { name: /^Skipped dates of Every/ }).click();
   const skipped = page.getByRole('list', { name: 'Skipped dates' });
   await expect(skipped.getByRole('listitem')).toHaveCount(1);
   await skipped.getByRole('button', { name: /^Restore/ }).click();
   await expect(page.getByText('No skipped dates.')).toBeVisible();
 
+  await page.getByRole('link',{name:'← My availability',exact:true}).click();
   // A student books the one-off time (real POST /sessions) ...
   const me = (await (await tutorApi.get('/api/v1/auth/me')).json()) as { id: string };
   const windows = (await (await tutorApi.get('/api/v1/tutors/me/availability')).json()) as {
@@ -118,6 +127,7 @@ test('a tutor manages weekly and one-off free times, and booked time is protecte
   await booked.getByRole('button', { name: /^Remove/ }).click();
   await booked.getByRole('button', { name: 'Yes, remove' }).click();
   await expect(page.getByText('Online · One-off')).toHaveCount(0);
+  await page.getByRole('link',{name:'Weekly times',exact:true}).click();
   await page.getByRole('button', { name: /^Delete Every/ }).click();
   await page.getByRole('button', { name: 'Yes, delete' }).click();
   await expect(page.getByText('You have no weekly times.')).toBeVisible();

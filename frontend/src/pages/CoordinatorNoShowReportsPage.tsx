@@ -19,11 +19,7 @@ export function CoordinatorNoShowReportsPage() {
 
   return (
     <section className="page records">
-      <Heading title="No-show reports" category="Faculty">
-        Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
-        {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each
-        report is an allegation that you confirm or reject. General problem reports are separate.
-      </Heading>
+      <Heading title="No-show reports">General problem reports are separate. {reportHours !== undefined && `Reports are due within ${hoursText(reportHours)} of the session end.`}</Heading>
       <div className="filters">
         <SelectField
           label="Show reports"

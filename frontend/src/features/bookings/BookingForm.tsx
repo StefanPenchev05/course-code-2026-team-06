@@ -141,7 +141,7 @@ function BookingFields({
         )}
         {unavailable && (
           <Alert kind="warning" title="This time is no longer free">
-            The tutor’s free times just changed. Choose another free time above; what you typed here is kept.
+            The tutor’s free times just changed. Choose another time to keep your notes.
           </Alert>
         )}
         {offerings.length > 1 && (

@@ -4,6 +4,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { MySessionsPage } from '../pages/MySessionsPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { TeachingSubjectsPage } from '../pages/TeachingSubjectsPage';
 import { TeachingPage } from '../pages/TeachingPage';
 import { TutorAvailabilityPage } from '../pages/TutorAvailabilityPage';
 import { TutorProfilePage } from '../pages/TutorProfilePage';
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'tutor/availability', element: <TutorAvailabilityPage /> },
               { path: 'tutor', element: <TeachingPage /> },
+              { path: 'tutor/subjects', element: <TeachingSubjectsPage /> },
               { path: 'tutor/activity', element: <TutorActivityPage /> },
             ],
           },
@@ -60,6 +62,7 @@ export const routes: RouteObject[] = [
               { path: 'coordinator/tutor-applications', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorApplicationsPage')).CoordinatorTutorApplicationsPage }) },
               { path: 'coordinator/tutor-applications/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorApplicationPage')).CoordinatorTutorApplicationPage }) },
               { path: 'coordinator', lazy: async () => ({ Component: (await import('../pages/CoordinatorHomePage')).CoordinatorHomePage }) },
+              { path: 'coordinator/participation', lazy: async () => ({ Component: (await import('../pages/CoordinatorParticipationPage')).CoordinatorParticipationPage }) },
               { path: 'coordinator/tutors', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorsPage')).CoordinatorTutorsPage }) },
               { path: 'coordinator/tutors/:id', lazy: async () => ({ Component: (await import('../pages/CoordinatorTutorPage')).CoordinatorTutorPage }) },
               { path: 'coordinator/verifications', lazy: async () => ({ Component: (await import('../pages/CoordinatorVerificationsPage')).CoordinatorVerificationsPage }) },

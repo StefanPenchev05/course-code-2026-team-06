@@ -104,7 +104,7 @@ export function UpcomingWindows({
     <section aria-labelledby="upcoming-heading" aria-busy={refreshing || undefined}>
       <h2 id="upcoming-heading">Upcoming free times</h2>
       <p className="muted">
-        The next {WEEKS} weeks, shown in your time zone ({timeZone}). Times students booked are included.
+        Next {WEEKS} weeks · {timeZone} · All approved subjects
       </p>
       <label className="reservation-toggle">
         <input
@@ -147,13 +147,13 @@ export function UpcomingWindows({
         </Alert>
       )}
       {current?.status === 'ok' && current.windows.length === 0 && (
-        <p>You have no free times in the next {WEEKS} weeks. Add one below so students can book you.</p>
+        <p>You have no free times in the next {WEEKS} weeks. Choose Add time to offer a session.</p>
       )}
       {current?.status === 'ok' && current.windows.length > 0 && (
         <>
-          <ScheduleBoard bounds={current} events={events} timeZone={timeZone} />
+          <details className="session-calendar"><summary>View calendar</summary><ScheduleBoard bounds={current} events={events} timeZone={timeZone} /></details>
           <div className="calendar-agenda">
-            <h3>Availability details</h3>
+            
             {groupByDay(windows, timeZone).map((day) => (
               <div key={day.key} className="day">
                 <h3 className="day__title">{day.label}</h3>

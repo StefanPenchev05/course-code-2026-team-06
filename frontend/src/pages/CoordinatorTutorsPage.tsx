@@ -5,9 +5,7 @@ import { TutorDirectory } from '../features/coordinatorMonitoring';
 export function CoordinatorTutorsPage() {
   return (
     <section className="page records">
-      <Heading title="Tutors" category="Faculty">
-        Approved tutors whose study program is in your faculty. Open a tutor to see their schedule and feedback.
-      </Heading>
+      <Heading title="Tutors">Browse approved tutors in your faculty.</Heading>
       <TutorDirectory />
     </section>
   );

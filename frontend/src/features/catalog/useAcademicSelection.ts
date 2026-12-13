@@ -114,7 +114,7 @@ export function useAcademicSelection(fixedFaculty?: string) {
   // Remove invalid or orphaned descendants only after the parent lookup succeeded.
   useEffect(() => {
     const next = new URLSearchParams(params);
-    if (fixedFaculty !== undefined || params.get('mode') !== 'direct') next.delete('mode');
+    if (fixedFaculty !== undefined || !['direct','browse'].includes(params.get('mode') ?? '')) next.delete('mode');
     if (fixedFaculty !== undefined || direct) next.delete('faculty_id');
     if (direct || !level || (!facultyId && !facultyParam)) next.delete('level');
     if (direct) next.delete('program_id');

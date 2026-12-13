@@ -6,11 +6,9 @@ import { usePolicy } from '../shared/policy';
 export function TutorApplicationsPage() {
   const range = usePolicy().policy?.tutoring;
   return (
-    <section className="page applications">
-      <Heading category="Teaching" title="Become a tutor">
-        Apply to tutor one subject at a time. You need a good grade
-        {range ? ` (at least ${range.min_grade}/${range.max_grade})` : ''} in that subject. The coordinator of your
-        faculty reviews each application, and you get an email with the decision.
+    <section className="page reading applications">
+      <Heading title="Tutor applications">
+        Apply for one subject at a time.{range && ` Minimum grade ${range.min_grade}/${range.max_grade}.`}
       </Heading>
       <StudentApplications />
     </section>

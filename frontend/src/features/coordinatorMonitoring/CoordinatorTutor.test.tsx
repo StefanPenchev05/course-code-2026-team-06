@@ -73,6 +73,9 @@ describe('One tutor', () => {
     expect(subjects[0]).toHaveTextContent('Exam preparation.');
     expect(within(subjects[1]).getByText('Inactive')).toBeInTheDocument();
 
+    expect(scheduleQueries(calls)).toHaveLength(0);
+    expect(calls.some(c=>c.url.startsWith(FEEDBACK))).toBe(false);
+    await userEvent.click(screen.getByRole('button',{name:'Schedule'}));
     const confirmed = await scheduleEntry('Algorithms');
     expect(within(confirmed).getByText('Confirmed')).toBeInTheDocument();
     expect(within(confirmed).getByRole('button', { name: /^Cancel session: Algorithms/ })).toBeInTheDocument();
@@ -81,7 +84,8 @@ describe('One tutor', () => {
     expect(within(completed).queryByRole('button')).not.toBeInTheDocument();
     expect(within(region('Schedule')).getByText(/Free time · Online or on site · weekly/)).toBeInTheDocument();
 
-    const comments = within(region('Feedback from students'));
+    await userEvent.click(screen.getByRole('button',{name:'Feedback'}));
+    const comments = within(await screen.findByRole('region',{name:'Feedback from students'}));
     expect(await comments.findByText('Clear and patient.')).toBeInTheDocument();
     expect(comments.getByText(/5 out of 5/)).toBeInTheDocument();
 
@@ -98,7 +102,7 @@ describe('One tutor', () => {
 
   it('moves between weeks', async () => {
     const { calls } = mockTutor();
-    renderApp(`/coordinator/tutors/${TUTOR_ID}`);
+    renderApp(`/coordinator/tutors/${TUTOR_ID}?view=schedule`);
     const user = userEvent.setup();
 
     await scheduleEntry('Algorithms');
@@ -134,7 +138,7 @@ describe('One tutor', () => {
           },
         }),
     });
-    renderApp(`/coordinator/tutors/${TUTOR_ID}`);
+    renderApp(`/coordinator/tutors/${TUTOR_ID}?view=schedule`);
     const user = userEvent.setup();
 
     const entry = await scheduleEntry('Algorithms');
@@ -164,7 +168,7 @@ describe('One tutor', () => {
         return json(409, { error: 'session cannot be cancelled in its current state' });
       },
     });
-    renderApp(`/coordinator/tutors/${TUTOR_ID}`);
+    renderApp(`/coordinator/tutors/${TUTOR_ID}?view=schedule`);
     const user = userEvent.setup();
 
     const entry = await scheduleEntry('Algorithms');

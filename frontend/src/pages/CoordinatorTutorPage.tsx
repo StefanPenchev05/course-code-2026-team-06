@@ -1,9 +1,12 @@
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useSearchParams, useParams } from 'react-router';
 import { TutorOverview } from '../features/coordinatorMonitoring';
 
 /** /coordinator/tutors/:id (#35): one tutor's totals, subjects, schedule with policy cancellation, and feedback. */
 export function CoordinatorTutorPage() {
-  const { search } = useLocation();
+  const [params] = useSearchParams();
+  const filters = new URLSearchParams(params);
+  filters.delete('view');
+  const search = filters.size ? '?' + filters.toString() : '';
   const { id = '' } = useParams();
 
   return (

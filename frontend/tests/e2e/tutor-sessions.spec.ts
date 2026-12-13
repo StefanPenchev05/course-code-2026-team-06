@@ -120,6 +120,8 @@ test('a tutor can inspect their approved subjects and reach applications on a ph
   await page.goto('/login');
   await logIn(page, tutor.email, tutor.password);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching', exact: true }).click();
+  await expect(page.getByRole('region',{name:'Subjects I teach'})).toHaveCount(0);
+  await page.getByRole('link',{name:'Subjects',exact:true}).click();
   const subjects = page.getByRole('region', { name: 'Subjects I teach' });
   await expect(subjects.getByText(description)).toBeVisible();
   const status = subjects.getByText('Active', { exact: true });
@@ -134,7 +136,7 @@ test('a tutor can inspect their approved subjects and reach applications on a ph
   await expect(page.getByRole('heading', { name: 'Your applications' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Account and more' });
   await menu.click();
-  await expect(page.getByRole('link', { name: 'Teaching activity' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'My applications' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');

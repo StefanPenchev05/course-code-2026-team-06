@@ -158,6 +158,7 @@ describe('Report a problem', () => {
     renderAt('/sessions?show=all');
 
     const card = (await screen.findByRole('heading', { name: 'Algorithms' })).closest('li')!;
+    await userEvent.click(within(card).getByText('Session options'));
     expect(within(card).getByRole('link', { name: /^Report a problem with Algorithms on/ })).toHaveAttribute('href', '/report?session=ses-1');
   });
 });

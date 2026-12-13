@@ -48,25 +48,16 @@
   font-weight: 650;
   text-transform: uppercase;
 }
-.session__report {
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--rule);
-  width: 100%;
-}
-.session__report a {
-  color: var(--quiet);
-}
+
+.session-options {width:100%}
+.session-options>div {display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.session-options a,.session-options .button--link {font-size:var(--small);color:var(--quiet)}
+.session-options form {width:100%}
 .response-deadline,
 .protected-note {
   color: var(--amber);
   font-size: var(--small);
   font-weight: 550;
-}
-.queue-columns > section:first-child h2 {
-  color: var(--amber);
-}
-.queue-columns > section:last-child h2 {
-  color: var(--accent);
 }
 .cancel-form,
 .feedback form {

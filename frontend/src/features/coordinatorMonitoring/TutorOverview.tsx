@@ -1,3 +1,4 @@
+import {useSearchParams} from 'react-router';
 import { useEffect, useId, useState } from 'react';
 import { ApiError, type Pagination } from '../../shared/api/client';
 import { errorMessage, noLongerVisible } from '../../shared/api/errors';
@@ -19,6 +20,15 @@ export function TutorOverview({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
   const subjectsHeading = useId();
+  const [params,setParams]=useSearchParams();
+  const view = params.get("view");
+  const section = view==="schedule" || view==="feedback" ? view : "profile";
+  function select(target:string){
+    const next = new URLSearchParams(params);
+    if(target==="profile")next.delete("view");
+    else next.set("view",target);
+    setParams(next);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,6 +107,10 @@ export function TutorOverview({ id }: { id: string }) {
           activity is still shown.
         </p>
       )}
+      <div className="tabs" role="group" aria-label="Tutor information">
+        {(['profile','schedule','feedback'] as const).map(item=><Button variant="ghost" key={item} aria-pressed={section===item} onClick={()=>select(item)}>{item==='profile'?'Overview':item==='schedule'?'Schedule':'Feedback'}</Button>)}
+      </div>
+      {section==='profile' && <>
       <Totals totals={tutor} />
       <p className="muted">Totals count sessions of your faculty that are completed; no-shows are left out.</p>
 
@@ -120,8 +134,9 @@ export function TutorOverview({ id }: { id: string }) {
         {offerings.has_more && <p className="muted">Only the first {tutor.offerings.length} subjects are shown.</p>}
       </section>
 
-      <TutorSchedule tutorId={tutor.id} />
-      <TutorFeedback tutorId={tutor.id} />
+      </>}
+      {section==='schedule' && <TutorSchedule tutorId={tutor.id} />}
+      {section==='feedback' && <TutorFeedback tutorId={tutor.id} />}
     </>
   );
 }

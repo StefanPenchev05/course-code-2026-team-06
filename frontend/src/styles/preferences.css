@@ -12,8 +12,7 @@
   .account-menu {
     transform-origin: top right;
   }
-  .account-menu,
-  .filter-drawer {
+  .account-menu {
     transition:
       opacity 0.16s,
       transform 0.2s ease-out,
@@ -21,19 +20,14 @@
       display 0.2s allow-discrete,
       overlay 0.2s allow-discrete;
   }
-  .account-menu[hidden],
-  .filter-drawer:not([open]) {
+  .account-menu[hidden] {
     opacity: 0;
     transform: scale(0.97);
     filter: blur(3px);
     pointer-events: none;
   }
-  .filter-drawer {
-    transform-origin: center bottom;
-  }
   @starting-style {
-    .account-menu:not([hidden]),
-    .filter-drawer[open] {
+    .account-menu:not([hidden]) {
       opacity: 0;
       transform: scale(0.97);
       filter: blur(3px);

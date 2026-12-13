@@ -25,7 +25,7 @@ export function MySessionsPage() {
 
   return (
     <section className="page schedule">
-      <Heading title="My sessions" category="Schedule" />
+      <Heading title="My sessions" />
       <div className="row">
         <div className="tabs" role="group" aria-label="Which sessions">
           <Button

@@ -1,4 +1,5 @@
-import { Heading } from '../shared/components/Workspace';
+import { Link, useSearchParams } from 'react-router';
+import { TeachingNav } from '../shared/components/Workspace';
 import { useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
 import { OneOffForm } from '../features/availability/OneOffForm';
@@ -18,29 +19,24 @@ export function TutorAvailabilityPage() {
   const [liveKey, setLiveKey] = useState(0);
   useLiveRefresh(['availability.changed'], () => setLiveKey((n) => n + 1), { entityId: user?.id });
 
+  const [params]=useSearchParams();
+  const view=params.get('view');
+  if(view==='weekly'||view==='add') return (
+    <section className="page reading planners">
+      <Link className="back" to="/tutor/availability">← My availability</Link>
+      {view==='weekly'? <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed}/> :
+        <OneOffForm onAdded={changed}/>}
+    </section>
+  );
   return (
-    <section className="page">
-      <Heading
-        category="Teaching"
-        title="My availability"
-        action={
-          <div className="button-row">
-            <a className="button button--secondary" href="#weekly-heading">
-              Weekly times
-            </a>
-            <a className="button button--primary" href="#one-off-heading">
-              Add time
-            </a>
-          </div>
-        }
-      >
-        Your free times apply to all your approved subjects.
-      </Heading>
-      <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
-      <div className="split planners">
-        <OneOffForm onAdded={changed} />
-        <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+    <section className="page availability">
+      <h1>My availability</h1>
+      <TeachingNav/>
+      <div className="button-row">
+        <Link className="button button--primary" to="?view=add">Add time</Link>
+        <Link className="button button--link" to="?view=weekly">Weekly times</Link>
       </div>
+      <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed}/>
     </section>
   );
 }

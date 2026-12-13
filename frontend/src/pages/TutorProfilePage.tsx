@@ -9,7 +9,7 @@ import { ratingText } from '../features/tutors/format';
 import type { FreeSlot, TutorProfile } from '../features/tutors/types';
 import { ApiError } from '../shared/api/client';
 import { errorMessage } from '../shared/api/errors';
-import { Alert, ContentSkeleton } from '../shared/ui';
+import { Alert, ContentSkeleton, Button } from '../shared/ui';
 
 type Load = { id: string; status: 'ok'; profile: TutorProfile } | { id: string; status: 'error'; error: unknown };
 
@@ -79,17 +79,15 @@ function TutorProfileDetails({ id }: { id: string }) {
   }
 
   const { profile } = current;
+  const requesting = chosen !== null && !choosingTime;
   // Show the searched subject first.
   const offerings = [...profile.offerings].sort(
     (a, b) => Number(b.subject_id === searchedSubject) - Number(a.subject_id === searchedSubject),
   );
 
   return (
-    <section className="page">
+    <section className="page reading profile">
       {backLink}
-      <a className="mobile-calendar-link" href="#free-times-heading">
-        View free times ↓
-      </a>
       <div className="profile-layout">
         <div className="biography">
           <header className="profile-header">
@@ -100,6 +98,7 @@ function TutorProfileDetails({ id }: { id: string }) {
             </div>
           </header>
 
+          <div hidden={requesting || !!booked}>
           <p className="card__meta">{ratingText(profile)}</p>
           {profile.description && <p>{profile.description}</p>}
 
@@ -117,6 +116,7 @@ function TutorProfileDetails({ id }: { id: string }) {
               ))}
             </ul>
           </section>
+          </div>
         </div>
         <div className="reserve">
           {booked && (
@@ -130,9 +130,11 @@ function TutorProfileDetails({ id }: { id: string }) {
             </div>
           )}
 
+          {/* Keep the availability watch mounted while the student writes a request. */}
+          <div hidden={requesting || !!booked} className="time-picker">
           <FreeTimes
             tutorId={profile.id}
-            selected={choosingTime ? null : chosen}
+            selected={chosen}
             reloadKey={freeTimesVersion}
             onSelect={(slot) => {
               setBooked(null);
@@ -156,6 +158,8 @@ function TutorProfileDetails({ id }: { id: string }) {
             }}
           />
 
+          </div>
+          {booked && <Button variant="link" onClick={() => setBooked(null)}>View free times</Button>}
           {chosen && (
             <div hidden={choosingTime}>
               <BookingForm
@@ -169,11 +173,12 @@ function TutorProfileDetails({ id }: { id: string }) {
                 subjectId={searchedSubject}
                 onCancel={() => {
                   setChoosingTime(true);
-                  document
-                    .querySelector<HTMLElement>(
-                      '.slot__button[aria-pressed=true], .booking-date-strip button[aria-pressed=true]',
-                    )
-                    ?.focus();
+                  requestAnimationFrame(() => {
+                    const picker=document.querySelector('.time-picker');
+                    const next=picker?.querySelector<HTMLElement>('.slot__button[aria-pressed=true]') ??
+                      picker?.querySelector<HTMLElement>('.slot__button:enabled,button:enabled');
+                    next?.focus();
+                  });
                 }}
                 onBooked={(session) => {
                   setChosen(null);

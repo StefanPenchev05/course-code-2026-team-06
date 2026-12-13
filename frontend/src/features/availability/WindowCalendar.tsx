@@ -22,7 +22,7 @@ export function WindowCalendar<T extends TimeWindow>({
   canSelect,
 }: Props<T>) {
   const groups = groupByDay(windows, timeZone);
-  const [view, setView] = useState(booking ? 'day' : 'agenda');
+  const [view, setView] = useState('agenda');
   const [selected, setSelected] = useState('');
   const first = groups[0]?.key ?? '';
   const last = groups.at(-1)?.key ?? '';

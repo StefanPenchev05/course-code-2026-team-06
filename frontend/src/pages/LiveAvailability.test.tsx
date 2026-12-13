@@ -121,6 +121,8 @@ describe('tutor profile, live', () => {
     expect(within(form).getByLabelText('What do you need help with?')).toHaveValue('Kept text');
 
     // Choosing another current free time keeps the text and allows sending again.
+    expect(screen.queryByRole('button',{name:/^Book /})).toBeNull();
+    await user.click(screen.getByRole('button',{name:'Choose another time'}));
     await user.click(screen.getByRole('button', { name: /^Book / }));
     const again = screen.getByRole('region', { name: /^Book Tom Tutor/ });
     expect(within(again).queryByText('This time is no longer free')).not.toBeInTheDocument();
@@ -182,8 +184,8 @@ describe('tutor search, live', () => {
     });
     renderAt('/tutors?subject_id=sub-1');
     const ws = await connected();
-    expect(await screen.findByText('Approved for Algorithms')).toBeInTheDocument();
-    expect(screen.getByText('No ratings yet')).toBeInTheDocument();
+    expect(await screen.findByRole('heading',{name:'Algorithms',level:1})).toBeInTheDocument();
+    expect(await screen.findByText('No ratings yet')).toBeInTheDocument();
 
     rating = { average_rating: 5, rating_count: 1 };
     act(() => ws.receive(event('activity.changed', { entityId: TUTOR })));

@@ -1,4 +1,3 @@
-import { useEffect, useId, useRef, useState } from 'react';
 import { Alert, Button, SelectField, TextField, Spinner } from '../../shared/ui';
 import { errorMessage } from '../../shared/api/errors';
 import { SubjectSearch } from './SubjectSearch';
@@ -16,24 +15,9 @@ export function AcademicFilters({
   /** A student's own program: only subjects shared with it are offered (D03), so no choice ends in an error. */
   sharedWith?: string;
 }) {
-  const fieldsId = useId();
-  const toggle = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [editing, setEditing] = useState(false);
-  const compact = !!s.subject && !facultyLocked;
-  useEffect(() => {
-    if (editing) dialog.current?.showModal();
-  }, [editing]);
   const failure = [s.faculties, s.programs, s.lookup].find((item) => item.error);
-  const chips = [
-    ...(s.faculty ? [{ label: s.faculty.name, clear: () => s.changeFaculty('') }] : []),
-    ...(s.level ? [{ label: s.level === 'MASTER' ? 'Master' : 'Bachelor', clear: () => s.changeLevel('') }] : []),
-    ...(s.program ? [{ label: s.program.name, clear: () => s.changeProgram('') }] : []),
-    ...(s.subject ? [{ label: s.subject.name + ' (' + s.subject.code + ')', clear: () => s.changeSubject(null) }] : []),
-  ];
   const fields = (
-    <div className="academic-fields" data-compact={(compact && !editing) || undefined}>
+    <div className="academic-fields">
       {!s.direct && (
         <div className="academic-parents">
           {!facultyLocked && (
@@ -91,8 +75,8 @@ export function AcademicFilters({
       {s.direct && !s.subject && (
         <p className="scope-note">
           {sharedWith
-            ? 'Search the subjects of your study program. Tutors from other faculties are listed too when the subject is also part of their program.'
-            : 'Search the university catalog. Shared subjects can match eligible tutors across faculties.'}
+            ? 'Find tutors across faculties for a subject in your program.'
+            : 'Search across faculties.'}
         </p>
       )}
       {s.direct || s.program ? (
@@ -101,14 +85,7 @@ export function AcademicFilters({
         ) : (
           <SubjectSearch
             selected={s.subject}
-            onSelect={(subject) => {
-              if (subject && editing) dialog.current?.close();
-              s.changeSubject(subject);
-              if (subject)
-                requestAnimationFrame(() => {
-                  if (toggle.current?.offsetWidth) toggle.current.focus();
-                });
-            }}
+            onSelect={s.changeSubject}
             programId={s.direct ? undefined : s.program?.id}
             programContext="selected"
             sharedWith={sharedWith}
@@ -138,7 +115,7 @@ export function AcademicFilters({
     </div>
   );
   return (
-    <section ref={panel} className="academic-panel" aria-label="Academic filters">
+    <section className="academic-panel" aria-label="Academic filters">
       {!facultyLocked && (
         <div className="discovery-modes" role="group" aria-label="Discovery method">
           <Button variant="ghost"
@@ -161,55 +138,8 @@ export function AcademicFilters({
           </Button>
         </div>
       )}
-      {(compact || editing) && (
-        <Button variant="ghost"
-          type="button"
-          className="compact-filters-toggle"
-          ref={toggle}
-          aria-controls={editing ? fieldsId : undefined}
-          aria-haspopup="dialog"
-          aria-expanded={editing}
-          onClick={() => setEditing(true)}
-        >
-          Edit academic filters
-        </Button>
-      )}
-      {editing ? (
-        <dialog
-          className="filter-drawer"
-          ref={dialog}
-          id={fieldsId}
-          aria-labelledby={fieldsId + '-title'}
-          onClose={() => {
-            setEditing(false);
-            requestAnimationFrame(() => {
-              (toggle.current ?? panel.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]'))?.focus();
-            });
-          }}
-        >
-          <header>
-            <h2 id={fieldsId + '-title'}>Academic filters</h2>
-            <Button variant="secondary" onClick={() => dialog.current?.close()}>
-              Done
-            </Button>
-          </header>
-          {fields}
-        </dialog>
-      ) : (
-        fields
-      )}
-      {chips.length > 0 && (
-        <div className="context-strip" aria-label="Selected academic context">
-          {chips.map((chip, index) => (
-            <Button variant="outline" size="small" className="context-chip" type="button" key={index} onClick={chip.clear} aria-label={'Remove ' + chip.label}>
-              {chip.label} <span aria-hidden="true">×</span>
-            </Button>
-          ))}
-          <Button variant="link" onClick={s.reset}>
-            Clear filters
-          </Button>
-        </div>
-      )}
+      {fields}
+      {(s.facultyId && !facultyLocked || s.program) && <Button variant="link" onClick={s.reset}>Clear filters</Button>}
     </section>
   );
 }

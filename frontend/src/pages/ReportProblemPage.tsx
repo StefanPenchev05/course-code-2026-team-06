@@ -9,7 +9,7 @@ export function ReportProblemPage() {
 
   return (
     <section className="page page--narrow">
-      <Heading category="Faculty support" title="Report a problem">
+      <Heading title="Report a problem">
         Tell the faculty coordinators about a problem with tutoring, for example with a session, a tutor or a student.
       </Heading>
       <p className="muted">

@@ -348,7 +348,7 @@ describe('teaching activity (activity.changed)', () => {
     });
     let current = statistics(12);
     mockApi({ 'GET /api/v1/auth/me': () => json(200, coordinator), 'GET /api/v1/coordinator/statistics': () => json(200, { data: current }) });
-    renderAt('/coordinator');
+    renderAt('/coordinator/participation');
     await waitFor(() => expect(value('Completed sessions')).toHaveTextContent('12'));
     const ws = await connected();
 

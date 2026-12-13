@@ -13,9 +13,13 @@ main > .content-skeleton {
   align-content: start;
   gap: var(--space);
 }
-.schedule:not(:has(.session-calendar[open])) {
-  max-width: 48rem;
+
+.reading,.profile,.teaching,.availability,.schedule,.home,.records,.activity,.participation,.results-page {
+ max-width:46rem;
 }
+.home,.results-page {max-width:54rem}
+.page:has(.session-calendar[open],.faculty-directory,.schedule-board:not(details:not([open]) *)) {max-width:var(--width)}
+.page>.button,.back,.subjects>.button,.academic-panel>.button {justify-self:start}
 .page--narrow {
   max-width: 39rem;
 }
@@ -24,25 +28,17 @@ main > .content-skeleton {
   font-size: 0.955rem;
   color: var(--quiet);
 }
-.split,
-.dashboard,
-.profile-layout,
-.queue-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space);
-  align-items: start;
+.split,.application-flow,.queue-columns,.profile-layout,.application-flow>section,.biography>div:not([hidden]),.time-picker>section {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;
 }
-.dashboard {
-  grid-template-columns: 1.15fr 1fr;
-}
+.split,.application-flow,.queue-columns {gap:2.5rem}
 :is(
-  .dashboard > div,
+
   .profile-layout > div,
   .split > section,
   .queue-columns > section,
   .page > section,
-  .tasks,
+
   .booking,
   .reserve > section,
   .subjects,
@@ -59,47 +55,31 @@ main > .content-skeleton {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
-.dashboard > div {
-  gap: var(--space);
+
+.page>section[aria-labelledby], .record>section,.queue-columns>section,.application-flow>section {align-content:start}
+.section-links {
+ display:flex;align-items:center;gap:clamp(1rem,3vw,2.1rem);
+ border-bottom:1px solid var(--rule);flex-wrap:wrap;row-gap:0;
 }
-:where(
-  .subjects,
-  .tasks,
-  .home-sessions,
-  .academic-panel,
-  .matches,
-  .reserve,
-  .metrics,
-  .split > section,
-  .queue-columns > section,
-  .offerings,
-  .page > .form,
-  .record > .details,
-  .page > .card,
-  .card-list,
-  .stats,
-  .page > section[aria-labelledby],
-  .record > section,
-  .faculty-directory,
-  .schedule > p:not(.live-announcement)
-) {
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--elevation);
-  padding: var(--space);
+.section-links a {
+ display:inline-flex;align-items:center;min-height:2.8rem;
+ font-size:var(--small);text-decoration:none;color:var(--quiet);font-weight:550;
+ border-bottom:2px solid transparent;
 }
-:is(section, div) > .card-list:not(.page > .card-list),
-.metrics .stats {
-  padding: 0;
-  box-shadow: none;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+.section-links a.active,.section-links a:hover {color:var(--accent);border-color:currentColor}
+.directory-links a {
+ color:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:1.25rem .25rem;
+ text-decoration:none;font-size:1.08rem;letter-spacing:-.015em;gap:.8rem;
 }
-.page .card-list {
-  padding-block: 0;
+.directory-links svg {color:var(--quiet)}
+.directory-links li+li {border-top:1px solid var(--rule)}
+.directory-links a:hover {color:var(--accent)}
+details:not(.enrollment) > summary {font-size:var(--small);padding-inline:.25rem;gap:.75rem}
+details:not(.enrollment,.session-calendar:has(svg))>summary::after {
+ content:'';width:.4rem;height:.4rem;border-right:1.5px solid;border-bottom:1.5px solid;
+ transform:rotate(45deg);margin-bottom:.2rem;
 }
+details[open]:not(.enrollment,.session-calendar:has(svg))>summary::after {transform:rotate(225deg);margin-bottom:0}
 .card,
 .agenda-body,
 .schedule-entry,
@@ -111,7 +91,6 @@ main > .content-skeleton {
 }
 .card,
 .match,
-.task-link,
 .offerings li,
 .home-sessions li,
 .choice-list li,
@@ -123,7 +102,6 @@ main > .content-skeleton {
 :is(
   .card,
   .match,
-  .task-link,
   .offerings li,
   .home-sessions li,
   .choice-list li,
@@ -228,7 +206,7 @@ main > .content-skeleton {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(1.45rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 4vw, 2.6rem);
   border-radius: 1.7rem;
   color: #102e33;
 }
@@ -239,11 +217,8 @@ main > .content-skeleton {
   mask-image: linear-gradient(to right, transparent 28%, #000 64%);
 }
 .welcome h1 {
-  max-width: 55%;
+  max-width: 60%;
   margin-bottom: 1.45rem;
-}
-.welcome .eyebrow {
-  color: #065c53;
 }
 .welcome .button {
   background: #006554;
@@ -271,86 +246,16 @@ main > .content-skeleton {
 .choice-list {
   margin-top: 0.65rem;
 }
-.choice-list__item,
-.task-link {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  justify-content: start;
-  padding: 0.9rem 0.35rem;
-  gap: 0.95rem;
-  width: 100%;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  border-radius: 0.5rem;
+
+.choice-list__item {
+ display:flex;align-items:center;text-align:left;justify-content:start;padding:1rem .25rem;
+ gap:.8rem;width:100%;font-size:1rem;letter-spacing:-.01em;color:var(--ink);
 }
-.choice-list__item svg,
-.task-link svg {
-  color: var(--accent);
-}
-.choice-list__item > svg:first-child {
-  background: var(--mint);
-  width: 2.55rem;
-  height: 2.55rem;
-  padding: 0.65rem;
-  border-radius: 0.72rem;
-}
-.choice-list li:nth-child(3n + 2) svg:first-child {
-  color: var(--blue);
-  background: var(--ice);
-}
-.choice-list li:nth-child(3n) svg:first-child {
-  color: var(--amber);
-  background: var(--honey);
-}
-.choice-list__item svg:last-child,
-.task-link svg:last-child {
-  margin-left: auto;
-  color: var(--quiet);
-}
-.choice-list__item small,
-.task-link small {
-  display: block;
-  font-weight: 450;
-  margin-top: 0.18rem;
-}
-.page .tasks {
-  gap: 0;
-}
-.task-link {
-  position: relative;
-}
-.task-link a {
-  color: inherit;
-  text-decoration: none;
-}
-.task-link a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.task-link:focus-within {
-  outline: 3px solid var(--focus);
-}
-.tasks h2 {
-  margin-bottom: 0.55rem;
-}
-.task-link:last-child {
-  padding-bottom: 0.55rem;
-}
-.empty-note {
-  text-align: center;
-  text-wrap: pretty;
-  padding: 1.4rem;
-  background: var(--wash);
-  border-radius: 1rem;
-}
-.empty-note svg {
-  display: block;
-  margin: 0 auto 0.65rem;
-  color: var(--accent);
-}
+.choice-list__item svg {margin-left:auto;color:var(--quiet)}
+.choice-list__item small {display:block;font-weight:450;margin-top:.16rem}
+.page.subjects {gap:1.6rem;}
+.subjects input {padding:1rem;min-height:3.4rem;background:var(--wash);border-color:transparent;border-radius:.9rem}
+.home-sessions {margin:1rem 0;}
 .home-sessions .row a {
   font-size: var(--small);
 }
@@ -411,47 +316,15 @@ main > .content-skeleton {
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   column-gap: 1.4rem;
 }
-.context-strip,
 .subject-chosen {
   display: flex;
   gap: 0.45rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.context-strip .button {
-  text-align: left;
-}
 .scope-note {
   color: var(--quiet);
   font-size: var(--small);
-}
-.compact-filters-toggle,
-.mobile-calendar-link {
-  display: none;
-}
-.filter-drawer {
-  margin: auto auto 0;
-  background: var(--paper);
-  color: var(--ink);
-  border: none;
-  box-shadow: var(--float);
-  width: 100%;
-  max-width: 36rem;
-  padding: 1.25rem 1.25rem max(1.5rem, env(safe-area-inset-bottom));
-  border-radius: 1.6rem 1.6rem 0 0;
-  max-height: 87svh;
-}
-.filter-drawer::backdrop {
-  background: #041a2480;
-}
-.filter-drawer header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
-body:has(dialog[open]) {
-  overflow: hidden;
 }
 .matches {
   padding-block: 0;
@@ -465,7 +338,7 @@ body:has(dialog[open]) {
   font-size: 1.25rem;
 }
 .result-rating {
-  color: var(--amber);
+  color: var(--quiet);
   font-size: var(--small);
   font-weight: 600;
 }
@@ -484,34 +357,17 @@ body:has(dialog[open]) {
 .offering p {
   max-width: 54ch;
 }
-.profile-layout {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
-  gap: clamp(1rem, 4vw, 4rem);
-}
-.profile-header .avatar {
-  width: 5.25rem;
-  font-size: 1.8rem;
-  margin-bottom: 1rem;
-}
-.profile-header h1 {
-  font-size: clamp(1.9rem, 3vw, 2.6rem);
-  margin-bottom: 0.3rem;
-}
-.biography > section {
-  margin-top: 1rem;
-}
-.offering {
-  padding: 1rem 0;
-}
-.offering p {
-  margin-top: 0.4rem;
-  font-size: var(--small);
-  color: var(--quiet);
-}
-.booking {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rule);
-}
+
+.profile-header {display:flex;align-items:center;gap:1rem}
+.profile-header .avatar {width:3.9rem;font-size:1.35rem}
+.profile-header h1 {font-size:clamp(1.85rem,3vw,2.3rem)}
+.biography section {margin-top:.7rem}
+.offering {padding:.7rem 0;}
+.offering p {color:var(--quiet);font-size:var(--small);margin-top:.3rem}
+.time-picker>section {padding-top:1.5rem;border-top:1px solid var(--rule)}
+.reserve .booking {gap:1.25rem}
+.reserve .filters__row > .field {flex-basis:13rem}
+.reserve .filters__row > p {flex-basis:100%}
 .rating__options {
   display: flex;
   flex-wrap: wrap;
@@ -532,7 +388,7 @@ body:has(dialog[open]) {
   color: var(--accent);
 }
 .stars {
-  color: var(--amber);
+  color: var(--quiet);
   letter-spacing: 0.1em;
 }
 .feedback__comment {
@@ -555,7 +411,7 @@ body:has(dialog[open]) {
 }
 .stats dd {
   font-weight: 650;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
   line-height: 1.17;
   letter-spacing: -0.035em;
   color: var(--accent);
@@ -615,23 +471,6 @@ body:has(dialog[open]) {
   text-decoration: none;
 }
 @media (max-width: 57rem) {
-  .dashboard,
-  .split,
-  .queue-columns,
-  .profile-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mobile-calendar-link {
-    display: block;
-  }
-  .profile-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  .profile-header .avatar {
-    margin: 0;
-  }
   .welcome::before {
     background-size: 100% min(82%, 16rem);
   }
@@ -707,14 +546,6 @@ body:has(dialog[open]) {
   .result-actions p {
     max-width: none;
   }
-  .compact-filters-toggle {
-    display: inline-flex;
-    background: var(--mint);
-    color: var(--accent);
-  }
-  .academic-fields[data-compact] {
-    display: none;
-  }
   .details,
   .records > .card-list .details {
     grid-template-columns: 1fr;
@@ -729,9 +560,8 @@ body:has(dialog[open]) {
   .stats__item {
     flex-basis: 7rem;
   }
-  .task-link {
-    font-size: 0.94rem;
-  }
+  .section-links {gap:0;justify-content:space-between}
+  .section-links a {font-size:clamp(.75rem,3.5vw,.9rem)}
   .profile-header .avatar {
     width: 3.6rem;
     font-size: 1.2rem;

@@ -1,4 +1,4 @@
-import { ChevronRight, BookOpen } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/errors';
 import { usePagedList } from '../../shared/hooks/usePagedList';
@@ -134,7 +134,7 @@ function SubjectOptions({
         {state.items.map((subject) => (
           <li key={subject.id}>
             <Button variant="ghost" type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
-              <BookOpen size={19} aria-hidden />
+              
               <span>
                 <strong>{subject.name}</strong> <small>{subject.code}</small>
               </span>

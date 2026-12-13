@@ -48,10 +48,10 @@ function mockAvailability(extra: Record<string, (call: MockCall) => Response> = 
   });
 }
 
-function renderPage() {
+function renderPage(view?: 'add'|'weekly') {
   render(
     <AuthProvider>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/tutor/availability'] })} />
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/tutor/availability'+(view?'?view='+view:'')] })} />
     </AuthProvider>,
   );
 }
@@ -64,9 +64,11 @@ describe('TutorAvailabilityPage', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'My availability' })).toBeInTheDocument();
-    expect(await screen.findByText('Every Tuesday, 14:00–17:00 (Europe/Luxembourg) · Online or on site')).toBeInTheDocument();
+    expect(screen.queryByRole('form',{name:'Add a weekly time'})).toBeNull();
     expect(await screen.findByText('Online · One-off')).toBeInTheDocument();
     expect(screen.getByText('Online · Weekly')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link',{name:'Weekly times'}));
+    expect(await screen.findByText('Every Tuesday, 14:00–17:00 (Europe/Luxembourg) · Online or on site')).toBeInTheDocument();
   });
 
   it('removes a one-off time after confirming, and reloads the list', async () => {
@@ -109,7 +111,7 @@ describe('TutorAvailabilityPage', () => {
     const { calls } = mockAvailability({
       [`POST ${BASE}/slots`]: ({ body }) => json(201, { data: { ...ONE_OFF, ...(body as object) } }),
     });
-    renderPage();
+    renderPage('add');
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText('Date'), '2030-02-04');
@@ -131,7 +133,7 @@ describe('TutorAvailabilityPage', () => {
     mockAvailability({
       [`POST ${BASE}/slots`]: () => json(409, { error: 'availability overlaps an existing window' }),
     });
-    renderPage();
+    renderPage('add');
     const user = userEvent.setup();
 
     const form = (await screen.findByRole('heading', { name: 'Add a one-off free time' })).closest('section')!;
@@ -148,7 +150,7 @@ describe('TutorAvailabilityPage', () => {
     const { calls } = mockAvailability({
       [`PATCH ${BASE}/rules/r1`]: ({ body }) => json(200, { data: { ...RULE, ...(body as object) } }),
     });
-    renderPage();
+    renderPage('weekly');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Edit Every Tuesday/ }));
@@ -170,7 +172,7 @@ describe('TutorAvailabilityPage', () => {
         return json(204);
       },
     });
-    renderPage();
+    renderPage('weekly');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Skipped dates of Every Tuesday/ }));
@@ -183,7 +185,7 @@ describe('TutorAvailabilityPage', () => {
     const { calls } = mockAvailability({
       [`POST ${BASE}/rules`]: ({ body }) => json(201, { data: { id: 'r2', ...(body as Record<string, unknown>) } }),
     });
-    renderPage();
+    renderPage('weekly');
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Add a weekly time' });
@@ -211,7 +213,7 @@ describe('TutorAvailabilityPage', () => {
     const { calls } = mockAvailability({
       [`POST ${BASE}/rules`]: () => json(409, { error: 'availability overlaps an existing window' }),
     });
-    renderPage();
+    renderPage('weekly');
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Add a weekly time' });
@@ -227,7 +229,7 @@ describe('TutorAvailabilityPage', () => {
 
   it('says so when no semester is open for planning', async () => {
     mockAvailability({ 'GET /api/v1/semesters': () => json(200, { data: [] }) });
-    renderPage();
+    renderPage('weekly');
 
     expect(await screen.findByText(/No semester is open for planning yet/)).toBeInTheDocument();
   });

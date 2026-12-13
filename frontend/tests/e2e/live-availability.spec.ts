@@ -50,6 +50,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await tutorPage.goto('/tutor/availability');
   await markPage(tutorPage);
   const day = localDate(new Date(Date.now() + 3 * DAY_MS));
+  await tutorPage.getByRole('link',{name:'Add time'}).click();
   const oneOff = tutorPage.getByRole('region', { name: 'Add a one-off free time' });
   await oneOff.getByLabel('Date', { exact: true }).fill(day);
   await oneOff.getByLabel('From', { exact: true }).fill('10:00');
@@ -58,6 +59,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await oneOff.getByRole('button', { name: 'Add free time' }).click();
   await expect(oneOff.getByText('Added. Students can now book this time.')).toBeVisible();
 
+  await tutorPage.getByRole('link',{name:'← My availability'}).click();
   const bookButton = studentPage.getByRole('button', { name: /^Book .*10:00 AM–11:00 AM/ });
   await expect(bookButton).toBeVisible({ timeout: 20_000 });
 
@@ -74,6 +76,7 @@ test('free times change live for a watching student while the tutor edits and ot
   await expect(form.getByLabel('What do you need help with?')).toHaveValue('Typed before it was taken.');
   await expect(bookButton).toHaveCount(0);
 
+  await form.getByRole('button',{name:'Choose another time'}).click();
   // 3. The other student cancels: the reservation is released and the time is free again.
   const otherApi = await loggedIn(other.email, other.password);
   expect((await otherApi.post(`/api/v1/sessions/${sessionId}/cancel`, { data: { reason: 'Changed plans.' } })).status()).toBe(200);

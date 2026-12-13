@@ -85,6 +85,7 @@ test('booking, accepting and cancelling show up live in the other person’s bro
   // The student cancels the second request in their browser: it leaves the tutor's list, with the reason why.
   const secondCard = studentPage.getByRole('listitem').filter({ hasText: 'Live: second request.' });
   await expect(secondCard).toBeVisible({ timeout: 20_000 });
+  await secondCard.getByText('Session options').click();
   await secondCard.getByRole('button', { name: /^Cancel session/ }).click();
   await secondCard.getByLabel('Reason for cancellation').fill('Found another time.');
   await secondCard.getByRole('button', { name: 'Cancel the session' }).click();

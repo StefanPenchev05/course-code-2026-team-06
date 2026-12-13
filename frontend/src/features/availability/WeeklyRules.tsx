@@ -46,7 +46,7 @@ export function WeeklyRules({ reloadKey, liveKey = 0, onChanged }: WeeklyRulesPr
 
   return (
     <section aria-labelledby="weekly-heading" aria-busy={refreshing || undefined}>
-      <h2 id="weekly-heading">Weekly times</h2>
+      <h1 id="weekly-heading">Weekly times</h1>
       <p className="muted">Repeat every week until the end of the semester. Changing one updates its future free times.</p>
       {!current && <Spinner label="Loading weekly times…" />}
       {current?.status === 'error' && (

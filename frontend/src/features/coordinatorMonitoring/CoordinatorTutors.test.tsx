@@ -46,6 +46,10 @@ describe('Coordinator home', () => {
     });
     renderApp('/coordinator');
 
+    expect(await screen.findByRole('heading',{name:'Faculty reviews'})).toBeVisible();
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
+    expect(screen.queryByText('Approved tutors')).toBeNull();
+    await userEvent.click(screen.getByRole('link',{name:'Participation'}));
     expect(await screen.findByRole('heading', { level: 1, name: 'Faculty overview' })).toBeInTheDocument();
     const value = async (label: string) => (await screen.findByText(label)).nextElementSibling;
     expect(await value('Approved tutors')).toHaveTextContent('5');
@@ -55,7 +59,6 @@ describe('Coordinator home', () => {
     expect(await value('Average rating')).toHaveTextContent('4.6 / 5');
     expect(await value('Ratings')).toHaveTextContent('9');
     expect(screen.getByRole('link', { name: 'Tutors' })).toHaveAttribute('href', '/coordinator/tutors');
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Tutor applications' })).toHaveAttribute('href', '/coordinator/tutor-applications');
   });
 
   it('can try again when the totals fail to load', async () => {
@@ -66,7 +69,7 @@ describe('Coordinator home', () => {
           ? json(500, { error: 'internal server error' })
           : json(200, { data: { faculty_id: FACULTY_ID, approved_tutors: 0, active_tutors: 0, completed_sessions: 0, hours_taught: 0, average_rating: null, rating_count: 0 } }),
     });
-    renderApp('/coordinator');
+    renderApp('/coordinator/participation');
     const user = userEvent.setup();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The faculty totals could not be loaded');

@@ -47,9 +47,9 @@ export function StudentApplications() {
     submitted !== null && !state.items.some((a) => a.id === submitted.id && a.status !== 'PENDING');
 
   return (
-    <div className="split">
-      <section aria-labelledby="apply-heading">
-        <h2 id="apply-heading">Apply for a subject</h2>
+    <div className="application-flow">
+      <section>
+        {!pending && !sentAndWaiting && <h2 id="apply-heading">Apply for a subject</h2>}
         {submitted && sentAndWaiting ? (
           <Alert kind="success" title="Application sent">
             The coordinator of your faculty will review your application for {submitted.subject.name}. You'll get an

@@ -122,7 +122,7 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
               <h3 className="card__title">
                 <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}</Link>
               </h3>
-              <p className="result-subject">Approved for {tutor.offering.subject_name}</p>
+  
               {tutor.offering.description && <p className="result-description">{tutor.offering.description}</p>}
             </div>
             <p className="result-rating" aria-label="Student rating">
@@ -130,7 +130,7 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
             </p>
             <div className="result-actions">
               <Link
-                className="button button--primary"
+                className="button button--secondary"
                 to={`/tutors/${tutor.id}${search}`}
                 aria-label={'View profile for ' + tutor.name}
               >

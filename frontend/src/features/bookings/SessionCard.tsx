@@ -65,7 +65,6 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         </p>
       )}
       {session.status === 'ACCEPTED' && session.meeting_room && <p>Room: {session.meeting_room}</p>}
-      {calendar && <p><a className="button button--secondary" download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Add to calendar</a></p>}
       {session.status === 'DECLINED' && session.decline_reason && <p>Reason: {session.decline_reason}</p>}
       {session.status === 'CANCELLED' && (
         <p>
@@ -83,6 +82,13 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
         <SessionFeedback sessionId={session.id} subjectName={session.subject_name} viewerRole={session.viewer_role} />
       )}
 
+      {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
+        <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
+      )}
+      <details className="session-options">
+        <summary>Session options</summary>
+        <div>
+      {calendar && <p><a className="button button--link" download="tutti-session.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar)}>Add to calendar</a></p>}
       {CANCELLABLE.includes(session.status) &&
         !cancellationClosed(session.starts_at) &&
         (cancelling ? (
@@ -105,14 +111,13 @@ export function SessionCard({ session, onChanged, onStale, timeZone = browserTim
             Cancel session
           </Button>
         ))}
-      {session.viewer_role && (session.status === 'ACCEPTED' || session.status === 'COMPLETED') && (
-        <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} />
-      )}
       <p className="session__report">
         <Link to={`/report?session=${session.id}`} aria-label={`Report a problem with ${session.subject_name} on ${when.format(new Date(session.starts_at))}`}>
           Report a problem
         </Link>
       </p>
+        </div>
+      </details>
       </div>
     </li>
   );

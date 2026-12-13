@@ -19,9 +19,9 @@ function sharedWindow() {
 async function openProfileFromSearch(page: Page, tutor: Student) {
   const { subjectName } = testCatalog();
   await page.getByRole('link', { name: 'Find a tutor' }).first().click();
-  await page.getByRole('button', { name: 'Search by subject' }).click();
+  await expect(page.getByLabel('Faculty',{exact:true})).toHaveCount(0);
   await page.getByLabel('Subject', {exact:true}).fill(testCatalog().subjectCode);
-  await page.getByRole('list', { name: 'Matching subjects' }).getByRole('button', { name: new RegExp(subjectName) }).click();
+  await page.getByRole('list', { name: 'Subjects in your program' }).getByRole('button', { name: new RegExp(subjectName) }).click();
   await page.getByRole('link', { name: tutor.name, exact:true }).click();
   await expect(page.getByRole('heading', { name: tutor.name, level: 1 })).toBeVisible();
 }
@@ -71,6 +71,7 @@ test('a student books a tutor in three steps, sees it in My sessions, hits an ov
 
   // Cancel: a reason is required.
   await page.getByRole('link', { name: 'My sessions' }).first().click();
+  await card.getByText('Session options').click();
   await card.getByRole('button', { name: /^Cancel / }).click();
   await expect(card.getByText('This is a late cancellation')).toHaveCount(0); // three days ahead: not late
   await card.getByRole('button', { name: 'Cancel the session' }).click();

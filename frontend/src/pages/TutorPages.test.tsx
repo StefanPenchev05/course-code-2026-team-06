@@ -68,6 +68,9 @@ describe('TutorSearchPage', () => {
     renderAt('/tutors');
     const user = userEvent.setup();
 
+    expect(await screen.findByRole('list',{name:'Subjects in your program'})).toBeVisible();
+    expect(screen.queryByLabelText('Faculty')).toBeNull();
+    await user.click(screen.getByRole('button',{name:'Browse by faculty'}));
     await screen.findByRole('option', {name:'Demo Engineering'});
     await user.selectOptions(screen.getByLabelText('Faculty'), 'f1');
     await screen.findByRole('option', {name:'Computing'});
@@ -108,7 +111,8 @@ describe('TutorSearchPage', () => {
     await user.click(await screen.findByRole('button', { name: /Algorithms/ }));
 
     const card = (await screen.findByRole('link', { name: 'Tom Tutor' })).closest('li')!;
-    expect(within(card).getByText('Approved for Algorithms')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name:'Algorithms',level:1 })).toBeVisible();
+    expect(screen.queryByLabelText('Subject')).toBeNull();
     expect(within(card).getByText('4.5 ★ (8 ratings)')).toBeInTheDocument();
     expect(within(card).getByText('Exam preparation and exercises.')).toBeInTheDocument();
     expect(screen.queryByText(/19\.75/)).not.toBeInTheDocument();

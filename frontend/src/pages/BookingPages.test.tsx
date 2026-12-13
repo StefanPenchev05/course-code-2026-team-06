@@ -192,9 +192,11 @@ describe('MySessionsPage', () => {
     renderAt('/sessions');
 
     const past = (await screen.findByRole('heading', { name: 'Databases' })).closest('li')!;
+    await userEvent.click(within(past).getByText('Session options'));
     expect(within(past).queryByRole('button', { name: /^Cancel session/ })).not.toBeInTheDocument();
     expect(within(past).getByRole('button', { name: 'Report a no-show' })).toBeInTheDocument();
     const upcoming = screen.getByRole('heading', { name: 'Algorithms' }).closest('li')!;
+    await userEvent.click(within(upcoming).getByText('Session options'));
     expect(within(upcoming).getByRole('button', { name: /^Cancel session: Algorithms/ })).toBeInTheDocument();
   });
 
@@ -210,6 +212,7 @@ describe('MySessionsPage', () => {
     renderAt('/sessions');
     const user = userEvent.setup();
 
+    await user.click(await screen.findByText('Session options'));
     await user.click(await screen.findByRole('button', { name: /^Cancel session: Algorithms/ }));
     expect(screen.getByText('This is a late cancellation')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel the session' }));

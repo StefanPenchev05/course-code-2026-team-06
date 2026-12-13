@@ -5,10 +5,7 @@ import { VerificationQueue } from '../features/verifications';
 export function CoordinatorVerificationsPage() {
   return (
     <section className="page records">
-      <Heading title="Student registrations" category="Faculty">
-        New students of your faculty can use Tutti only after you approve their registration. Open one to check it
-        against the university’s records.
-      </Heading>
+      <Heading title="Student registrations">Check enrollment against university records.</Heading>
       <VerificationQueue />
     </section>
   );

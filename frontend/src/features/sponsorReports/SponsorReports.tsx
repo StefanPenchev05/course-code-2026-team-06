@@ -14,6 +14,7 @@ type OptionsLoad =
 /** Sponsor reports of the coordinator's faculty (FR21, D17): make a new one and download stored ones. */
 export function SponsorReports() {
   const { state, reload, loadMore, loadingMore, moreError } = usePagedList(sponsorReportsApi.list);
+  const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<SponsorReport | null>(null);
 
   // The texts and the report notes name the policy's numbers (D19).
@@ -21,20 +22,22 @@ export function SponsorReports() {
     <PolicyGate>
       {(policy) => (
         <>
-          <h2>New report</h2>
+          <Button aria-expanded={creating} variant={creating?'link':'primary'} onClick={()=>setCreating(!creating)}>{creating?'Cancel':'New report'}</Button>
+          {creating &&
           <NewReportForm
             policy={policy}
             onCreated={(report) => {
               setCreated(report);
+              setCreating(false);
               reload();
             }}
-          />
-          {created && (
+          />}
+          {created && !creating && (
             <Alert kind="success">
               Report created for {created.sponsor_name}, {created.semester_name}. Download it from the list below.
             </Alert>
           )}
-          <h2>Reports of your faculty</h2>
+
           {state.status === 'loading' && <Spinner label="Loading sponsor reports…" />}
           {state.status === 'error' && (
             <Alert

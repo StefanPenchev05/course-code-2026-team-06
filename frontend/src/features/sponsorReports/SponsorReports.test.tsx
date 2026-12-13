@@ -107,6 +107,7 @@ describe('Sponsor reports', () => {
     renderAt('/coordinator/sponsor-reports');
     const user = userEvent.setup();
 
+    await userEvent.click(await screen.findByRole('button',{name:'New report'}));
     expect(await screen.findByText('Your faculty has no sponsor reports yet.')).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Old Partner (no longer active)' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create report' }));
@@ -137,6 +138,7 @@ describe('Sponsor reports', () => {
     renderAt('/coordinator/sponsor-reports');
     const user = userEvent.setup();
 
+    await userEvent.click(await screen.findByRole('button',{name:'New report'}));
     await user.selectOptions(await screen.findByLabelText('Sponsor'), SPONSOR);
     await user.selectOptions(screen.getByLabelText(/^Semester/), SEMESTER);
     await user.click(screen.getByRole('button', { name: 'Create report' }));
@@ -151,6 +153,7 @@ describe('Sponsor reports', () => {
     });
     renderAt('/coordinator/sponsor-reports');
 
+    await userEvent.click(await screen.findByRole('button',{name:'New report'}));
     expect(await screen.findByText('No semester can be reported yet. A semester can be reported 7 days after it ends.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create report' })).not.toBeInTheDocument();
   });
@@ -165,7 +168,7 @@ describe('Sponsor reports', () => {
 
   it('is linked from the coordinator home page', async () => {
     mockApi({ 'GET /api/v1/auth/me': () => json(200, coordinator) });
-    renderAt('/coordinator');
+    renderAt('/coordinator/participation');
 
     expect(await within(await screen.findByRole('main')).findByRole('link', { name: 'Sponsor reports' })).toHaveAttribute('href', '/coordinator/sponsor-reports');
   });

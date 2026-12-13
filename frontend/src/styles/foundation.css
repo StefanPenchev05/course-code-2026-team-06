@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  --canvas: light-dark(#f5f7f6, #101a1c);
+  --canvas: light-dark(#fdfefd, #121b1c);
   --paper: light-dark(#fff, #1b282b);
   --ink: light-dark(#102e33, #f3faf9);
   --quiet: light-dark(#516668, #afc3c5);
@@ -19,14 +19,13 @@
   --ice: light-dark(#e8f4fd, #203851);
   --focus: light-dark(#005ac4, #93ceff);
   --glass: color-mix(in srgb, var(--paper) 86%, transparent);
-  --elevation: 0 1px 3px #0f28270a, 0 8px 36px #19393306;
   --float: 0 12px 45px #051e2624, 0 1px 6px #051e260e;
   --small: 0.875rem;
   --micro: 0.7875rem;
   --space: clamp(1rem, 2.3vw, 1.75rem);
   --gutter: clamp(1rem, 5vw, 4rem);
   --radius: 1.35rem;
-  --width: 71rem;
+  --width: 66rem;
   font:
     100%/1.53 -apple-system,
     BlinkMacSystemFont,
@@ -84,13 +83,13 @@ th {
   font-weight: 650;
 }
 h1 {
-  font-size: clamp(2rem, 4vw, 2.875rem);
+  font-size: clamp(1.9rem, 3.2vw, 2.45rem);
   letter-spacing: -0.033em;
   line-height: 1.09;
   text-wrap: balance;
 }
 h2 {
-  font-size: clamp(1.25rem, 2.4vw, 1.52rem);
+  font-size: clamp(1.18rem, 2vw, 1.32rem);
   line-height: 1.2;
   letter-spacing: -0.024em;
 }
@@ -173,7 +172,6 @@ main:focus {
   cursor: default;
 }
 .button,
-.task-link,
 .navigation a,
 .brand,
 .guest-nav a,
@@ -241,7 +239,7 @@ summary,
   color: var(--reverse);
 }
 @media (hover: hover) {
-  :is(.button--ghost, .button--outline, summary, .appearance, .navigation a, .button--link, .task-link):hover:not(
+  :is(.button--ghost, .button--outline, summary, .appearance, .navigation a, .button--link):hover:not(
       :disabled,
       [aria-pressed='true']
     ) {
@@ -253,7 +251,7 @@ summary,
     filter: brightness(0.93);
   }
 }
-:is(.button, .navigation a, summary, .task-link):active:not(:disabled) {
+:is(.button, .navigation a, summary):active:not(:disabled) {
   transform: scale(0.975);
   transition: transform 80ms ease-out;
 }
@@ -287,7 +285,6 @@ summary,
   max-width: 68ch;
   text-wrap: pretty;
 }
-.eyebrow,
 .calendar-caption {
   font-size: 0.74rem;
   line-height: 1.4;
@@ -427,14 +424,6 @@ textarea {
   padding: 0.28rem 0.65rem;
   border-radius: 1rem;
   width: fit-content;
-}
-.badge::before {
-  content: '';
-  flex: none;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 100%;
-  background: currentColor;
 }
 .badge--rejected,
 .badge--no_show {
