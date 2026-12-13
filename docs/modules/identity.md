@@ -81,7 +81,7 @@ The integration tests supply a capture mailer. The [shared SMTP transport](worke
 
 The [Coordination workflow](coordination.md#suspension-and-reinstatement-fr19--uc14-issue-25)
 provides `POST /api/v1/coordinator/users/{id}/suspend` and `/reinstate`, each with a
-required `reason`. Identity's published `SuspensionAccounts` capability owns the
+required `reason`. Identity's published `SuspensionAccounts` capability (`LockAdministration`, `Suspend`, `Reinstate`) owns the
 locked account state, student membership and existing `user_suspension_history`;
 Catalog resolves the current home faculty in the same transaction. Coordinator-only
 targets without student membership have no academic home faculty and return 404.

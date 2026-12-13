@@ -1,89 +1,130 @@
 # Local Tutti demonstration
 
-This setup uses fictional accounts, a disposable PostgreSQL database and a local Keycloak realm that simulates institutional sign-in. The application runs in SSO-only mode. Mailpit captures outgoing demo email locally.
+The demo runs Tutti on your computer in SSO-only mode. A local Keycloak stands in for the university sign-in, Mailpit catches every e-mail, and all data is fictional: the faculties carry the University of Luxembourg's names, while programs, subjects, people and sessions are invented. Students are not registered through a sign-up form: the seed imports them, and the trusted provisioning command (`oidc-provision`) connects each one to its Keycloak user, as university provisioning would do.
 
-## Start the demo
+There are two ways to run the same demo data:
 
-From the repository root, use Go 1.24+, Node.js 24, npm, Python 3, Docker Engine with Compose v2, PostgreSQL client tools and golang-migrate with PostgreSQL support.
+- **Docker quick start:** one command builds and starts everything, on port 5175.
+- **Local launcher** (`infra/rebuild.py`): runs the API and the React app on your machine, on port 5174. Use it while developing or when you run the scenario scripts.
+
+Both use the same base data, the same large catalog and the same demo accounts. They keep separate databases and passwords.
+
+## Docker quick start
+
+Install Docker with Compose v2 (with `!override` support). From the repository root:
 
 ```sh
-python3 infra/demo.py setup
+docker compose up --build
+```
+
+Compose starts PostgreSQL, Redis, Keycloak, Mailpit, the Go API, the worker and the React app. The one-time `init` container applies the migrations, loads the base data and the large catalog, and connects the demo accounts. Its exit code 0 is expected.
+
+Open **http://127.0.0.1:5175/login** and choose university sign-in. Every demo account uses the password in `DEMO_IDP_PASSWORD` in `compose.override.yaml`. The Docker demo asks for the password on each sign-in. **Log out** in Tutti, then confirm **Logout** on the Keycloak page, to end both sessions.
+
+| Service | Address |
+| --- | --- |
+| React app and sign-in callback | http://127.0.0.1:5175 |
+| Keycloak / Mailpit inbox | http://127.0.0.1:8182 / http://127.0.0.1:8027 |
+
+Stop with `docker compose down`; the data stays for the next start. After pulling changes to the application or the initializer, run `docker compose up --build` once. To start from scratch, erase the demo volumes with `docker compose down --volumes` and start again.
+
+## Local launcher
+
+Install Go 1.24 or newer, Node.js 24 with npm, Python 3, Docker with Compose v2 (with `!override` support) and the PostgreSQL-enabled `migrate` command of golang-migrate. Run everything from the repository root. On Windows use `python`; on Linux and macOS use `python3`.
+
+```sh
+python infra/rebuild.py setup
+python infra/rebuild.py large
 npm --prefix frontend ci
 ```
 
-Setup creates a private, ignored `.env.demo`, starts PostgreSQL, Redis, Keycloak and Mailpit, applies `backend/migrations`, seeds the database, binds synthetic provider accounts and starts the existing Go worker. It uses the dedicated Compose project `tutti-demo`. Run setup again to refresh the next seven days of availability and apply new migrations. Account state, bindings and existing sessions carry over between runs. A fresh demo database also gets one fictional sponsor, thanked at the bottom of every page; an existing one keeps its sponsors ([adding a sponsor](../modules/coordination.md#sponsor-reports-and-acknowledgement-fr21--fr22--nfr5-issue-45)).
-
-In one terminal from the repository root, start the API.
+Then start the API and the React app, each in its own terminal:
 
 ```sh
-set -a
-. ./.env.demo
-set +a
-go -C backend run ./cmd/api
+python infra/rebuild.py api
+python infra/rebuild.py web
 ```
 
-In a second terminal from the same directory, start Vite.
+Open **http://127.0.0.1:5174/login** and choose **Sign in with demo Keycloak**. Use exactly this address, not `localhost`, so the browser origin, the session cookie and the sign-in callback agree.
 
-```sh
-set -a
-. ./.env.demo
-set +a
-npm --prefix frontend run dev
-```
+`setup` starts PostgreSQL, Redis, Keycloak and Mailpit in the Compose project `tutti-rebuild`, applies the migrations, loads the base data, connects the four base accounts and starts the worker. Running it again applies new migrations and refreshes the coming week of free times; existing data stays. `large` adds the bigger catalog: three faculties, nine programs, 147 students, 29 tutors, a previous semester with 399 completed sessions, attendance and problem-report histories, and five more accounts. `transcripts` connects the accounts of the transcript demo (see below).
 
-| Service | Local address |
+| Service | Address |
 | --- | --- |
-| React app and OIDC callback | http://localhost:5173 |
-| Go API | http://127.0.0.1:18080 |
-| Keycloak | http://localhost:8180 |
-| Mailpit inbox | http://127.0.0.1:8025 |
-| PostgreSQL | 127.0.0.1:55432 |
-| Redis | 127.0.0.1:56379 |
+| React app and sign-in callback | http://127.0.0.1:5174 |
+| Go API / private readiness | 127.0.0.1:18180 / 127.0.0.1:19091 |
+| Keycloak / Mailpit inbox | http://127.0.0.1:8181 / http://127.0.0.1:8026 |
+| PostgreSQL / Redis | 127.0.0.1:15433 / 127.0.0.1:16380 |
 
-Open the app using `localhost` so the exact Origin and Keycloak callback match. Use **Sign in with demo Keycloak**. Each fictional Keycloak account uses the generated `DEMO_IDP_PASSWORD` from `.env.demo`. Read it privately.
+The launcher keeps its generated passwords in a private folder: `%LOCALAPPDATA%\TuttiDemo\rebuild` on Windows, `~/.local/share/TuttiDemo/rebuild` elsewhere. All accounts share one generated password. Read it in a private terminal:
 
-| Keycloak username | Tutti access |
+```powershell
+(Get-Content -Raw "$env:LOCALAPPDATA\TuttiDemo\rebuild\environment.json" | ConvertFrom-Json).password
+```
+
+```sh
+python3 -c 'import json,pathlib; print(json.loads((pathlib.Path.home()/".local/share/TuttiDemo/rebuild/environment.json").read_text())["password"])'
+```
+
+## Demo accounts
+
+| Keycloak username | Tutti account |
 | --- | --- |
-| `tutti-demo-student` | Approved student, shared subject, completed session ready to rate |
-| `tutti-demo-tutor` | Approved student and tutor, active offering and upcoming availability |
-| `tutti-demo-coordinator` | Coordinator for Tutti Demo Faculty |
-| `tutti-demo-pending` | Awaiting enrollment verification |
+| `tutti-demo-student` | Student of the Master in Data Science. Finds tutors, books, manages sessions and rates a completed session |
+| `tutti-demo-tutor` | Bachelor in Computer Science student who tutors Software Engineering. Answers requests, publishes free time and sees teaching activity; can also book as a learner |
+| `tutti-demo-pending` | Student whose enrollment the faculty has not checked yet |
+| `tutti-demo-coordinator` | Coordinator of the Faculty of Science, Technology and Medicine: enrollments, tutor applications and transcripts, no-show and problem reports, flagged accounts, tutor monitoring and sponsor reports |
+| `tutti-demo-arts`, `tutti-demo-science` | Coordinators of the Faculty of Humanities, Education and Social Sciences and of the Faculty of Law, Economics and Finance (large catalog) |
+| `tutti-demo-applicant` | Student with a pending tutor application for Software Engineering (large catalog) |
+| `tutti-demo-discipline` | Learner with two confirmed no-shows and a semester flag (large catalog) |
+| `tutti-demo-suspended` | Suspended account; sign-in is refused (large catalog and the scenario script below) |
+| `tutti-demo-c3-…` | Applicants of the transcript demo; see the [transcript guide](transcript-verification.md) |
 
-Use separate browser profiles for simultaneous roles. As the student, find **Demo Software Engineering**, open the tutor profile, choose a time and send a request. As the tutor, open **Teaching**, accept or decline requests and edit availability. For feedback, open **My sessions**, show all sessions and rate the completed demo session. In **Coordinator**, review the pending student, tutor applications, reports, or tutor activity. Open Mailpit to see the email from each action.
+Use a separate browser profile for each account you want signed in at the same time.
 
-To verify four SSO sign-ins and request, acceptance, decline, expiry, cancellation and both tutor-application decision messages, run the following once against a fresh demo. The smoke test writes synthetic records and uses a previously submitted request fixture to exercise actual worker expiry within the test.
+## Things to try
 
-```sh
-set -a
-. ./.env.demo
-set +a
-(cd frontend && npx playwright install chromium)
-node frontend/tests/demo-smoke.mjs
-```
+- **Find a tutor.** Sign in as `tutti-demo-student` and open **Find a tutor**. Browse **Faculty of Humanities, Education and Social Sciences → Bachelor → Bachelor in Psychology → Software Engineering** for that program's tutors. Open a tutor and use **Back to search** to restore the selection. Choose **Search by subject** and enter `Software Engineering` to see tutors from every faculty. Only subjects of the student's own program are offered (decision D03); a program that shares no subject says so instead of offering a dead end. On a phone, **Edit academic filters** opens the selection in a drawer.
+- **Book and answer.** On a tutor profile, the date strip opens on a day with a bookable start when one exists. Select a free time, send the request, and as `tutti-demo-tutor` accept it under **Teaching**. **Choose another time** returns to the calendar and keeps the draft. Mailpit shows the e-mails of each step, and both browsers update live.
+- **Calendars.** Under **Availability**, use **Day** or **Week** to see the published windows; turn on **Show session reservations** to see pending and confirmed sessions. A window with a booking cannot be removed. **My sessions** and **Teaching** show a session calendar above their lists, and coordinators see the same layout in the tutor directory.
+- **Completion and feedback.** When an accepted session's end has passed, the worker marks it completed on its own (decision D21) unless a no-show or problem report holds it. The student then rates it under **My sessions**; the base data already has one completed session ready to rate.
+- **Transcripts.** Follow the [transcript guide](transcript-verification.md) to upload a synthetic transcript and review it as the coordinator.
+- **Coordination.** As `tutti-demo-coordinator`, review the pending student, the tutor applications, the no-show report waiting in the attendance inbox and the sponsor report of the **Previous semester**.
 
-## Stop or reset
+## Scenario and review scripts
 
-Stop the Vite and API foreground terminals with Ctrl+C. Stop the demo containers and keep their data.
+These optional scripts drive the local launcher's demo with Playwright. Install Chromium once with `npx --prefix frontend playwright install chromium`, start `api` and `web`, then run:
 
-```sh
-python3 infra/demo.py stop
-```
+- `node frontend/tests/rebuild-scenarios.mjs` signs in every account and creates the booking, suspension and sponsor-report scenarios on a fresh `large` demo.
+- `node frontend/tests/rebuild-booking.mjs` books on a phone-sized screen with two roles, cancels again and checks the e-mails in Mailpit.
+- `node frontend/tests/rebuild-review.mjs` visits each role's pages, checks the academic filters and saves screenshots in the private folder above. It accepts `firefox` or `webkit` to run the learner pages in that browser, and `--layout` to check the layouts at several widths.
+- `node frontend/tests/rebuild-transcripts.mjs` creates the transcript examples; see the [transcript guide](transcript-verification.md).
 
-To erase the demo database, Keycloak realm and demo inbox, explicitly confirm the dedicated Compose project. The reset checks the PostgreSQL and Keycloak volume labels before deletion.
+Tutti limits how often a sign-in can start (10 per minute from one address), so allow a minute between scripts.
 
-```sh
-python3 infra/demo.py reset --confirm tutti-demo
-python3 infra/demo.py setup
-```
+## Stop, reset and update
 
-## Startup checks
-
-- If a port is occupied, identify its listener before starting the demo. The generated configuration uses dedicated API, PostgreSQL and Redis ports. Keep Vite’s public origin at `localhost:5173` and the provider at `localhost:8180`.
-- If credentials were changed, reuse the generated secrets that match the existing PostgreSQL and Keycloak volumes. See the reset command for a fresh realm and database.
-- If login fails, verify the API and frontend terminals both loaded `.env.demo` and Keycloak is healthy. An existing realm from before the frontend callback was added may need a disposable reset. Tutti and Keycloak hold separate browser sessions, so use a fresh profile to switch roles.
-- If Mailpit stays empty, check the worker logs and the outbox counters. The demo SMTP transport connects over the shared worker/Mailpit loopback. [Worker guide](../modules/workers.md)
+Stop `api` and `web` with Ctrl+C, then stop the containers. Their data stays:
 
 ```sh
-docker compose -p tutti-demo --env-file .env.demo -f compose.yaml -f compose.sso.yaml -f compose.demo.yaml --profile workers ps
-docker compose -p tutti-demo --env-file .env.demo -f compose.yaml -f compose.sso.yaml -f compose.demo.yaml --profile workers logs --tail 30 worker
+python infra/rebuild.py stop
 ```
+
+To start from scratch, erase the demo database, the Keycloak realm and the inbox, then set up again. The generated password stays the same.
+
+```sh
+python infra/rebuild.py reset --confirm tutti-rebuild
+python infra/rebuild.py setup
+python infra/rebuild.py large
+```
+
+`setup` and `large` never overwrite existing demo data, so reset once after pulling changes to the demo data, such as new catalog names. With Docker, use `docker compose down --volumes` instead.
+
+The earlier demo on port 5173 (Compose project `tutti-demo`, `.env.demo`) was removed. `infra/demo.py` now only holds helpers shared by `infra/rebuild.py` and the Docker initializer. If you still have the old containers, you can delete them in Docker Desktop.
+
+## Checks and troubleshooting
+
+- **A port is taken.** Find the program listening on it before starting the demo; the launcher's addresses are fixed in `infra/rebuild.py`, Docker's in `compose.override.yaml`.
+- **Sign-in fails.** Open the exact address above (`127.0.0.1`, not `localhost`), and start the API and the app through the launcher so both use its settings. Tutti and Keycloak keep separate browser sessions, so use a fresh browser profile to switch roles.
+- **Mailpit stays empty.** Read the worker's log with `docker logs --tail 30 tutti-rebuild-worker-1`. The [worker guide](../modules/workers.md) explains the delivery counters.
+- **API health.** `python infra/rebuild_health.py --samples 10` prints timestamped status codes and latency from the API's private readiness address. `python infra/rebuild_health.py --redis-drill` briefly pauses Redis during an idle period and checks that the API recovers.

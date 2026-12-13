@@ -33,7 +33,9 @@ type Panel = 'none' | 'accept' | 'decline';
 
 /**
  * A session from the tutor's side. Only the next valid step is offered:
- * REQUESTED → accept or decline; ACCEPTED → complete once it has ended.
+ * REQUESTED → accept or decline; ACCEPTED → complete once it has ended. The
+ * worker also completes it on its own at the end (D21), so the button only
+ * shows until then, or while a reported problem holds the session.
  * Other states (declined, expired, cancelled, completed, no-show) have no actions.
  */
 export function TutorSessionCard({ session, onChanged, onStale, timeZone = browserTimeZone(), now }: TutorSessionCardProps) {
@@ -110,7 +112,7 @@ export function TutorSessionCard({ session, onChanged, onStale, timeZone = brows
               onConfirm={complete}
             />
           ) : (
-            <p className="muted">You can mark it as completed after it ends ({until.format(new Date(session.ends_at))}).</p>
+            <p className="muted">It's marked as completed automatically when it ends ({until.format(new Date(session.ends_at))}).</p>
           )}
           {completeError && <Alert>{completeError}</Alert>}
           <ParticipantNoShow sessionId={session.id} endsAt={session.ends_at} now={now} />

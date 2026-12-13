@@ -38,7 +38,48 @@ func NewSuspension(repo SuspensionRepository, now func() time.Time) *SuspensionS
 	return &SuspensionService{repo, now}
 }
 
-func (s *SuspensionService) Change(ctx context.Context, actor identity.Principal, id, input string, suspend bool) (SuspensionResult, error) {
+// Suspend suspends a student of the coordinator's home faculty and cancels the
+// student's future requested or accepted sessions in both roles, without
+// strikes, in one transaction (FR19, UC14).
+func (s *SuspensionService) Suspend(ctx context.Context, actor identity.Principal, id, reason string) (SuspensionResult, error) {
+	return s.administer(ctx, actor, id, reason, func(tx SuspensionTx, d accountDecision) (SuspensionResult, error) {
+		if err := d.target.CanBeSuspended(); err != nil {
+			return SuspensionResult{}, err
+		}
+		decision, err := tx.Accounts().Suspend(ctx, d.target, d.faculty, d.actor, d.reason, d.at)
+		if err != nil {
+			return SuspensionResult{}, err
+		}
+		cancelled, err := tx.Sessions().CancelFuture(ctx, d.target.ID, d.actor, decision.ID, d.at)
+		return SuspensionResult{Decision: decision, CancelledSessions: cancelled}, err
+	})
+}
+
+// Reinstate lifts the suspension of a student of the coordinator's home
+// faculty. Sessions cancelled by the suspension stay cancelled.
+func (s *SuspensionService) Reinstate(ctx context.Context, actor identity.Principal, id, reason string) (SuspensionResult, error) {
+	return s.administer(ctx, actor, id, reason, func(tx SuspensionTx, d accountDecision) (SuspensionResult, error) {
+		if err := d.target.CanBeReinstated(); err != nil {
+			return SuspensionResult{}, err
+		}
+		decision, err := tx.Accounts().Reinstate(ctx, d.target, d.faculty, d.actor, d.reason, d.at)
+		return SuspensionResult{Decision: decision}, err
+	})
+}
+
+// accountDecision is what Suspend and Reinstate receive once the target is
+// locked and known to belong to the coordinator's home faculty.
+type accountDecision struct {
+	target                 identity.Principal
+	faculty, actor, reason string
+	at                     time.Time
+}
+
+// administer runs the steps both decisions share: it checks the caller and the
+// input, locks both accounts, checks the target's current home faculty and then
+// runs decide in the same transaction.
+func (s *SuspensionService) administer(ctx context.Context, actor identity.Principal, id, input string,
+	decide func(SuspensionTx, accountDecision) (SuspensionResult, error)) (SuspensionResult, error) {
 	if !actor.Coordinator() || !attendanceID.MatchString(actor.ID) {
 		return SuspensionResult{}, identity.ErrForbidden
 	}
@@ -50,7 +91,8 @@ func (s *SuspensionService) Change(ctx context.Context, actor identity.Principal
 	err = s.repo.Transact(ctx, func(tx SuspensionTx) error {
 		// A retry must never retain output from an aborted transaction.
 		result = SuspensionResult{}
-		target, faculty, err := tx.Accounts().LockAdministration(ctx, strings.ToLower(actor.ID), strings.ToLower(id))
+		coordinator := strings.ToLower(actor.ID)
+		target, faculty, err := tx.Accounts().LockAdministration(ctx, coordinator, strings.ToLower(id))
 		if err != nil {
 			return err
 		}
@@ -61,20 +103,11 @@ func (s *SuspensionService) Change(ctx context.Context, actor identity.Principal
 		if home != faculty {
 			return identity.ErrNotFound
 		}
-		if err := target.ChangeSuspension(suspend); err != nil {
-			return err
-		}
 		at := s.now().UTC().Truncate(time.Microsecond)
 		if at.IsZero() {
 			return identity.ErrInvalid
 		}
-		result.Decision, err = tx.Accounts().Change(ctx, target, home, strings.ToLower(actor.ID), reason, suspend, at)
-		if err != nil {
-			return err
-		}
-		if suspend {
-			result.CancelledSessions, err = tx.Sessions().CancelFuture(ctx, target.ID, strings.ToLower(actor.ID), result.Decision.ID, at)
-		}
+		result, err = decide(tx, accountDecision{target: target, faculty: home, actor: coordinator, reason: reason, at: at})
 		return err
 	})
 	if err != nil {

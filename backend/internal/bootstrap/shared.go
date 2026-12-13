@@ -60,3 +60,9 @@ func newBookingService(pool *pgxpool.Pool) *scheduling.BookingService {
 func newReminderService(pool *pgxpool.Pool) *scheduling.ReminderService {
 	return scheduling.NewReminders(schedulingpg.NewBooking(pool, schedulingpg.BookingDependencies{}))
 }
+
+// newCompletionService needs no booking dependencies either: completing an
+// ended session only updates the session and its history (D21).
+func newCompletionService(pool *pgxpool.Pool) *scheduling.CompletionService {
+	return scheduling.NewCompletions(schedulingpg.NewBooking(pool, schedulingpg.BookingDependencies{}))
+}

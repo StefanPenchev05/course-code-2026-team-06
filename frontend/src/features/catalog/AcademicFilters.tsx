@@ -9,9 +9,12 @@ type Selection = ReturnType<typeof useAcademicSelection>;
 export function AcademicFilters({
   selection: s,
   facultyLocked = false,
+  sharedWith,
 }: {
   selection: Selection;
   facultyLocked?: boolean;
+  /** A student's own program: only subjects shared with it are offered (D03), so no choice ends in an error. */
+  sharedWith?: string;
 }) {
   const fieldsId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -87,7 +90,9 @@ export function AcademicFilters({
       {s.faculties.data?.length === 0 && <p className="muted">No faculties are currently listed.</p>}
       {s.direct && !s.subject && (
         <p className="scope-note">
-          Search the university catalog. Shared subjects can match eligible tutors across faculties.
+          {sharedWith
+            ? 'Search the subjects of your study program. Tutors from other faculties are listed too when the subject is also part of their program.'
+            : 'Search the university catalog. Shared subjects can match eligible tutors across faculties.'}
         </p>
       )}
       {s.direct || s.program ? (
@@ -106,6 +111,7 @@ export function AcademicFilters({
             }}
             programId={s.direct ? undefined : s.program?.id}
             programContext="selected"
+            sharedWith={sharedWith}
           />
         )
       ) : (

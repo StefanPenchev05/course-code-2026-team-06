@@ -22,6 +22,8 @@ export interface BookingPolicy {
   late_cancellation_hours: number;
   introduction_minutes: number[];
   session_minutes: number[];
+  /** Sessions start every this many minutes, on the hour and the half hour (D22). */
+  start_step_minutes: number;
 }
 
 export interface RatingScale {

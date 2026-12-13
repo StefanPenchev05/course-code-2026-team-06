@@ -8,7 +8,8 @@ import { logIn } from './ui';
 // Completing a session needs its scheduled end to have passed, while booking needs at least
 // three hours' notice; the real API uses the real clock and the database forbids moving a
 // booked session. So this journey checks that completion is NOT offered (and is refused by the
-// server) before the end. Completing an ended session is covered by session-lifecycle.spec.ts with a historical starting fixture.
+// server) before the end. The worker's automatic completion of an ended session (D21) is covered
+// by session-lifecycle.spec.ts with a historical starting fixture.
 
 test.use({ locale: 'en-US', timezoneId: 'Europe/Luxembourg' });
 
@@ -67,7 +68,7 @@ test('a tutor declines one request with a reason and accepts another with a meet
   await expect(confirmedCard.getByRole('link', { name: 'https://teams.example/meet/e2e' })).toBeVisible();
 
   // Not ended yet: completion is not offered, and the real server refuses it too.
-  await expect(confirmedCard.getByText(/You can mark it as completed after it ends/)).toBeVisible();
+  await expect(confirmedCard.getByText(/marked as completed automatically when it ends/)).toBeVisible();
   await expect(confirmedCard.getByRole('button', { name: /completed/i })).toHaveCount(0);
   const early = await tutorApi.post(`/api/v1/tutors/me/sessions/${acceptedId}/complete`);
   expect(early.status()).toBe(409);

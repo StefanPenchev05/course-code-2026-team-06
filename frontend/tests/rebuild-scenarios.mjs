@@ -61,6 +61,10 @@ try {
   }
   const queue = await request(student, '/sessions/me?limit=100');
   const tutorId = 'f6000000-0000-4000-8000-000000000012';
+  // Sessions start on the policy's grid (D22). A free time clipped to `from`
+  // can begin at any minute, so each booking uses the first grid start in it.
+  const step = (await request(student, '/public/policy')).data.booking.start_step_minutes * 60000;
+  const gridStart = (w) => Math.ceil(Date.parse(w.starts_at) / step) * step;
   for (const [i, action] of ['pending', 'accept', 'decline'].entries()) {
     const description = [
       'Review the next problem set',
@@ -76,12 +80,12 @@ try {
         '/tutors/' + tutorId + '/availability?from=' + from.toISOString() + '&to=' + to.toISOString(),
       )
     ).data;
-    const slot = windows.find((w) => Date.parse(w.ends_at) - Date.parse(w.starts_at) >= 3600000);
+    const slot = windows.find((w) => Date.parse(w.ends_at) - gridStart(w) >= 3600000);
     assert.ok(slot);
     const { data: s } = await request(student, '/sessions', {
       offering_id: 'f6000000-0000-4000-8000-000000000022',
       availability_slot_id: slot.id,
-      starts_at: slot.starts_at,
+      starts_at: new Date(gridStart(slot)).toISOString(),
       duration_minutes: 60,
       mode: 'ONLINE',
       purpose: 'HOMEWORK',
@@ -99,14 +103,14 @@ try {
   const base = '/coordinator/sponsor-reports';
   const options = (await request(staff, base + '/options')).data;
   const saved = (await request(staff, base)).data;
-  for (const termName of ['Pilot term', 'Previous studio term']) {
+  for (const termName of ['Pilot semester', 'Previous semester']) {
     const term = options.semesters.find((t) => t.name === termName);
     let snapshot;
     for (const sponsor of options.sponsors) {
       const report =
         saved.find((r) => r.sponsor_name === sponsor.name && r.semester_name === termName) ??
         (await request(staff, base, { sponsor_id: sponsor.id, semester_id: term.id })).data;
-      assert.equal(report.figures_hidden, termName === 'Pilot term');
+      assert.equal(report.figures_hidden, termName === 'Pilot semester');
       const measures = [report.active_users, report.sessions_held, report.average_rating];
       if (snapshot) assert.deepEqual(measures, snapshot);
       snapshot = measures;
@@ -114,7 +118,7 @@ try {
       assert.equal(csv.status(), 200);
       assert.doesNotMatch(
         await csv.text(),
-        /@example\.test|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-|STUDIO-S|student_number|user_id/i,
+        /@example\.test|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-|DEMO-S|student_number|user_id/i,
       );
     }
   }

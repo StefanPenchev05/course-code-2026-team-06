@@ -146,6 +146,7 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 	})
 	expiration := worker.Expiration{Service: newBookingService(pool), BatchSize: c.expirationBatch, MaxBatches: c.expirationCycle, Now: time.Now}
 	reminders := worker.Reminders{Service: newReminderService(pool), BatchSize: scheduling.ReminderBatchSize, MaxBatches: c.expirationCycle, Now: time.Now}
+	completions := worker.Completions{Service: newCompletionService(pool), BatchSize: scheduling.CompletionBatchSize, MaxBatches: c.expirationCycle, Now: time.Now}
 
 	logger.Info("Tutti worker started", "expiration_interval", c.expirationInterval.String(),
 		"expiration_batch_size", c.expirationBatch, "expiration_max_batches", c.expirationCycle, "email_interval", c.emailInterval.String())
@@ -168,7 +169,14 @@ func RunWorker(ctx context.Context, logger *slog.Logger) error {
 			} else if queued > 0 {
 				logger.Info("session reminders queued", "count", queued)
 			}
-			health.completed(&health.expiration, errors.Join(err, reminderErr))
+			// D21: and it completes the accepted sessions whose end has passed.
+			completed, completionErr := completions.RunCycle(ctx)
+			if completionErr != nil {
+				reportWorkerError(ctx, logger, "completions", completionErr)
+			} else if completed > 0 {
+				logger.Info("sessions completed", "count", completed)
+			}
+			health.completed(&health.expiration, errors.Join(err, reminderErr, completionErr))
 		})
 	}()
 	go func() {

@@ -1,11 +1,12 @@
--- Fictional local demo only. The Go command owns the transaction and password hashing.
+-- Local demo only. The faculty carries the University of Luxembourg's name; programs,
+-- subjects and people are invented. The Go command owns the transaction and password hashing.
 INSERT INTO faculties (id,name) VALUES
-('f6000000-0000-4000-8000-000000000001','Tutti Demo Faculty');
+('f6000000-0000-4000-8000-000000000001','Faculty of Science, Technology and Medicine');
 INSERT INTO programs (id,faculty_id,name,level) VALUES
-('f6000000-0000-4000-8000-000000000002','f6000000-0000-4000-8000-000000000001','Tutti Demo Computing','BACHELOR'),
-('f6000000-0000-4000-8000-000000000004','f6000000-0000-4000-8000-000000000001','Tutti Demo Data Science','MASTER');
+('f6000000-0000-4000-8000-000000000002','f6000000-0000-4000-8000-000000000001','Bachelor in Computer Science','BACHELOR'),
+('f6000000-0000-4000-8000-000000000004','f6000000-0000-4000-8000-000000000001','Master in Data Science','MASTER');
 INSERT INTO subjects (id,code,name) VALUES
-('f6000000-0000-4000-8000-000000000003','TUTTI-DEMO','Demo Software Engineering');
+('f6000000-0000-4000-8000-000000000003','INFO-202','Software Engineering');
 INSERT INTO program_subjects VALUES
 ('f6000000-0000-4000-8000-000000000002','f6000000-0000-4000-8000-000000000003'),
 ('f6000000-0000-4000-8000-000000000004','f6000000-0000-4000-8000-000000000003');
@@ -26,18 +27,18 @@ FROM students WHERE user_id IN ('f6000000-0000-4000-8000-000000000011','f6000000
 INSERT INTO student_verifications (student_id,faculty_id) VALUES
 ('f6000000-0000-4000-8000-000000000013','f6000000-0000-4000-8000-000000000001');
 INSERT INTO tutor_profiles (student_id,description,approved_at) VALUES
-('f6000000-0000-4000-8000-000000000012','Demo tutor for testing booking and teaching workflows.',now());
+('f6000000-0000-4000-8000-000000000012','I help with software design, testing and team projects.',now());
 INSERT INTO tutor_applications (id,student_id,faculty_id,description,status,reviewed_at,reviewed_by_coordinator_id) VALUES
-('f6000000-0000-4000-8000-000000000020','f6000000-0000-4000-8000-000000000012','f6000000-0000-4000-8000-000000000001','Demo qualification','APPROVED',now(),'f6000000-0000-4000-8000-000000000010');
+('f6000000-0000-4000-8000-000000000020','f6000000-0000-4000-8000-000000000012','f6000000-0000-4000-8000-000000000001','I enjoyed this course and often explain design patterns to classmates.','APPROVED',now(),'f6000000-0000-4000-8000-000000000010');
 INSERT INTO tutor_qualifications (id,application_id,subject_id,grade,student_id) VALUES
 ('f6000000-0000-4000-8000-000000000021','f6000000-0000-4000-8000-000000000020','f6000000-0000-4000-8000-000000000003',18.00,'f6000000-0000-4000-8000-000000000012');
 INSERT INTO tutor_offerings (id,tutor_id,subject_id,qualification_id,description) VALUES
-('f6000000-0000-4000-8000-000000000022','f6000000-0000-4000-8000-000000000012','f6000000-0000-4000-8000-000000000003','f6000000-0000-4000-8000-000000000021','Demo Software Engineering tutoring');
+('f6000000-0000-4000-8000-000000000022','f6000000-0000-4000-8000-000000000012','f6000000-0000-4000-8000-000000000003','f6000000-0000-4000-8000-000000000021','Design patterns, testing and team projects');
 
 -- A finished session gives the student one legitimate feedback opportunity.
 INSERT INTO session_policies (id) VALUES ('f6000000-0000-4000-8000-000000000024');
 INSERT INTO semesters (id,name,starts_at,ends_at)
-SELECT 'f6000000-0000-4000-8000-000000000023','Tutti local demo term',date_trunc('day',now())-interval '4 days',date_trunc('day',now())+interval '30 days';
+SELECT 'f6000000-0000-4000-8000-000000000023','Current semester',date_trunc('day',now())-interval '4 days',date_trunc('day',now())+interval '30 days';
 INSERT INTO availability_slots (id,tutor_id,starts_at,ends_at,allowed_mode)
 VALUES ('f6000000-0000-4000-8000-000000000025','f6000000-0000-4000-8000-000000000012',
         now()-interval '4 hours',now()-interval '3 hours','ONLINE');
@@ -47,7 +48,7 @@ INSERT INTO tutoring_sessions (id,student_id,tutor_id,offering_id,availability_s
 SELECT 'f6000000-0000-4000-8000-000000000026','f6000000-0000-4000-8000-000000000011',tutor_id,
        'f6000000-0000-4000-8000-000000000022',id,'f6000000-0000-4000-8000-000000000024',
        'f6000000-0000-4000-8000-000000000023','f6000000-0000-4000-8000-000000000001',
-       starts_at,ends_at,60,'ONLINE','COURSE_REVIEW','Completed demo session for feedback','COMPLETED',
+       starts_at,ends_at,60,'ONLINE','COURSE_REVIEW','Review of the design patterns exercise','COMPLETED',
        starts_at-interval '72 hours',starts_at-interval '24 hours',starts_at-interval '48 hours',
        'https://meeting.example.test/tutti-demo',ends_at,tutor_id
 FROM availability_slots WHERE id='f6000000-0000-4000-8000-000000000025';

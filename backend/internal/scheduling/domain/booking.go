@@ -73,6 +73,11 @@ func (r Request) Validate() error {
 		!r.Purpose.Allows(r.Minutes) || !validBookingText(strings.TrimSpace(r.Description), 4000) {
 		return fmt.Errorf("%w: provide a timestamp, allowed mode and purpose, valid duration, and non-empty description", ErrBookingInvalid)
 	}
+	// Start times follow the 30-minute grid of Deliverable 1 (D22). The booking
+	// form offers only these times; this check makes the server agree.
+	if b := policy.Current().Booking; !b.OnStartGrid(r.StartsAt) {
+		return fmt.Errorf("%w: sessions start every %d minutes, for example at 10:00 or 10:30", ErrBookingInvalid, int(b.StartGrid/time.Minute))
+	}
 	return nil
 }
 

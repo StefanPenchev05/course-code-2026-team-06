@@ -126,6 +126,10 @@ Each due session queues one `SESSION_REMINDER` notification per participant with
 
 The integration test `TestSessionReminders` covers late acceptance, the exact 24-hour boundary, cancellation before and after queueing, cancellation after sending, worker downtime, repeated polls and the worker cycle.
 
+## Automatic completion
+
+Each expiration cycle finally completes the accepted sessions whose scheduled end has passed (decision D21). It repeats batches of 50 sessions, one short transaction each, with the same stop rules as expiration. A session with a pending no-show report or an open problem report is skipped until the coordinator's decision; the next cycle after that completes it if it is still `ACCEPTED`. Each completion releases both participant blocks and writes one history entry with actor `SYSTEM`, in the same transaction; it leaves the completing tutor empty and queues no e-mail. Rows are selected with `FOR UPDATE OF s SKIP LOCKED`, so a session the tutor completes at the same moment is completed once: whichever comes second finds it already completed. Migration 24 adds a partial index on the end time of accepted sessions for this query. The integration test `TestAutomaticCompletion` covers the end boundary, repeated polls, both kinds of report, the worker cycle and a later no-show correction. See [scheduling](scheduling.md#automatic-completion-d21).
+
 ## Email claims and retries
 
 Migration 9 adds retry scheduling, attempts, a claim token and lease, and a sanitized last-error category to `notifications`. It also adds a partial index for pending delivery. Existing pending rows enter the queue in their original creation order. Stop workers before rolling this migration back.
@@ -238,16 +242,17 @@ The disposable demo Compose setup runs the worker alongside Mailpit. The worker
 uses the existing plaintext testing transport over the Mailpit container’s
 loopback, and only Mailpit’s web UI is published to the host. The base
 `workers` profile continues to use the configured external SMTP credentials
-and TLS settings. [Demo startup and smoke test](../guides/local-demo.md)
+and TLS settings. [Demo startup](../guides/local-demo.md)
 [Mailpit health endpoints](https://mailpit.axllent.org/docs/integration/healthcheck/)
 
 When running the worker on a host, set `WORKER_MONITOR_ADDR=127.0.0.1:9092`
 to enable private probes. `/livez` verifies that the monitor can respond.
 `/readyz` verifies PostgreSQL access and successful, recent expiration and
-email polling cycles. An expiration cycle, which also queues reminders, counts as
-recent within the interval plus twice its 5-second budget and twice one 20-second
-batch timeout, once for expirations and once for reminders. A failed reminder
-batch marks the cycle as failed, like a failed expiration batch. `/metrics` reports the latest cycle completion times and
+email polling cycles. An expiration cycle, which also queues reminders and
+completes ended sessions, counts as recent within the interval plus three times
+its 5-second budget and three times one 20-second batch timeout, once each for
+expirations, reminders and completions. A failed reminder or completion batch
+marks the cycle as failed, like a failed expiration batch. `/metrics` reports the latest cycle completion times and
 results plus pending and failed notification counts and the oldest pending
 age. `backend/ops/notifications.sql` gives aggregate retry, lease and due request expiration details.
 Keep health monitors on loopback. Investigate a growing pending age together

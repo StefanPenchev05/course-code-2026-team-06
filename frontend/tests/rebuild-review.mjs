@@ -64,17 +64,18 @@ async function auditPage(page) {
   }
 }
 
-// Read-only checks against the shared subjects in the isolated marketplace seed.
+// Read-only checks against the shared subjects in the large demo data (infra/demo-large.sql).
+// The demo student's program contains every subject, so every program's subjects are shared with it (D03).
 async function verifyAcademicBrowse(page) {
   const faculty = page.getByLabel('Faculty', {exact:true});
   const program = page.getByLabel('Study program');
   await page.goto('/tutors');
-  await faculty.selectOption({label:'Arts and Society'});
+  await faculty.selectOption({label:'Faculty of Humanities, Education and Social Sciences'});
   await page.getByLabel('Study level').selectOption('BACHELOR');
-  await program.selectOption({label:'Communication'});
+  await program.selectOption({label:'Bachelor in Psychology'});
   const subjects = page.getByRole('list',{name:'Subjects in the selected program'});
-  await subjects.getByRole('button',{name:/Demo Software Engineering/}).click();
-  const results = page.locator('.market-results h3 a');
+  await subjects.getByRole('button',{name:/Software Engineering/}).click();
+  const results = page.locator('.tutor-result-list h3 a');
   await results.first().waitFor();
   const selection = new URL(page.url()).searchParams;
   const catalogResult = await page.request.get('/api/v1/tutors?' + selection);
@@ -119,8 +120,8 @@ async function verifyAcademicBrowse(page) {
   await results.first().waitFor();
   assert.equal(page.url(),searchURL);
   await page.getByRole('button',{name:'Search by subject'}).click();
-  await page.getByLabel('Subject',{exact:true}).fill('Demo Software Engineering');
-  const direct = page.getByRole('list',{name:'Matching subjects'}).getByRole('button',{name:/Demo Software Engineering/});
+  await page.getByLabel('Subject',{exact:true}).fill('Software Engineering');
+  const direct = page.getByRole('list',{name:'Matching subjects'}).getByRole('button',{name:/Software Engineering/});
   await direct.focus();
   await direct.press('Enter');
   await results.first().waitFor();
@@ -130,10 +131,10 @@ async function verifyAcademicBrowse(page) {
   assert.ok(expected.every(t => names.includes(t.name)));
   await page.getByRole('button',{name:'Clear filters'}).click();
   assert.ok(await program.isDisabled());
-  await faculty.selectOption({label:'Arts and Society'});
+  await faculty.selectOption({label:'Faculty of Humanities, Education and Social Sciences'});
   await page.getByLabel('Study level').selectOption('MASTER');
-  await program.selectOption({label:'History'});
-  await subjects.getByRole('button',{name:/Demo Software Engineering/}).click();
+  await program.selectOption({label:'Master in Contemporary European History'});
+  await subjects.getByRole('button',{name:/Software Engineering/}).click();
   await page.getByText('No tutors found',{exact:true}).waitFor();
   // One seeded program contains the full catalog, spanning two 25-subject pages.
   const largeProgram = 'f6000000-0000-4000-8000-000000000004';
@@ -260,7 +261,7 @@ try {
       const phone = await context.newPage();
       await phone.setViewportSize({width:390,height:844});
       await phone.goto(scopedSearch);
-      await phone.locator('.market-results h3 a').first().waitFor();
+      await phone.locator('.tutor-result-list h3 a').first().waitFor();
       for (const theme of ['light','dark']) {
         await phone.getByLabel('Appearance').selectOption(theme);
         const report = await auditPage(phone);

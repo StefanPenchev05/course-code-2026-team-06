@@ -148,3 +148,29 @@ describe('academic dependencies', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+function OwnProgramPanel() {
+  const selection = useAcademicSelection();
+  return <AcademicFilters selection={selection} sharedWith="maths" />;
+}
+
+describe('a student browsing other programs (D03)', () => {
+  it('asks only for subjects shared with the own program and explains an empty list', async () => {
+    const { calls } = mockApi({
+      ...routes,
+      'GET /api/v1/programs/design/subjects': () => page([]),
+      'GET /api/v1/subjects': () => page([shared]),
+    });
+    const router = createMemoryRouter([{ path: '/', element: <OwnProgramPanel /> }], {
+      initialEntries: ['/?faculty_id=a&program_id=design'],
+    });
+    render(<RouterProvider router={router} />);
+    const user = userEvent.setup();
+    expect(await screen.findByText(/no subjects in common with your study program/)).toBeInTheDocument();
+    expect(calls.some((c) => c.url.startsWith('/api/v1/programs/design/subjects?') && c.url.includes('shared_with=maths'))).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Search by subject' }));
+    await user.type(await screen.findByLabelText('Subject'), 'RM');
+    await screen.findByRole('button', { name: /RM-101/ });
+    expect(calls.some((c) => c.url.startsWith('/api/v1/subjects?') && c.url.includes('shared_with=maths'))).toBe(true);
+  });
+});

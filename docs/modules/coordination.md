@@ -141,6 +141,12 @@ the same 404.
 | `POST /coordinator/users/{id}/suspend` | Suspend an active, non-closed account and cancel all its future active sessions. |
 | `POST /coordinator/users/{id}/reinstate` | Reverse a suspension without restoring earlier session or eligibility changes. |
 
+Each route has its own use case, `SuspensionService.Suspend` and `SuspensionService.Reinstate`, and Identity's
+`SuspensionAccounts` port has matching `Suspend` and `Reinstate` methods. Until December 2026 one `Change` method
+took a `suspend` flag that chose the behaviour inside Identity (control coupling, Deliverable 2, section 4.2).
+Both decisions still share the authority, home-faculty and transaction steps (`administer`); only the account
+change and its effects differ, so callers now pass data only.
+
 Both routes require the existing authenticated cookie, current active coordinator
 authority, same-origin header and `Content-Type: application/json`. The only input
 is `{"reason":"The documented conditions for this decision have been reviewed."}`.

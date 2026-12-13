@@ -1,5 +1,7 @@
 # Frontend rebuild verification
 
+This is the record of the checks made when the rebuilt frontend was merged. Its demo names (for example *Arts and Society* and *Demo Software Engineering*) are those of the demo data at that time; the demo now uses the University of Luxembourg's faculties, see the [local demo guide](../guides/local-demo.md).
+
 ## Interface and calendar refinement, 9 December 2026
 
 The current client uses locally hosted Inter throughout. The primary button combines white on `#3D7F62` in light mode and `#17251C` on `#8FC5A8` in dark mode. The calculated contrast ratios are 4.76:1 and 8.13:1 respectively. Form hints follow their controls. All native action buttons use the shared Button component, with dedicated treatments for time slots and calendar entries.
@@ -57,9 +59,9 @@ The WebKit learner review passed, including the populated filter accessibility s
 
 - Catalog and search under `frontend/src/features/catalog/`: `AcademicFilters.tsx`, `useAcademicSelection.ts`, `SubjectSearch.tsx` and `api.ts`.
 - Learner pages and results: `HomePage.tsx`, `TutorSearchPage.tsx`, `TutorProfilePage.tsx`, `HomeSessions.tsx`, `TutorResults.tsx` and `ApplicationForm.tsx`.
-- Teaching, coordination and shared styling: `TutorSessionCard.tsx`, `WindowCalendar.tsx`, `TutorDirectory.tsx`, `CoordinatorTutorPage.tsx`, `AppLayout.tsx` and `styles-marketplace.css`.
+- Teaching, coordination and shared styling: `TutorSessionCard.tsx`, `WindowCalendar.tsx`, `TutorDirectory.tsx`, `CoordinatorTutorPage.tsx`, `AppLayout.tsx` and `styles-marketplace.css` (now `styles-app.css`).
 - Tests: `AcademicFilters.test.tsx`, `CoordinatorTutors.test.tsx`, `TutorPages.test.tsx`, `LiveCoordination.test.tsx`, `routes.test.tsx`, `discovery.spec.ts`, `booking.spec.ts`, `rebuild-review.mjs` and `rebuild-booking.mjs`.
-- Local operation and verification: `docs/frontend-rebuild/run.md` and this file.
+- Local operation and verification: `docs/frontend-rebuild/run.md` (now [`docs/guides/local-demo.md`](../guides/local-demo.md)) and this file.
 
 ## Functional and use-case traceability
 
@@ -71,7 +73,7 @@ The [requirements matrix](../requirements/requirements-traceability.md) identifi
 | FR2 · UC02 | Approved tutor discovery. Browser tests choose faculty, optional study level, program and subject, check dependent resets, preview free times and return from a profile. Separate direct search supports shared subjects across faculties. |
 | FR3–FR7 · UC03, UC15 | Browser booking, overlap, both-role reservations, mode and deadline enforcement. Mobile SSO request and live tutor acceptance. Checked email capture and participant confirmation. Infrastructure tests cover transactional history/outbox and expiry races. |
 | FR8–FR10 · UC04–UC06 | Cancellation with reason releases the slot. Verified one-time feedback, no-show correction and private issue reporting in lifecycle and coordination tests. |
-| FR11, FR15 · UC07, UC11 | Faculty reviews the applicant's declaration. Browser tests exercise application submission and private rejection. The synthetic marketplace includes approved, rejected and pending examples. [Academic evidence brief](academic-evidence.md) |
+| FR11, FR15 · UC07, UC11 | Faculty reviews the applicant's declaration. Browser tests exercise application submission and private rejection. The synthetic demo data includes approved, rejected and pending examples. [Academic evidence brief](academic-evidence.md) |
 | FR12–FR14 · UC08–UC10 | Availability calendars, weekly rules, one-offs, approved bookings, completion and teaching activity. Real-service tests cover protecting a booked interval and changes across open browsers. DST date grouping and calendar export have regression tests. |
 | FR16–FR19 · UC12–UC14, UC16 | Faculty monitoring, general issues, separate attendance decisions, semester flags, policy cancellation and account discipline. The lifecycle test confirms persisted history and faculty boundaries. |
 | FR20 · UC15 | D16 applies the 24-hour boundary, eligibility at acceptance, cancellation withdrawal and deduplication. Docker integration ran TestSessionReminders. Local Mailpit received request, acceptance and cancellation messages. External delivery remains unverified. |
@@ -117,5 +119,5 @@ The isolated database contained 3 faculties, 9 programs, 40 subjects, 150 studen
 - Frontend install, lint, type checking, Vitest and production bundle use `npm --prefix frontend ci` and `npm --prefix frontend run <lint|typecheck|test|build>`. A clean Linux container verified the lockfile installation independently from the live Windows dependency directory.
 - `backend/tests/integration/test_docker.ps1` runs the service-backed integration and migration checks. Go race testing ran inside Linux because the native Windows toolchain lacks the configured CGO compiler.
 - `backend/tests/integration/test_browser.sh` exercises the real Go API and worker with a disposable `tutti_e2e` database and Redis. See the [browser suite guide](../../frontend/tests/e2e/README.md).
-- See the [local guide](run.md) for role screenshots, SSO scenarios, worker health and the repeatable Redis drill. The private runtime directory holds visual captures, timing logs and historical fixture captures. Current C3 PDFs and expected results are in the [transcript demonstration guide](../guides/transcript-verification.md).
+- See the [local guide](../guides/local-demo.md) for role screenshots, SSO scenarios, worker health and the repeatable Redis drill. The private runtime directory holds visual captures, timing logs and historical fixture captures. Current C3 PDFs and expected results are in the [transcript demonstration guide](../guides/transcript-verification.md).
 - Production dependency audit returned zero findings. Full dependency audit reported five development-tree findings, three critical, one moderate and one low, involving Vitest, its mocker, tinypool, minimatch and cross-spawn. Toolchain remediation requires independent upgrade verification.

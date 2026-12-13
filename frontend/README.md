@@ -261,7 +261,7 @@ doesn't change it; Stefan owns CI, so agree changes to it with him.
 | Mobile, keyboard, browser history, route and accessibility tests | The button is a real `<button>` (keyboard, 44px, full width). Back from the university page resets the page (back/forward cache) and re-checks the session. Back after logout doesn't reopen protected pages. `/login` is in the axe check at 1280 and 375px, and the keyboard journey tabs past the button. | `pages/LoginPage.test.tsx`, `features/auth/sso.test.ts`, `features/auth/redirect.test.ts`, `tests/e2e/sso.spec.ts`, `tests/e2e/accessibility.spec.ts`, `tests/e2e/keyboard.spec.ts` |
 
 **Development test accounts.** `npm run dev` still shows a "Development test accounts" form under the
-button. The demo without Keycloak (`docs/guides/local-demo.md`) and every Playwright journey log in this way.
+button. Every Playwright journey logs in this way.
 To see exactly what a release build shows, start Vite with `VITE_DEV_PASSWORD_LOGIN=false npm run dev`.
 To check that a release bundle contains no password form, run
 `npm run build && grep -l "current-password" dist/assets/*.js`, which should print nothing.
@@ -293,8 +293,9 @@ To check that a release bundle contains no password form, run
 - **Checking whether sign-in can start** creates one extra short-lived attempt on the API and counts
   towards its limit of 10 attempts per minute per network address (docs/modules/identity.md, "Initiation
   resource limits").
-- **Verified locally (29 November 2026):** `tests/demo-smoke.mjs` signed in four connected demo accounts
-  through this page against Keycloak (see `docs/Deliverable_2/deliverable-2-readiness.md`). `tests/e2e/sso.spec.ts`
+- **Verified locally:** `tests/rebuild-review.mjs` signs in the demo accounts through this page against the
+  demo Keycloak (see `docs/guides/local-demo.md`); for Deliverable 2 the earlier `demo-smoke.mjs` did the same
+  (see `docs/Deliverable_2/deliverable-2-readiness.md`). `tests/e2e/sso.spec.ts`
   passes against the running API with university sign-in switched off; its issuer redirect check runs
   only when `E2E_OIDC_ISSUER` is set. Uni.lu approval of the provider is still pending (#46/#70), so
   this is the synthetic demo provider only.

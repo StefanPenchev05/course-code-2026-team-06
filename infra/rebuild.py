@@ -1,4 +1,15 @@
-"""Operate the isolated frontend-rebuild demo. Run from the repository root."""
+"""Run the local Tutti demo with simulated university sign-in. Run from the repository root.
+
+    python infra/rebuild.py setup        # databases, Keycloak, Mailpit, migrations, base data, worker
+    python infra/rebuild.py large        # optional: the large demo catalog and extra accounts
+    python infra/rebuild.py transcripts  # optional: the C3 transcript accounts (after large)
+    python infra/rebuild.py api          # the Go API, in its own terminal
+    python infra/rebuild.py web          # the React app on http://127.0.0.1:5174, in its own terminal
+    python infra/rebuild.py stop         # stop the containers and keep the data
+    python infra/rebuild.py reset --confirm tutti-rebuild   # erase the demo data
+
+The Docker quick start (docker compose up) runs the same demo on port 5175. See docs/guides/local-demo.md.
+"""
 from hashlib import md5
 from uuid import UUID
 import json
@@ -8,6 +19,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+from urllib.error import HTTPError
 
 import demo
 
@@ -65,6 +77,7 @@ def main(action):
         demo.run(["go", "-C", "backend", "run", "./cmd/seed-demo", "--local-demo", "--sso-only"], env)
         demo.bind_demo_accounts(env)
         demo.run(COMPOSE + ["up", "-d", "--build", "--wait", "worker"], env)
+        print("Demo ready. Start `python infra/rebuild.py api` and `python infra/rebuild.py web` in two terminals.")
     elif action == "transcripts":
         demo.verify_project(env)
         demo.run(["migrate", "-path", "backend/migrations", "-database", env["DATABASE_URL"], "up"], env, capture=True)
@@ -89,7 +102,7 @@ def main(action):
                   "dev", "--", "--host", "127.0.0.1"], public)
     elif action == "large":
         demo.verify_project(env)
-        with (demo.ROOT / "infra/marketplace.sql").open("rb") as sql:
+        with (demo.ROOT / "infra/demo-large.sql").open("rb") as sql:
             subprocess.run(COMPOSE + ["exec", "-T", "-e", "PGAPPNAME=tutti-rebuild-seed", "postgres", "psql", "-Xq", "-v", "ON_ERROR_STOP=1",
                                       "-U", "tutti", "-d", "tutti_demo"], env=env, stdin=sql, check=True)
         roles = [
@@ -107,9 +120,26 @@ def main(action):
                         env, capture=True, input_data=query)
         demo.bind_demo_accounts(env, accounts, existing=json.loads(rows))
 
+    elif action == "stop":
+        demo.verify_project(env)
+        demo.run(COMPOSE + ["down"], env)
+    elif action == "reset":
+        # Erases the demo database, Keycloak realm and inbox. The generated passwords stay.
+        demo.verify_project(env)
+        demo.run(COMPOSE + ["down", "--volumes"], env)
+
+
+USAGE = f"Usage: python infra/rebuild.py setup | large | transcripts | api | web | stop | reset --confirm {PROJECT}"
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("setup", "api", "web", "large", "transcripts"):
-        sys.exit("Usage: rebuild.py setup|api|web|large|transcripts")
-    main(sys.argv[1])
-
+    arguments = sys.argv[1:]
+    if arguments not in ([action] for action in ("setup", "large", "transcripts", "api", "web", "stop")) \
+            and arguments != ["reset", "--confirm", PROJECT]:
+        sys.exit(USAGE)
+    try:
+        main(arguments[0])
+    except HTTPError as error:
+        sys.exit(f"Local provider request failed (HTTP {error.code}).")
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))

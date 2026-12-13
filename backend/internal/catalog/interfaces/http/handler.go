@@ -144,11 +144,11 @@ func (h *Handler) subject(w http.ResponseWriter, r *http.Request) {
 }
 
 func subjectFilter(r *http.Request) (application.SubjectFilter, error) {
-	params, err := queryParams(r, "q", "limit", "offset")
+	params, err := queryParams(r, "q", "limit", "offset", "shared_with")
 	if err != nil {
 		return application.SubjectFilter{}, err
 	}
-	f := application.SubjectFilter{Query: params.Get("q"), Limit: application.DefaultLimit}
+	f := application.SubjectFilter{Query: params.Get("q"), SharedWith: params.Get("shared_with"), Limit: application.DefaultLimit}
 	for _, param := range []struct {
 		key   string
 		value *int

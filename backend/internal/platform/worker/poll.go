@@ -81,6 +81,30 @@ func (r Reminders) RunCycle(ctx context.Context) (int, error) {
 	return drain(ctx, r.RunBatch, r.BatchSize, r.MaxBatches)
 }
 
+// Completer completes accepted sessions whose scheduled end has passed (D21).
+type Completer interface {
+	CompleteEndedSessionsBatch(context.Context, time.Time, int) (int, error)
+}
+
+// Completions runs in the same cycle as expiration, with the same bounds.
+type Completions struct {
+	Service    Completer
+	BatchSize  int
+	MaxBatches int
+	Now        func() time.Time
+}
+
+func (c Completions) RunBatch(ctx context.Context) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, ExpirationBatchTimeout)
+	defer cancel()
+	return c.Service.CompleteEndedSessionsBatch(ctx, c.Now(), c.BatchSize)
+}
+
+// RunCycle drains ended sessions like Expiration.RunCycle drains due requests.
+func (c Completions) RunCycle(ctx context.Context) (int, error) {
+	return drain(ctx, c.RunBatch, c.BatchSize, c.MaxBatches)
+}
+
 func drain(ctx context.Context, batch func(context.Context) (int, error), size, maxBatches int) (int, error) {
 	started := time.Now()
 	total := 0

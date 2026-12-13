@@ -86,18 +86,25 @@ func (r *Repository) GetProgram(ctx context.Context, id string) (domain.ProgramD
 
 const subjectMatches = `(strpos(lower(s.name), lower($1)) > 0 OR strpos(lower(s.code), lower($1)) > 0)`
 
-func (r *Repository) SearchSubjects(ctx context.Context, query string, limit, offset int) ([]domain.Subject, error) {
+// sharedWith keeps only subjects that also belong to the program in the given
+// parameter, or every subject when it is empty (D03).
+func sharedWith(param string) string {
+	return `(NULLIF(` + param + `::text, '') IS NULL OR EXISTS (SELECT 1 FROM program_subjects own
+		WHERE own.program_id = NULLIF(` + param + `::text, '')::uuid AND own.subject_id = s.id))`
+}
+
+func (r *Repository) SearchSubjects(ctx context.Context, query, shared string, limit, offset int) ([]domain.Subject, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT s.id::text, s.code, s.name FROM subjects s
-		WHERE `+subjectMatches+`
-		ORDER BY s.name, s.code, s.id LIMIT $2 OFFSET $3`, query, limit, offset)
+		WHERE `+subjectMatches+` AND `+sharedWith("$4")+`
+		ORDER BY s.name, s.code, s.id LIMIT $2 OFFSET $3`, query, limit, offset, shared)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Subject])
 }
 
-func (r *Repository) ListProgramSubjects(ctx context.Context, programID, query string, limit, offset int) ([]domain.Subject, error) {
+func (r *Repository) ListProgramSubjects(ctx context.Context, programID, query, shared string, limit, offset int) ([]domain.Subject, error) {
 	// The lateral join preserves the program even when it has no matching page.
 	rows, err := r.db.Query(ctx, `
 		SELECT page.id::text, coalesce(page.code, ''), coalesce(page.name, '')
@@ -105,11 +112,11 @@ func (r *Repository) ListProgramSubjects(ctx context.Context, programID, query s
 		LEFT JOIN LATERAL (
 			SELECT s.id, s.code, s.name
 			FROM program_subjects ps JOIN subjects s ON s.id = ps.subject_id
-			WHERE ps.program_id = p.id AND `+subjectMatches+`
+			WHERE ps.program_id = p.id AND `+subjectMatches+` AND `+sharedWith("$5")+`
 			ORDER BY s.name, s.code, s.id LIMIT $2 OFFSET $3
 		) page ON true
 		WHERE p.id = $4
-		ORDER BY page.name, page.code, page.id`, query, limit, offset, programID)
+		ORDER BY page.name, page.code, page.id`, query, limit, offset, programID, shared)
 	if err != nil {
 		return nil, err
 	}

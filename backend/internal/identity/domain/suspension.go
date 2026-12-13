@@ -22,11 +22,37 @@ func SuspensionReason(input string) (string, error) {
 	return text, nil
 }
 
-func (p Principal) ChangeSuspension(suspend bool) error {
+// CanBeSuspended checks that the account is an open student account that is
+// not suspended yet.
+func (p Principal) CanBeSuspended() error {
+	if err := p.administrableStudent(); err != nil {
+		return err
+	}
+	if p.Suspended {
+		return ErrConflict
+	}
+	return nil
+}
+
+// CanBeReinstated checks that the account is an open student account that is
+// suspended now.
+func (p Principal) CanBeReinstated() error {
+	if err := p.administrableStudent(); err != nil {
+		return err
+	}
+	if !p.Suspended {
+		return ErrConflict
+	}
+	return nil
+}
+
+// administrableStudent is what both decisions share: only a student account
+// can be suspended or reinstated, and never after it was closed.
+func (p Principal) administrableStudent() error {
 	if p.ID == "" || !p.Student {
 		return ErrNotFound
 	}
-	if p.Closed || p.Suspended == suspend {
+	if p.Closed {
 		return ErrConflict
 	}
 	return nil
