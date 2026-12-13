@@ -16,7 +16,7 @@
     </g>
     <g id="grove">
       <use href="#tree" x="0" y="12"/><use href="#tree" x="20" y="24"/><use href="#tree" x="52" y="-10"/>
-      <path fill="currentColor" d="M-39 18q-26-57 12-51 9-42 33-5 29-8 26 18 11-68 37-22 52-33 42 41l-45 21z"/>
+      <path fill="currentColor" d="M-39 18q-26-57 12-51 9-42 33-5 29-8 26 18 11-68 37-22 52-33 42 41Q99 32 62 25 41 39 15 25-32 40-39 18z"/>
     </g>
     <g id="cloud" fill="#fffef3">
       <path d="M0 46q26-5 72-7 12-16 51-12 33-41 76-13 25-8 44 14 51-7 63 9l88 5-174 4z"/>
@@ -65,7 +65,6 @@
     </pattern>
   </defs>
 
-  <circle cx="328" cy="213" r="92" fill="#ffbc66"/>
   <g opacity=".84">
     <use href="#cloud" x="-112" y="133"/><use href="#cloud" transform="translate(182 219) scale(.78)"/>
     <use href="#cloud" x="1233" y="110"/><use href="#cloud" transform="translate(966 244) scale(.7)"/>
@@ -99,7 +98,7 @@
   <path fill="#374c4d" d="M1183 280l58-38 58 38h-8l-50-30-50 30z"/>
   <path fill="url(#windows)" d="M1195 288h95v80h-95z"/>
   <path fill="#fff3c6" d="M1194 286h9v71h-9zm23 0h9v71h-9zm30 0h9v71h-9zm29 0h9v71h-9z"/>
-  <path fill="#79a77a" d="M804 409q70-118 214-80v73l-200 28z"/>
+  <path fill="#79a77a" d="M799 410q56-102 146-89t168 59l-205 41z"/>
   <path fill="url(#hill)" d="M859 434q120-23 193-52c143-45 219-4 351-72l197-61v351H790q449-141 69-166"/>
   <g color="#27756b">
     <use href="#grove" x="1340" y="341"/><use href="#grove" transform="translate(1043 405) scale(.72)"/>

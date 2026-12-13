@@ -20,10 +20,27 @@ export function TutorAvailabilityPage() {
 
   return (
     <section className="page">
-      <Heading category="Teaching" title="My availability" action={<div className="button-row"><a className="button button--secondary" href="#weekly-heading">Weekly times</a><a className="button button--primary" href="#one-off-heading">Add time</a></div>}>Your free times apply to all your approved subjects.</Heading>
+      <Heading
+        category="Teaching"
+        title="My availability"
+        action={
+          <div className="button-row">
+            <a className="button button--secondary" href="#weekly-heading">
+              Weekly times
+            </a>
+            <a className="button button--primary" href="#one-off-heading">
+              Add time
+            </a>
+          </div>
+        }
+      >
+        Your free times apply to all your approved subjects.
+      </Heading>
       <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
-      <div className="split planners"><OneOffForm onAdded={changed} />
-      <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} /></div>
+      <div className="split planners">
+        <OneOffForm onAdded={changed} />
+        <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+      </div>
     </section>
   );
 }

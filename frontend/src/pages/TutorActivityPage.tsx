@@ -5,7 +5,7 @@ import { ActivityOverview } from '../features/feedback';
 export function TutorActivityPage() {
   return (
     <section className="page activity">
-      <Heading title="My activity" category="Teaching"/>
+      <Heading title="My activity" category="Teaching" />
       <ActivityOverview />
     </section>
   );

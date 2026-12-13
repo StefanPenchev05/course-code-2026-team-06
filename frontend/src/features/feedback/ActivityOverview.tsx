@@ -29,7 +29,13 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
     const controller = new AbortController();
     Promise.all([feedbackApi.activity(controller.signal), feedbackApi.received(0, controller.signal)]).then(
       ([activity, feedback]) =>
-        setLoad({ attempt, status: 'ready', activity, feedback: feedback.data, hasMoreFeedback: feedback.pagination.has_more }),
+        setLoad({
+          attempt,
+          status: 'ready',
+          activity,
+          feedback: feedback.data,
+          hasMoreFeedback: feedback.pagination.has_more,
+        }),
       (error: unknown) => {
         if (!controller.signal.aborted) setLoad({ attempt, status: 'error', message: errorMessage(error) });
       },
@@ -58,7 +64,9 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
           if (page.data.length === 0) break;
         }
         setLoad((previous) =>
-          previous?.status === 'ready' && previous.attempt === before.attempt ? { ...previous, activity, feedback, hasMoreFeedback } : previous,
+          previous?.status === 'ready' && previous.attempt === before.attempt
+            ? { ...previous, activity, feedback, hasMoreFeedback }
+            : previous,
         );
       } catch {
         // Keep what is shown.
@@ -138,64 +146,80 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
       </dl>
       <p className="muted">Only sessions marked as completed count. Sessions confirmed as no-shows are left out.</p>
 
-      <div className="split"><section aria-labelledby={upcomingHeading}>
-        <h2 id={upcomingHeading}>Upcoming sessions</h2>
-        {upcoming.length === 0 ? (
-          <p>
-            No confirmed sessions are coming up. Students can book you during your <Link to="/tutor/availability">free times</Link>.
-          </p>
-        ) : (
-          <ul className="card-list">
-            {upcoming.map((session) => (
-              <UpcomingCard key={session.id} session={session} timeZone={timeZone} />
-            ))}
-          </ul>
-        )}
-        {activity.pagination.has_more && (
-          <p className="muted">
-            Only the next {upcoming.length} are shown. All confirmed sessions are on the <Link to="/tutor">Teaching</Link> page.
-          </p>
-        )}
-      </section>
+      <div className="split">
+        <section aria-labelledby={upcomingHeading}>
+          <h2 id={upcomingHeading}>Upcoming sessions</h2>
+          {upcoming.length === 0 ? (
+            <p>
+              No confirmed sessions are coming up. Students can book you during your{' '}
+              <Link to="/tutor/availability">free times</Link>.
+            </p>
+          ) : (
+            <ul className="card-list">
+              {upcoming.map((session) => (
+                <UpcomingCard key={session.id} session={session} timeZone={timeZone} />
+              ))}
+            </ul>
+          )}
+          {activity.pagination.has_more && (
+            <p className="muted">
+              Only the next {upcoming.length} are shown. All confirmed sessions are on the{' '}
+              <Link to="/tutor">Teaching</Link> page.
+            </p>
+          )}
+        </section>
 
-      <section aria-labelledby={feedbackHeading}>
-        <h2 id={feedbackHeading}>Feedback from students</h2>
-        {feedback.length === 0 ? (
-          <p>No feedback yet. Students can rate a session once you have marked it as completed.</p>
-        ) : (
-          <ul className="card-list">
-            {feedback.map((entry) => (
-              <li key={entry.session_id} className="card">
-                <div className="session__head">
-                  <h3 className="card__title">{entry.subject_name}</h3>
-                  <RatingStars rating={entry.rating} />
-                </div>
-                <p className="card__meta">Session on {day.format(new Date(entry.starts_at))}</p>
-                {entry.comment ? <p className="preserve-lines feedback__comment">{entry.comment}</p> : <p className="muted">No comment.</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {moreError && <Alert>{moreError}</Alert>}
-        {current.hasMoreFeedback && (
-          <Button variant="secondary" onClick={() => void showMoreFeedback()} loading={loadingMore}>
-            Show more feedback
-          </Button>
-        )}
-      </section></div>
+        <section aria-labelledby={feedbackHeading}>
+          <h2 id={feedbackHeading}>Feedback from students</h2>
+          {feedback.length === 0 ? (
+            <p>No feedback yet. Students can rate a session once you have marked it as completed.</p>
+          ) : (
+            <ul className="card-list">
+              {feedback.map((entry) => (
+                <li key={entry.session_id} className="card">
+                  <div className="session__head">
+                    <h3 className="card__title">{entry.subject_name}</h3>
+                    <RatingStars rating={entry.rating} />
+                  </div>
+                  <p className="card__meta">Session on {day.format(new Date(entry.starts_at))}</p>
+                  {entry.comment ? (
+                    <p className="preserve-lines feedback__comment">{entry.comment}</p>
+                  ) : (
+                    <p className="muted">No comment.</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {moreError && <Alert>{moreError}</Alert>}
+          {current.hasMoreFeedback && (
+            <Button variant="secondary" onClick={() => void showMoreFeedback()} loading={loadingMore}>
+              Show more feedback
+            </Button>
+          )}
+        </section>
+      </div>
     </>
   );
 }
 
 function UpcomingCard({ session, timeZone }: { session: UpcomingSession; timeZone: string }) {
-  const when = new Intl.DateTimeFormat(undefined, { timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const when = new Intl.DateTimeFormat(undefined, {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const until = new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' });
 
   return (
     <li className="card">
       <h3 className="card__title">{session.subject_name}</h3>
       <p className="card__meta">
-        {when.format(new Date(session.starts_at))}–{until.format(new Date(session.ends_at))} · {MODE_LABEL[session.mode]}
+        {when.format(new Date(session.starts_at))}–{until.format(new Date(session.ends_at))} ·{' '}
+        {MODE_LABEL[session.mode]}
       </p>
       {session.meeting_link && (
         <p>

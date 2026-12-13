@@ -9,10 +9,12 @@ export function ReportProblemPage() {
 
   return (
     <section className="page page--narrow">
-      <Heading category="Faculty support" title="Report a problem">Tell the faculty coordinators about a problem with tutoring, for example with a session, a tutor or a student.</Heading>
+      <Heading category="Faculty support" title="Report a problem">
+        Tell the faculty coordinators about a problem with tutoring, for example with a session, a tutor or a student.
+      </Heading>
       <p className="muted">
-        This is not a no-show report. A problem report doesn’t change a session’s outcome and doesn’t count as a missed session
-        for anyone.
+        This is not a no-show report. A problem report doesn’t change a session’s outcome and doesn’t count as a missed
+        session for anyone.
       </p>
       <ReportForm key={sessionId ?? 'general'} sessionId={sessionId} />
     </section>

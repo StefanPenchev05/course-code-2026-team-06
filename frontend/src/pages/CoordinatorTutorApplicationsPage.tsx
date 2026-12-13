@@ -22,7 +22,9 @@ export function CoordinatorTutorApplicationsPage() {
 
   return (
     <section className="page records">
-      <Heading title="Tutor applications" category="Faculty">Applications from students in your faculty. Approving one adds the subject to the student's tutor profile.</Heading>
+      <Heading title="Tutor applications" category="Faculty">
+        Applications from students in your faculty. Approving one adds the subject to the student's tutor profile.
+      </Heading>
       <SelectField
         label="Show applications"
         value={status}

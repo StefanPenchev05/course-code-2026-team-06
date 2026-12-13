@@ -134,7 +134,11 @@ function SubjectOptions({
         {state.items.map((subject) => (
           <li key={subject.id}>
             <Button variant="ghost" type="button" className="choice-list__item" onClick={() => onSelect(subject)}>
-              <BookOpen size={19} aria-hidden/><span><strong>{subject.name}</strong> <small>{subject.code}</small></span><ChevronRight size={16} aria-hidden/>
+              <BookOpen size={19} aria-hidden />
+              <span>
+                <strong>{subject.name}</strong> <small>{subject.code}</small>
+              </span>
+              <ChevronRight size={16} aria-hidden />
             </Button>
           </li>
         ))}

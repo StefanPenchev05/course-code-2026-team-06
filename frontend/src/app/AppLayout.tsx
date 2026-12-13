@@ -11,16 +11,16 @@ import { RealtimeNotice } from './RealtimeNotice';
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const {pathname} = useLocation();
+  const { pathname } = useLocation();
   const previous = useRef(pathname);
   const main = useRef<HTMLElement>(null);
-  useEffect(()=>{
-    if(previous.current !== pathname) {
+  useEffect(() => {
+    if (previous.current !== pathname) {
       previous.current = pathname;
-      main.current?.focus({preventScroll:true});
-      main.current?.scrollIntoView?.({block:"start"});
+      main.current?.focus({ preventScroll: true });
+      main.current?.scrollIntoView?.({ block: 'start' });
     }
-  },[pathname]);
+  }, [pathname]);
   const [busy, setBusy] = useState(false);
 
   const [logoutFailed, setLogoutFailed] = useState(false);
@@ -42,25 +42,31 @@ export function AppLayout() {
     }
   }
   return (
-    <div className={user?'workspace':'public-site'}>
-      <a className="skip" href="#main">Skip to content</a>
+    <div className={user ? 'workspace' : 'public-site'}>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <header className="toolbar">
         <div className="toolbar-inner">
-          <Wordmark/>
-          {user ? <Navigation key={user.id} user={user} busy={busy} onLogout={()=>void signOut()}/> :
+          <Wordmark />
+          {user ? (
+            <Navigation key={user.id} user={user} busy={busy} onLogout={() => void signOut()} />
+          ) : (
             <nav aria-label="Main" className="guest-nav">
-              {import.meta.env.DEV && devPasswordLogin() &&
+              {import.meta.env.DEV &&
+                devPasswordLogin() &&
                 (pathname === '/register' ? <Link to="/login">Log in</Link> : <Link to="/register">Register</Link>)}
-              <Appearance/>
-            </nav>}
+              <Appearance />
+            </nav>
+          )}
         </div>
       </header>
-      <RealtimeNotice/>
+      <RealtimeNotice />
       <main id="main" ref={main} tabIndex={-1}>
         {logoutFailed && <Alert title="Log out failed">Please try Log out again.</Alert>}
-        <Outlet/>
+        <Outlet />
       </main>
-      <SponsorAcknowledgement/>
+      <SponsorAcknowledgement />
     </div>
   );
 }

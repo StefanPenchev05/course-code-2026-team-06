@@ -90,16 +90,16 @@ function TutorProfileDetails({ id }: { id: string }) {
       <a className="mobile-calendar-link" href="#free-times-heading">
         View free times ↓
       </a>
-      <div className="profile-layout"><div className="biography">
-      <header className="profile-header">
-        <Avatar name={profile.name} />
-        <div>
-          <h1>{profile.name}</h1>
-          <p className="muted">Approved peer tutor</p>
-        </div>
-      </header>
-      
-          
+      <div className="profile-layout">
+        <div className="biography">
+          <header className="profile-header">
+            <Avatar name={profile.name} />
+            <div>
+              <h1>{profile.name}</h1>
+              <p className="muted">Approved peer tutor</p>
+            </div>
+          </header>
+
           <p className="card__meta">{ratingText(profile)}</p>
           {profile.description && <p>{profile.description}</p>}
 

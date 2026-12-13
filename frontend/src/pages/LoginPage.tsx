@@ -25,7 +25,11 @@ interface Notice {
 
 /** Explains why the user is on the login page when they were logged out. */
 const ENDED_NOTICE: Record<SessionEnd, Notice> = {
-  expired: { kind: 'info', title: 'Your session ended', text: 'For your security you were logged out. Please log in again.' },
+  expired: {
+    kind: 'info',
+    title: 'Your session ended',
+    text: 'For your security you were logged out. Please log in again.',
+  },
   blocked: {
     kind: 'warning',
     title: "This account can't be used right now",
@@ -43,7 +47,7 @@ const ENDED_NOTICE: Record<SessionEnd, Notice> = {
 const UNFINISHED_NOTICE: Notice = {
   kind: 'warning',
   title: "Signing in with your university account didn't finish",
-  text: "If you cancelled, just try again. If it keeps failing, your university account may not be connected to a Tutti account yet, or your Tutti account may be suspended. Contact the coordinator of your faculty.",
+  text: 'If you cancelled, just try again. If it keeps failing, your university account may not be connected to a Tutti account yet, or your Tutti account may be suspended. Contact the coordinator of your faculty.',
 };
 
 const PROBLEM: Record<SignInProblem, { title: string; text: string }> = {
@@ -126,35 +130,47 @@ export function LoginPage() {
 
   return (
     <section className="entry">
-      <h1 aria-label="Log in">Learn <em>together.</em></h1>
+      <h1 aria-label="Log in">
+        Learn <em>together.</em>
+      </h1>
       <p className="invitation">Find a peer tutor or teach a subject you love at the University of Luxembourg.</p>
       <div className="entry-controls">
-      {notice && (
-        <Alert kind={notice.kind} title={notice.title}>
-          {notice.text}
-        </Alert>
-      )}
-      <div ref={alertRef} tabIndex={-1}>
-        {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
-      </div>
-      <Button className="university" onClick={() => void handleSignIn()} loading={redirecting}>
-        <Landmark size={21} aria-hidden/>
-        {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
-        <ArrowRight size={19} aria-hidden/>
-      </Button>
-      <details className="enrollment">
-        <summary>Account and enrollment <ChevronDown size={16} aria-hidden/></summary>
-        <div>
-        <p>{demo ? 'Use a fictional account from the local Keycloak demo.' : "Enter your university password only on the university's own page."}</p>
-        <p>Sign in to check your registration. Your faculty coordinator verifies your enrollment before you can request a session.</p>
-        <p>If your account is missing or your faculty tools are unavailable, contact your coordinator. {
-          import.meta.env.DEV && import.meta.env.VITE_DEMO_LOGOUT_URL
-            ? 'Confirm Log out on the Keycloak page to finish signing out of the demo.'
-            : 'Signing out of Tutti leaves your university session open.'
-        }</p>
+        {notice && (
+          <Alert kind={notice.kind} title={notice.title}>
+            {notice.text}
+          </Alert>
+        )}
+        <div ref={alertRef} tabIndex={-1}>
+          {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
         </div>
-      </details>
-      {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
+        <Button className="university" onClick={() => void handleSignIn()} loading={redirecting}>
+          <Landmark size={21} aria-hidden />
+          {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
+          <ArrowRight size={19} aria-hidden />
+        </Button>
+        <details className="enrollment">
+          <summary>
+            Account and enrollment <ChevronDown size={16} aria-hidden />
+          </summary>
+          <div>
+            <p>
+              {demo
+                ? 'Use a fictional account from the local Keycloak demo.'
+                : "Enter your university password only on the university's own page."}
+            </p>
+            <p>
+              Sign in to check your registration. Your faculty coordinator verifies your enrollment before you can
+              request a session.
+            </p>
+            <p>
+              If your account is missing or your faculty tools are unavailable, contact your coordinator.{' '}
+              {import.meta.env.DEV && import.meta.env.VITE_DEMO_LOGOUT_URL
+                ? 'Confirm Log out on the Keycloak page to finish signing out of the demo.'
+                : 'Signing out of Tutti leaves your university session open.'}
+            </p>
+          </div>
+        </details>
+        {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
       </div>
     </section>
   );

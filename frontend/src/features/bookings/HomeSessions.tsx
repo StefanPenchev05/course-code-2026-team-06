@@ -47,16 +47,29 @@ export function HomeSessions() {
   }, [revision]);
   return (
     <section className="home-sessions">
-      <header className="row"><h2>Upcoming sessions</h2><Link to="/sessions">View all</Link></header>
+      <header className="row">
+        <h2>Upcoming sessions</h2>
+        <Link to="/sessions">View all</Link>
+      </header>
       {error ? (
-        <Alert action={<Button variant="secondary" onClick={refresh}>Retry</Button>}>Could not load your sessions.</Alert>
+        <Alert
+          action={
+            <Button variant="secondary" onClick={refresh}>
+              Retry
+            </Button>
+          }
+        >
+          Could not load your sessions.
+        </Alert>
       ) : sessions === null ? (
         <Spinner label="Loading sessions…" />
       ) : sessions.length ? (
         <ul>
           {sessions.map((s) => (
             <li key={s.id}>
-              <Link to={s.viewer_role==='TUTOR' && s.status==='REQUESTED'?'/tutor':'/sessions'}>{s.subject_name}</Link>
+              <Link to={s.viewer_role === 'TUTOR' && s.status === 'REQUESTED' ? '/tutor' : '/sessions'}>
+                {s.subject_name}
+              </Link>
               <time dateTime={s.starts_at}>
                 {new Date(s.starts_at).toLocaleString(undefined, {
                   weekday: 'short',
@@ -67,15 +80,21 @@ export function HomeSessions() {
                 })}
               </time>
               <span className={'badge badge--' + s.status.toLowerCase()}>
-                {s.status === 'ACCEPTED' ? 'Confirmed' : s.viewer_role === 'TUTOR' ? 'Awaiting your response' : 'Waiting for tutor'}
+                {s.status === 'ACCEPTED'
+                  ? 'Confirmed'
+                  : s.viewer_role === 'TUTOR'
+                    ? 'Awaiting your response'
+                    : 'Waiting for tutor'}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="empty-note"><CalendarDays size={28} aria-hidden/>You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.</p>
+        <p className="empty-note">
+          <CalendarDays size={28} aria-hidden />
+          You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.
+        </p>
       )}
-      
     </section>
   );
 }

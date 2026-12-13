@@ -14,14 +14,18 @@ export function CoordinatorIssuesPage() {
   return (
     <section className="page records">
       <Heading title="Problem reports" category="Faculty">
-        General problems that students and tutors reported to your faculty: about a session of one of your faculty’s tutors, or
-        from a student of your faculty. No-show reports are separate.
+        General problems that students and tutors reported to your faculty: about a session of one of your faculty’s
+        tutors, or from a student of your faculty. No-show reports are separate.
       </Heading>
       <div className="filters">
         <SelectField
           label="Show reports"
           value={status}
-          onChange={(event) => setParams(event.target.value === 'OPEN' ? {} : { status: event.target.value.toLowerCase() }, { replace: true })}
+          onChange={(event) =>
+            setParams(event.target.value === 'OPEN' ? {} : { status: event.target.value.toLowerCase() }, {
+              replace: true,
+            })
+          }
         >
           {ISSUE_STATUSES.map((option) => (
             <option key={option} value={option}>

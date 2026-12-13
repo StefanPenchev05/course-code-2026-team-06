@@ -4,7 +4,11 @@ import { isNoShowStatus, NO_SHOW_STATUSES, NoShowList, type NoShowStatus } from 
 import { hoursText, usePolicy } from '../shared/policy';
 import { SelectField } from '../shared/ui';
 
-const FILTER_LABELS: Record<NoShowStatus, string> = { PENDING: 'Waiting for a decision', CONFIRMED: 'Confirmed', REJECTED: 'Rejected' };
+const FILTER_LABELS: Record<NoShowStatus, string> = {
+  PENDING: 'Waiting for a decision',
+  CONFIRMED: 'Confirmed',
+  REJECTED: 'Rejected',
+};
 
 /** /coordinator/no-show-reports (#54): no-show allegations for sessions taught in the faculty. The filter lives in the URL. */
 export function CoordinatorNoShowReportsPage() {
@@ -17,14 +21,18 @@ export function CoordinatorNoShowReportsPage() {
     <section className="page records">
       <Heading title="No-show reports" category="Faculty">
         Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
-        {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each report is an
-        allegation that you confirm or reject. General problem reports are separate.
+        {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each
+        report is an allegation that you confirm or reject. General problem reports are separate.
       </Heading>
       <div className="filters">
         <SelectField
           label="Show reports"
           value={status}
-          onChange={(event) => setParams(event.target.value === 'PENDING' ? {} : { status: event.target.value.toLowerCase() }, { replace: true })}
+          onChange={(event) =>
+            setParams(event.target.value === 'PENDING' ? {} : { status: event.target.value.toLowerCase() }, {
+              replace: true,
+            })
+          }
         >
           {NO_SHOW_STATUSES.map((option) => (
             <option key={option} value={option}>

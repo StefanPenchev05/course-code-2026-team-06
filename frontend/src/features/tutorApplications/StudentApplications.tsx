@@ -43,7 +43,8 @@ export function StudentApplications() {
   // Lists are newest first, and only one application can be pending, so it is on the first page.
   const pending = state.items.find((application) => application.status === 'PENDING');
   // Once the application just sent has been decided, offer the form again.
-  const sentAndWaiting = submitted !== null && !state.items.some((a) => a.id === submitted.id && a.status !== 'PENDING');
+  const sentAndWaiting =
+    submitted !== null && !state.items.some((a) => a.id === submitted.id && a.status !== 'PENDING');
 
   return (
     <div className="split">
@@ -51,8 +52,8 @@ export function StudentApplications() {
         <h2 id="apply-heading">Apply for a subject</h2>
         {submitted && sentAndWaiting ? (
           <Alert kind="success" title="Application sent">
-            The coordinator of your faculty will review your application for {submitted.subject.name}. You'll get an email
-            with the decision.
+            The coordinator of your faculty will review your application for {submitted.subject.name}. You'll get an
+            email with the decision.
           </Alert>
         ) : pending ? (
           <Alert kind="info" title="You have an application waiting for review">

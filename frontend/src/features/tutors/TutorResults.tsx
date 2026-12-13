@@ -137,7 +137,8 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
                 View profile <span aria-hidden="true">→</span>
               </Link>
               <Button
-                variant="ghost" size="small"
+                variant="ghost"
+                size="small"
                 className="preview-time"
                 aria-expanded={preview === tutor.id}
                 onClick={() => setPreview(preview === tutor.id ? null : tutor.id)}

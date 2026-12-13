@@ -1,14 +1,5 @@
 import { Heading, TaskLink } from '../shared/components/Workspace';
-import {
-
-  BadgeCheck,
-  BookOpenCheck,
-  ClipboardList,
-  Flag,
-  MessagesSquare,
-  Users,
-  FileChartColumn,
-} from 'lucide-react';
+import { BadgeCheck, BookOpenCheck, ClipboardList, Flag, MessagesSquare, Users, FileChartColumn } from 'lucide-react';
 import { FacultyOverview } from '../features/coordinatorMonitoring';
 
 const desks = [
@@ -61,15 +52,29 @@ const desks = [
   },
 ];
 
-export function CoordinatorHomePage(){
-  return <section className="page faculty">
-    <Heading category="Coordination" title="Faculty overview"/>
-    <section className="metrics" aria-label="Faculty participation"><FacultyOverview/></section>
-    <div className="split">
-      {desks.map(desk=><section className="tasks" key={desk.title}>
-        <h2>{desk.title}</h2>
-        {desk.links.map(item=><TaskLink key={item.path} label={item.title} icon={item.icon} hint={item.hint} to={'/coordinator/'+item.path}/>)}
-      </section>)}
-    </div>
-  </section>
+export function CoordinatorHomePage() {
+  return (
+    <section className="page faculty">
+      <Heading category="Coordination" title="Faculty overview" />
+      <section className="metrics" aria-label="Faculty participation">
+        <FacultyOverview />
+      </section>
+      <div className="split">
+        {desks.map((desk) => (
+          <section className="tasks" key={desk.title}>
+            <h2>{desk.title}</h2>
+            {desk.links.map((item) => (
+              <TaskLink
+                key={item.path}
+                label={item.title}
+                icon={item.icon}
+                hint={item.hint}
+                to={'/coordinator/' + item.path}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+    </section>
+  );
 }

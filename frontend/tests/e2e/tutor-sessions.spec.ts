@@ -27,7 +27,13 @@ test('a tutor declines one request with a reason and accepts another with a meet
   const own = (await (await tutorApi.get('/api/v1/tutors/me/availability')).json()) as { data: { id: string }[] };
   const accepted = await verifiedStudent('accepted-learner');
   const declined = await verifiedStudent('declined-learner');
-  const acceptedId = await bookWindow(accepted, me.id, own.data[0].id, startsAt.toISOString(), 'Please accept me: recursion.');
+  const acceptedId = await bookWindow(
+    accepted,
+    me.id,
+    own.data[0].id,
+    startsAt.toISOString(),
+    'Please accept me: recursion.',
+  );
   const declinedId = await bookWindow(
     declined,
     me.id,
@@ -85,13 +91,17 @@ test('a tutor declines one request with a reason and accepts another with a meet
   const acceptedView = (await (await acceptedApi.get(`/api/v1/sessions/${acceptedId}`)).json()) as {
     data: { status: string; meeting_link: string };
   };
-  expect(acceptedView.data).toEqual(expect.objectContaining({ status: 'ACCEPTED', meeting_link: 'https://teams.example/meet/e2e' }));
+  expect(acceptedView.data).toEqual(
+    expect.objectContaining({ status: 'ACCEPTED', meeting_link: 'https://teams.example/meet/e2e' }),
+  );
   await acceptedApi.dispose();
   const declinedApi = await loggedIn(declined.email, declined.password);
   const declinedView = (await (await declinedApi.get(`/api/v1/sessions/${declinedId}`)).json()) as {
     data: { status: string; decline_reason: string };
   };
-  expect(declinedView.data).toEqual(expect.objectContaining({ status: 'DECLINED', decline_reason: 'I am travelling that day.' }));
+  expect(declinedView.data).toEqual(
+    expect.objectContaining({ status: 'DECLINED', decline_reason: 'I am travelling that day.' }),
+  );
   await declinedApi.dispose();
 
   // The student also sees the confirmed session and its link in My sessions (browser).
@@ -103,21 +113,21 @@ test('a tutor declines one request with a reason and accepts another with a meet
   await expect(studentCard.getByRole('link', { name: 'https://teams.example/meet/e2e' })).toBeVisible();
 });
 
-test('a tutor can inspect their approved subjects and reach applications on a phone', async ({page}) => {
-  const tutor = await approvedTutor('mobile-tutor','I explain graphs and trees.',18);
-  await page.setViewportSize({width:375,height:812});
+test('a tutor can inspect their approved subjects and reach applications on a phone', async ({ page }) => {
+  const tutor = await approvedTutor('mobile-tutor', 'I explain graphs and trees.', 18);
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/login');
-  await logIn(page,tutor.email,tutor.password);
-  await page.getByRole('navigation',{name:'Main'}).getByRole('link',{name:'Teaching',exact:true}).click();
-  const subjects=page.getByRole('region',{name:'Subjects I teach'});
+  await logIn(page, tutor.email, tutor.password);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Teaching', exact: true }).click();
+  const subjects = page.getByRole('region', { name: 'Subjects I teach' });
   await expect(subjects.getByText('I explain graphs and trees.')).toBeVisible();
-  await expect(subjects.getByText('Active',{exact:true})).toBeVisible();
-  await subjects.getByRole('link',{name:'Apply for a subject'}).click();
-  await expect(page.getByRole('heading',{name:'Your applications'})).toBeVisible();
-  const menu=page.getByRole('button',{name:'Account and more'});
+  await expect(subjects.getByText('Active', { exact: true })).toBeVisible();
+  await subjects.getByRole('link', { name: 'Apply for a subject' }).click();
+  await expect(page.getByRole('heading', { name: 'Your applications' })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Account and more' });
   await menu.click();
-  await expect(page.getByRole('link',{name:'Teaching activity'})).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Teaching activity' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
-  await expect(menu).toHaveAttribute('aria-expanded','false');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
 });
