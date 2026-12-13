@@ -1,0 +1,47 @@
+.skip {position:fixed;left:1rem;top:1rem;z-index:20;padding:.75rem 1rem;background:var(--paper);border-radius:.5rem;transform:translateY(-200%)}
+.skip:focus {transform:none}
+.workspace,.public-site {min-height:100svh;display:flex;flex-direction:column}
+.toolbar {position:sticky;top:0;background:var(--glass);backdrop-filter:blur(25px) saturate(155%);box-shadow:0 6px 22px #143d3606;z-index:10}
+.toolbar-inner,.brand,.guest-nav,.destinations,.utilities,.context-nav {display:flex;align-items:center}
+.toolbar-inner {position:relative;max-width:86rem;padding-inline:var(--gutter);margin:auto;min-height:4.7rem;gap:1.55rem;justify-content:space-between}
+.brand {font-size:1.68rem;letter-spacing:-.06em;gap:.45rem;color:var(--ink);font-weight:750;flex:none}
+.navigation {display:contents}
+.navigation a,.guest-nav {color:var(--quiet);font-size:var(--small);padding:.6rem .87rem;white-space:nowrap;letter-spacing:-.01em;flex:none}
+.navigation a.active {color:var(--accent);background:var(--mint)}
+.guest-nav {gap:1.5rem;padding:0}
+.utilities {gap:.22rem}
+.appearance {color:inherit;position:relative;width:2.75rem;padding:0}
+.appearance select {position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.appearance:focus-within {outline:3px solid var(--focus)}
+.account {position:relative}
+.account .button {padding:.2rem .46rem;gap:.25rem}
+.account .avatar {width:2.13rem;font-size:var(--micro)}
+.account-menu {position:absolute;right:0;top:calc(100% + .6rem);padding:.8rem;background:var(--paper);border-radius:1.1rem;box-shadow:var(--float);width:min(18rem,75vw);max-height:70svh;overflow:auto;z-index:2;border:1px solid var(--rule)}
+.account-menu>strong {display:block;padding:.45rem .8rem 0}
+.account-menu p {color:var(--quiet);padding:0 .8rem .75rem;margin-bottom:.3rem;font-size:var(--small);border-bottom:1px solid var(--rule)}
+.account-menu a {justify-content:start;width:100%;border-radius:.7rem;white-space:normal}
+.context-nav {position:absolute;top:100%;inset-inline:0;justify-content:safe center;padding:.4rem 1rem;overflow:auto;background:var(--canvas)}
+.context-nav a {font-size:.83rem;min-height:2.4rem}
+.toolbar:has(.context-nav) {margin-bottom:3.2rem}
+.app-footer {text-align:center;color:var(--quiet);margin-top:auto;padding:1.1rem var(--gutter);font-size:var(--micro)}
+@media(max-width:72rem){
+  .toolbar-inner {padding-inline:1.25rem;gap:.55rem}
+  .destinations a {padding-inline:.65rem}
+}
+@media(max-width:62rem){
+  .toolbar-inner {flex-wrap:wrap;min-height:3.8rem;padding:.5rem var(--gutter);gap:.32rem}
+  .destinations {order:3;flex:0 0 100%;justify-content:space-evenly}
+  .destinations:has(>a:only-child){display:none}
+  .destinations a {flex:1}
+  :root {scroll-padding-top:12rem}
+}
+@media(max-width:43rem){
+  .brand {font-size:1.5rem}
+  .brand img {width:1.95rem;height:auto}
+  .destinations {gap:.1rem}
+  .destinations a {flex-direction:column;font-size:.73rem;gap:.27rem;white-space:normal;padding:.4rem .1rem;border-radius:.72rem}
+  .context-nav {display:none}
+  .toolbar:has(.context-nav){margin:0}
+  .account-menu {right:-2.75rem}
+  :root {scroll-padding-top:9rem}
+}

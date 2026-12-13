@@ -60,10 +60,7 @@ export function DevPasswordLogin({ onSubmit }: { onSubmit?: () => void }) {
   return (
     <div className="dev-login">
       <h2>Development test accounts</h2>
-      <p>
-        Only in development builds, for the local demo and the automated tests. Use a local Tutti test account here, never
-        your university password. Release builds don't include this form.
-      </p>
+      <p>Use a local test password only.</p>
       <form noValidate onSubmit={(event) => void handleSubmit(event)} className="form">
         {formError && <Alert>{formError}</Alert>}
         <TextField
@@ -77,7 +74,7 @@ export function DevPasswordLogin({ onSubmit }: { onSubmit?: () => void }) {
         />
         <TextField
           label="Password"
-          hint="The test account's Tutti password."
+          
           type="password"
           name="password"
           autoComplete="current-password"
@@ -90,7 +87,7 @@ export function DevPasswordLogin({ onSubmit }: { onSubmit?: () => void }) {
         </Button>
       </form>
       <p>
-        Need a test account? <Link to="/register">Create an account</Link> or use the seeded ones in docs/guides/local-demo.md.
+        Need a test account? <Link to="/register">Create an account</Link>.
       </p>
     </div>
   );

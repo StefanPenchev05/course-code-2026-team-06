@@ -6,8 +6,8 @@ export function CoordinatorUserPage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page record">
+      <p className="return">
         <Link to="/coordinator/flags">← Flagged accounts</Link>
       </p>
       <AccountReview key={id} userId={id} />

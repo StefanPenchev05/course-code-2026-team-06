@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { sessionsApi } from './api';
@@ -46,7 +47,7 @@ export function HomeSessions() {
   }, [revision]);
   return (
     <section className="home-sessions">
-      <h2>Upcoming sessions</h2>
+      <header className="row"><h2>Upcoming sessions</h2><Link to="/sessions">View all</Link></header>
       {error ? (
         <Alert action={<Button variant="secondary" onClick={refresh}>Retry</Button>}>Could not load your sessions.</Alert>
       ) : sessions === null ? (
@@ -55,7 +56,7 @@ export function HomeSessions() {
         <ul>
           {sessions.map((s) => (
             <li key={s.id}>
-              <Link to="/sessions">{s.subject_name}</Link>
+              <Link to={s.viewer_role==='TUTOR' && s.status==='REQUESTED'?'/tutor':'/sessions'}>{s.subject_name}</Link>
               <time dateTime={s.starts_at}>
                 {new Date(s.starts_at).toLocaleString(undefined, {
                   weekday: 'short',
@@ -72,9 +73,9 @@ export function HomeSessions() {
           ))}
         </ul>
       ) : (
-        <p className="empty-note">You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.</p>
+        <p className="empty-note"><CalendarDays size={28} aria-hidden/>You have no upcoming sessions. <Link to="/tutors">Browse tutors</Link> when you need help with a subject.</p>
       )}
-      <Link to="/sessions">View session history</Link>
+      
     </section>
   );
 }

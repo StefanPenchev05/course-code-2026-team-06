@@ -138,7 +138,7 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
       </dl>
       <p className="muted">Only sessions marked as completed count. Sessions confirmed as no-shows are left out.</p>
 
-      <section aria-labelledby={upcomingHeading}>
+      <div className="split"><section aria-labelledby={upcomingHeading}>
         <h2 id={upcomingHeading}>Upcoming sessions</h2>
         {upcoming.length === 0 ? (
           <p>
@@ -182,7 +182,7 @@ export function ActivityOverview({ timeZone = browserTimeZone() }: { timeZone?: 
             Show more feedback
           </Button>
         )}
-      </section>
+      </section></div>
     </>
   );
 }

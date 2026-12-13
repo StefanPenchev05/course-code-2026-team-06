@@ -21,6 +21,9 @@ var seedSQL string
 //go:embed availability.sql
 var availabilitySQL string
 
+//go:embed practice.sql
+var practiceSQL string
+
 func main() {
 	local := flag.Bool("local-demo", false, "confirm the target is a disposable local demo database")
 	ssoOnly := flag.Bool("sso-only", false, "create passwordless demo accounts for binding to the demo IdP")
@@ -102,6 +105,9 @@ func run(local, ssoOnly bool) error {
 	}
 	if _, err := tx.Exec(ctx, availabilitySQL); err != nil {
 		return errors.New("could not refresh demo availability")
+	}
+	if _, err := tx.Exec(ctx, practiceSQL); err != nil {
+		return errors.New("could not seed feedback and attendance practice sessions")
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return errors.New("could not commit demo data")

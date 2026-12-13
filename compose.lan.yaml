@@ -1,0 +1,44 @@
+services:
+  postgres:
+    environment:
+      PUBLIC_ORIGIN: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}
+      OIDC_ISSUER_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/realms/tutti-demo
+      OIDC_REDIRECT_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/api/v1/auth/oidc/callback
+    ports: !override
+      - "${TUTTI_LAN_IP:?Set TUTTI_LAN_IP in .env.lan}:5175:5175"
+
+  keycloak:
+    environment:
+      KC_HOSTNAME: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}
+
+  init:
+    extra_hosts:
+      - "tutti-demo.test:host-gateway"
+    volumes:
+      - ./certs/tutti-demo-rootCA.pem:/run/tutti-demo/rootCA.pem:ro
+    environment:
+      SSL_CERT_FILE: /run/tutti-demo/rootCA.pem
+      PUBLIC_ORIGIN: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}
+      OIDC_ISSUER_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/realms/tutti-demo
+      OIDC_REDIRECT_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/api/v1/auth/oidc/callback
+
+  api:
+    extra_hosts:
+      - "tutti-demo.test:host-gateway"
+    volumes:
+      - ./certs/tutti-demo-rootCA.pem:/run/tutti-demo/rootCA.pem:ro
+    environment:
+      SSL_CERT_FILE: /run/tutti-demo/rootCA.pem
+      PUBLIC_ORIGIN: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}
+      OIDC_ISSUER_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/realms/tutti-demo
+      OIDC_REDIRECT_URL: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}/api/v1/auth/oidc/callback
+
+  frontend:
+    volumes:
+      - ./certs/tutti-demo.pem:/run/tutti-demo/tls.pem:ro
+      - ./certs/tutti-demo-key.pem:/run/tutti-demo/tls-key.pem:ro
+    environment:
+      TUTTI_VITE_PUBLIC_ORIGIN: ${TUTTI_LAN_ORIGIN:?Set TUTTI_LAN_ORIGIN in .env.lan}
+      TUTTI_VITE_TLS_CERT: /run/tutti-demo/tls.pem
+      TUTTI_VITE_TLS_KEY: /run/tutti-demo/tls-key.pem
+      VITE_DEMO_LOGOUT_URL: "https://tutti-demo.test:5175/realms/tutti-demo/protocol/openid-connect/logout?client_id=tutti-backend&post_logout_redirect_uri=https%3A%2F%2Ftutti-demo.test%3A5175%2Flogin"

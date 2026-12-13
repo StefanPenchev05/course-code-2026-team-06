@@ -1,3 +1,4 @@
+import { Heading } from '../shared/components/Workspace';
 import { Button } from '../shared/ui/Button';
 import { useSearchParams } from 'react-router';
 import { SessionList, type SessionTab } from '../features/bookings/SessionList';
@@ -18,8 +19,8 @@ export function MySessionsPage() {
   const tab: SessionTab = selectedTab(params.get('show'));
 
   return (
-    <section className="page">
-      <h1>My sessions</h1>
+    <section className="page schedule">
+      <Heading title="My sessions" category="Schedule"/><div className="row">
       <div className="tabs" role="group" aria-label="Which sessions">
         <Button variant="ghost" type="button" className="tabs__tab" aria-pressed={tab === 'active'} onClick={() => setParams({}, { replace: true })}>
           Requested and confirmed
@@ -34,7 +35,7 @@ export function MySessionsPage() {
           {Object.entries(historyFilters).map(([status,label]) => <option key={status} value={status}>{label}</option>)}
         </select>
       </label>}
-      <SessionList key={tab} tab={tab} />
+      </div><SessionList key={tab} tab={tab} />
     </section>
   );
 }

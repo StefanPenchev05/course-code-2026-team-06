@@ -1,6 +1,7 @@
-import { Link } from 'react-router';
+import { Heading } from '../shared/components/Workspace';
+import { TaskLink } from '../shared/components/Workspace';
 import {
-  ArrowUpRight,
+
   BadgeCheck,
   BookOpenCheck,
   ClipboardList,
@@ -61,30 +62,15 @@ const desks = [
   },
 ];
 
-export function CoordinatorHomePage() {
-  return (
-    <section className="page">
-      <h1>Faculty overview</h1>
-      <FacultyOverview />
-      <div className="faculty-desks">
-        {desks.map((desk) => (
-          <section key={desk.title}>
-            <h2>{desk.title}</h2>
-            <ul className="desk-links">
-              {desk.links.map((item) => (
-                <li key={item.path}>
-                  <item.icon aria-hidden="true" />
-                  <div>
-                    <Link to={'/coordinator/' + item.path}>{item.title}</Link>
-                    <p>{item.hint}</p>
-                  </div>
-                  <ArrowUpRight aria-hidden="true" />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </section>
-  );
+export function CoordinatorHomePage(){
+  return <section className="page faculty">
+    <Heading category="Coordination" title="Faculty overview"/>
+    <section className="metrics" aria-label="Faculty participation"><FacultyOverview/></section>
+    <div className="split">
+      {desks.map(desk=><section className="tasks" key={desk.title}>
+        <h2>{desk.title}</h2>
+        {desk.links.map(item=><TaskLink key={item.path} label={item.title} icon={item.icon} hint={item.hint} to={'/coordinator/'+item.path}/>)}
+      </section>)}
+    </div>
+  </section>
 }

@@ -53,7 +53,7 @@ function TutorProfileDetails({ id }: { id: string }) {
   }, [id]);
 
   const backLink = (
-    <p>
+    <p className="return">
       <Link to={params.size ? '/tutors?' + params.toString() : '/tutors'}>← Back to search</Link>
     </p>
   );
@@ -90,6 +90,7 @@ function TutorProfileDetails({ id }: { id: string }) {
       <a className="mobile-calendar-link" href="#free-times-heading">
         View free times ↓
       </a>
+      <div className="profile-layout"><div className="biography">
       <header className="profile-header">
         <Avatar name={profile.name} />
         <div>
@@ -97,17 +98,16 @@ function TutorProfileDetails({ id }: { id: string }) {
           <p className="muted">Approved peer tutor</p>
         </div>
       </header>
-      <div className="profile-columns">
-        <div className="profile-bio">
-          <h2>About this tutor</h2>
+      
+          
           <p className="card__meta">{ratingText(profile)}</p>
           {profile.description && <p>{profile.description}</p>}
 
           <section aria-labelledby="offerings-heading">
             <h2 id="offerings-heading">Teaches</h2>
-            <ul className="card-list">
+            <ul className="offerings-list">
               {offerings.map((offering) => (
-                <li key={offering.id} className="card">
+                <li key={offering.id} className="offering">
                   <h3 className="card__title">{offering.subject_name}</h3>
                   {/* For a first subject the API copies the description into the profile; don't repeat it. */}
                   {offering.description && offering.description !== profile.description && (
@@ -118,7 +118,7 @@ function TutorProfileDetails({ id }: { id: string }) {
             </ul>
           </section>
         </div>
-        <div className="profile-calendar">
+        <div className="reserve">
           {booked && (
             <div ref={bookedRef} tabIndex={-1}>
               <Alert kind="success" title="Request sent">

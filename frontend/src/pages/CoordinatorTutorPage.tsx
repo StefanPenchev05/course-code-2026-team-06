@@ -7,8 +7,8 @@ export function CoordinatorTutorPage() {
   const { id = '' } = useParams();
 
   return (
-    <section className="page">
-      <p>
+    <section className="page record">
+      <p className="return">
         <Link to={'/coordinator/tutors'+search}>← All tutors</Link>
       </p>
       <TutorOverview key={id} id={id} />

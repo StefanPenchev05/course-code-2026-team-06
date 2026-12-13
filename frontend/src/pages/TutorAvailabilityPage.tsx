@@ -1,3 +1,4 @@
+import { Heading } from '../shared/components/Workspace';
 import { useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
 import { OneOffForm } from '../features/availability/OneOffForm';
@@ -19,11 +20,10 @@ export function TutorAvailabilityPage() {
 
   return (
     <section className="page">
-      <header className="overview-heading"><h1>My availability</h1><a className="button button--primary" href="#one-off-heading">Add time</a></header>
-      <p>Students can book you only during these times, for any subject you are approved for.</p>
+      <Heading category="Teaching" title="My availability" action={<div className="button-row"><a className="button button--secondary" href="#weekly-heading">Weekly times</a><a className="button button--primary" href="#one-off-heading">Add time</a></div>}>Your free times apply to all your approved subjects.</Heading>
       <UpcomingWindows reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
-      <OneOffForm onAdded={changed} />
-      <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} />
+      <div className="split planners"><OneOffForm onAdded={changed} />
+      <WeeklyRules reloadKey={reloadKey} liveKey={liveKey} onChanged={changed} /></div>
     </section>
   );
 }

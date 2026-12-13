@@ -1,3 +1,6 @@
+import { ArrowRight, BookOpen, GraduationCap, History, CalendarPlus } from 'lucide-react';
+import { TaskLink } from '../shared/components/Workspace';
+import { Navigate } from 'react-router';
 import { HomeSessions } from '../features/bookings/HomeSessions';
 import { SubjectSearch } from '../features/catalog';
 import { Link, useNavigate } from 'react-router';
@@ -37,58 +40,35 @@ export function HomePage() {
   const { user } = useAuth();
   if (!user) return null;
 
-  return (
-    <section className="page">
-      <header className="overview-heading">
-        <h1>Welcome, {user.name}</h1>
-        {user.verified_student && (
-          <Link className="button button--primary" to="/tutors">
-            Find a tutor <span aria-hidden="true">→</span>
-          </Link>
-        )}
-      </header>
-      <VerificationNotice />
-      {user.verified_student && (
-        <>
-          <div className="home-columns">
-            <HomeSessions />
-            <section className="home-subjects">
-              <h2>Subjects in your program</h2>
-              {user.program_id ? (
-                <SubjectSearch
-                  selected={null}
-                  programId={user.program_id}
-                  onSelect={(subject) => {
-                    if (subject) navigate('/tutors?subject_id=' + encodeURIComponent(subject.id));
-                  }}
-                />
-              ) : (
-                <p>Your program is unavailable.</p>
-              )}
-            </section>
-          </div>
-          <div className="overview-links">
-            <Link to="/sessions?show=COMPLETED">Completed sessions and feedback</Link>
-            <Link to="/tutor-applications">View tutor applications</Link>
-          </div>
-        </>
-      )}
-      {hasRole(user, 'tutor') && (
-        <p>
-          <Link to="/tutor">Open teaching workspace →</Link>
-        </p>
-      )}
-      {hasRole(user, 'coordinator') && (
-        <section>
-          <h2>Faculty operations</h2>
-          <p>
-            <Link className="button button--primary" to="/coordinator">
-              Coordinator tools
-            </Link>
-          </p>
-          <Link to="/coordinator/tutor-applications">Review tutor applications</Link>
+  if (hasRole(user,'coordinator') && !user.verified_student) return <Navigate to="/coordinator" replace/>;
+  const tutor=hasRole(user,'tutor');
+  return <section className="page">
+    <header className="welcome">
+      <span className="eyebrow">{new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</span>
+      <h1>Welcome, {user.name}</h1>
+      {user.verified_student && <Link className="button button--primary" to="/tutors">Find a tutor <ArrowRight size={17} aria-hidden/></Link>}
+    </header>
+    <VerificationNotice/>
+    {user.verified_student && <div className="dashboard">
+      <section className="subjects">
+        <h2>Subjects in your program</h2>
+        <p>Choose a subject to see who teaches it.</p>
+        {user.program_id ? <SubjectSearch selected={null} programId={user.program_id} onSelect={subject=>{
+          if(subject) navigate('/tutors?subject_id='+encodeURIComponent(subject.id));
+        }}/> : <p>Your program is unavailable.</p>}
+      </section>
+      <div>
+        <HomeSessions/>
+        <section className="tasks">
+          <h2>{tutor?'Teaching tools':'Quick links'}</h2>
+          {tutor && <>
+            <TaskLink icon={GraduationCap} to="/tutor" label="Teaching requests"/>
+            <TaskLink icon={CalendarPlus} to="/tutor/availability" label="Manage availability"/>
+          </>}
+          <TaskLink icon={BookOpen} to="/tutor-applications" label="View tutor applications"/>
+          <TaskLink icon={History} to="/sessions?show=COMPLETED" label="Completed sessions and feedback"/>
         </section>
-      )}
-    </section>
-  );
+      </div>
+    </div>}
+  </section>
 }

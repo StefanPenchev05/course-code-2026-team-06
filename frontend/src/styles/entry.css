@@ -1,0 +1,48 @@
+.public-site {isolation:isolate;position:relative;--sky:linear-gradient(180deg,#c7e9f2,#eaf5ee 38%,#fff0c9 70%);--scene:none}
+.public-site:has(.entry) {background:var(--sky) fixed}
+.public-site:has(.entry)::before,.welcome::before,.public-site:has(.entry)::after,.welcome::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+}
+.public-site:has(.entry)::before,.welcome::before {
+  background:url(/valley.svg) center bottom / 100% 100% no-repeat;filter:var(--scene)
+}
+.public-site:has(.entry)::before {position:fixed;top:auto;height:min(70svh,47vw)}
+.public-site:has(.entry)::after,.welcome::after {background:url(/grain.svg);mix-blend-mode:multiply;opacity:.24}
+.public-site .toolbar {position:relative;background:none;backdrop-filter:none;box-shadow:none}
+.public-site .toolbar-inner {padding-top:1.25rem}
+.public-site .appearance {background:var(--glass)}
+.public-site:has(.entry) .app-footer {color:#fff;background:#103d42;padding:.6rem}
+.entry {display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(2rem,10svh,8rem) 1rem 2rem;gap:1rem}
+.entry h1 {font-size:clamp(3rem,6.4vw,6.25rem);font-weight:650;line-height:1.04;letter-spacing:-.068em}
+.entry em {font-family:Georgia,'Times New Roman',serif;color:var(--accent);font-weight:400;letter-spacing:-.063em}
+.invitation {max-width:29rem;font-size:clamp(1rem,1.58vw,1.23rem);letter-spacing:-.012em;line-height:1.48;text-wrap:balance}
+.entry-controls {width:min(100%,26rem)}
+.entry-controls:has(.alert,.dev-login,.enrollment[open]) {background:var(--glass);backdrop-filter:blur(26px);padding:1.3rem;box-shadow:var(--float);border-radius:1.6rem;width:min(100%,29rem)}
+.entry-controls .alert {margin-bottom:.85rem}
+.entry-controls div:focus {outline-offset:4px}
+.university {min-height:3.5rem;padding:.9rem 1.45rem;gap:.75rem;box-shadow:0 5px 13px #0344361a;letter-spacing:-.012em;margin-top:.75rem;font-size:1rem}
+.entry-controls:has(.alert,.dev-login) .university {margin:0}
+.enrollment summary {font-size:var(--small);margin-top:.55rem;color:var(--ink)}
+summary {list-style:none}
+summary::-webkit-details-marker {display:none}
+.enrollment[open] svg {transform:rotate(180deg)}
+.enrollment>div {text-align:left;color:var(--quiet);font-size:var(--small);display:grid;gap:.6rem;margin-top:.65rem}
+.entry:has(.dev-login) {padding-top:clamp(1rem,3svh,4rem)}
+.entry:has(.dev-login) h1 {font-size:clamp(2.4rem,4vw,4.5rem)}
+.entry:has(.dev-login) .invitation {font-size:1rem}
+.dev-login {border-top:1px solid var(--rule);padding-top:1rem;margin-top:.6rem}
+.dev-login h2 {font-size:1.03rem;letter-spacing:-.015em}
+.dev-login p {font-size:var(--small);color:var(--quiet)}
+.dev-login form {margin:1rem 0 .75rem;text-align:left;gap:.7rem}
+.dev-login .button {justify-self:stretch}
+@media(max-width:48rem) {
+  .entry {padding-top:9svh}
+  .public-site:has(.entry)::before {height:min(48svh,70vw);background-size:140% 100%;background-position:82% bottom}
+  .public-site .toolbar-inner {padding-top:.7rem}
+  .entry .university {padding-inline:1rem;font-size:.93rem}
+}
+@media(max-height:44rem) {
+  .entry {padding-top:1rem}
+  .entry h1 {font-size:3rem}
+  .entry-controls {background:var(--glass);padding:1rem;border-radius:1.5rem}
+}

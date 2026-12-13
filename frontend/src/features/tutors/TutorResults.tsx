@@ -114,11 +114,11 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
         {current.items.length} {current.items.length === 1 ? 'tutor' : 'tutors'}
         {current.hasMore ? ' so far' : ''}
       </h2>
-      <ul className="card-list market-results">
+      <ul className="matches">
         {current.items.map((tutor) => (
-          <li key={tutor.id} className="card">
+          <li key={tutor.id} className="match">
             <Avatar name={tutor.name} />
-            <div className="result-identity">
+            <div className="identity">
               <h3 className="card__title">
                 <Link to={`/tutors/${tutor.id}${search}`}>{tutor.name}</Link>
               </h3>
@@ -130,7 +130,7 @@ export function TutorResults({ filters, onClear }: { filters: TutorSearchFilters
             </p>
             <div className="result-actions">
               <Link
-                className="button button--secondary"
+                className="button button--primary"
                 to={`/tutors/${tutor.id}${search}`}
                 aria-label={'View profile for ' + tutor.name}
               >

@@ -1,3 +1,4 @@
+import { Heading } from '../shared/components/Workspace';
 import { AcademicFilters } from '../features/catalog/AcademicFilters';
 import { useAcademicSelection } from '../features/catalog/useAcademicSelection';
 import { TutorResults } from '../features/tutors/TutorResults';
@@ -15,14 +16,7 @@ export function TutorSearchPage() {
       : null;
   return (
     <section className="page discovery-page">
-      <header className="discovery-intro">
-        <div>
-          <h1>Find a tutor</h1>
-          <p>
-            Choose a faculty and program, or search for a subject across faculties.
-          </p>
-        </div>
-      </header>
+      <Heading category="Subjects" title="Find a tutor">Browse a program or search by subject across faculties.</Heading>
       <AcademicFilters selection={selection} />
       {filters && <TutorResults key={JSON.stringify(filters)} filters={filters} onClear={selection.reset} />}
     </section>

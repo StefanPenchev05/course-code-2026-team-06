@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="river" x2="0" y2="1">
+      <stop stop-color="#fff5c8"/><stop offset="1" stop-color="#68bfbd"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#a9c776"/><stop offset="1" stop-color="#478871"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".8" y2=".6">
+      <stop stop-color="#398779"/><stop offset="1" stop-color="#125457"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0L-2-45H2L2 0" fill="#1c514d"/>
+      <path d="M0-103C-9-99-22-21 0-19S10-97 0-103" fill="currentColor"/>
+      <path d="M0-96Q-19-24 0-19" fill="#fff492" opacity=".23"/>
+    </g>
+    <g id="grove">
+      <use href="#tree" x="0" y="12"/><use href="#tree" x="20" y="24"/><use href="#tree" x="52" y="-10"/>
+      <path fill="currentColor" d="M-39 18q-26-57 12-51 9-42 33-5 29-8 26 18 11-68 37-22 52-33 42 41l-45 21z"/>
+    </g>
+    <g id="cloud" fill="#fffef3">
+      <path d="M0 46q26-5 72-7 12-16 51-12 33-41 76-13 25-8 44 14 51-7 63 9l88 5-174 4z"/>
+      <path d="m100 54 245-3-60 5z"/>
+    </g>
+    <g id="arch">
+      <path fill="#c58159" d="M0 130V0h101v130H90V69a40 44 0 0 0-80 0v61z"/>
+      <path fill="#ffda98" d="M0 130V0h101v130H94V68a44 50 0 0 0-88 0v62z"/>
+      <path fill="#aa7151" d="M0 6h101v4H0zM0 65h9v4H0zM92 65h9v4h-9z"/>
+    </g>
+    <pattern id="windows" width="13" height="19" patternUnits="userSpaceOnUse">
+      <path fill="#425b59" d="M3 3h4v9H3z"/><path fill="#fff8d5" d="M2 12h6v2H2z"/>
+    </pattern>
+    <g id="house">
+      <path fill="#ffdda5" d="M0 0h66v54H0z"/><path fill="#bc7e56" d="M66 0l11-20 13 20v54H66z"/>
+      <path fill="#315458" d="M-3 1l14-23h68L66 1zM25-16v-14h6v14"/>
+      <path fill="url(#windows)" d="M0 0h65v37H0zM70 0h19v37H70z"/>
+    </g>
+    <g id="spire">
+      <path d="M0 0V-97H31V0" fill="#ffdb9b"/><path d="M21 0V-97H31V0" fill="#cd8459"/>
+      <path d="M-3-97q16-10 18-88 2 72 19 88zM14-180h2v-25h-2z" fill="#1c494d"/>
+      <path d="M15-160q0 49 5 63H-3q14-10 18-63" fill="#426568"/>
+      <path d="M-2-54h35v4H-2zM5-67v-15q3-9 5 0v15zm8 0v-15q3-9 5 0v15z" fill="#435359"/>
+      <circle cx="11" cy="-35" r="8" fill="#365153"/><path stroke="#ffdf92" fill="none" d="M11-41v6l4 2"/>
+    </g>
+    <g id="birds" fill="#20585b">
+      <path id="wing" d="M0 0q9 0 15 6 6-10 24-10Q23-2 16 11 8 3 0 0"/>
+      <use href="#wing" transform="translate(52 -24) scale(.72) rotate(12)"/>
+      <use href="#wing" transform="translate(80 14) scale(.48) rotate(-8)"/>
+    </g>
+    <g id="bough" fill="currentColor">
+      <path d="M0 0Q7-55-41-127-9-101 0-59Q14-118 42-140 6-75 7 0z"/>
+      <path d="M-14-75c-33 19-72-9-53-37-15-35 5-65 33-61 7-49 74-43 76-2 15-11 38 1 31 25 32 21 3 73-25 55-5 26-35 25-39 6z"/>
+      <path fill="#f3ed98" opacity=".14" d="M-65-111c-15-36 4-64 31-62 7-49 74-43 76-2-18-11-31 16-28 25-12-8-44-13-41 12q-23-6-38 27"/>
+    </g>
+    <g id="grass">
+      <path fill="currentColor" d="M0 0q-2-16-19-41Q-5-31 3-16q2-38-11-56Q7-60 8-21q4-21 20-29Q13-33 11 0z"/>
+      <path d="M-7 0q5-42-29-67M16 0q4-40 20-54" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path fill="#ffb452" d="M-36-64q-15-4-10-15 7-1 10 5 5-8 10-1 3 7-10 11"/>
+      <circle cx="37" cy="-55" r="5" fill="#ffefb8"/>
+    </g>
+    <pattern id="flowers" width="140" height="94" patternUnits="userSpaceOnUse">
+      <use href="#grass" transform="translate(43 90)" color="#459478"/>
+      <use href="#grass" transform="translate(107 50) scale(.6)" color="#7fb977"/>
+      <path d="M0 27l8 3-3-12 6 11 12-5-11 15zM94 79l-9-17 14 15 3-7-2 15z" fill="#f38748"/>
+    </pattern>
+  </defs>
+
+  <circle cx="328" cy="213" r="92" fill="#ffbc66"/>
+  <g opacity=".84">
+    <use href="#cloud" x="-112" y="133"/><use href="#cloud" transform="translate(182 219) scale(.78)"/>
+    <use href="#cloud" x="1233" y="110"/><use href="#cloud" transform="translate(966 244) scale(.7)"/>
+    <use href="#cloud" transform="translate(32 65) scale(.46)"/>
+  </g>
+  <use href="#birds" x="439" y="142"/><use href="#birds" transform="translate(1088 206) scale(.63)"/>
+  <path fill="#c5dbca" d="M0 206q134 26 247 83c132-12 145-51 234-10s160 27 224 54q115 32 246-32c196-97 201 29 362-68l287-68v435H0Z"/>
+  <path fill="#93bcb1" d="M0 239q124-14 243 1c111 24 118 92 268 88s177 28 325 31c213-9 254-99 474-80l290-55v376H0Z"/>
+  <path fill="#76aba0" d="M0 207q109 38 218 124 146-33 283 24c89 17 232 0 320 38l214-4q55-100 565-157v368H0Z"/>
+  <path fill="#5c9483" d="M0 288q409 44 627 120l310 7q169-57 325-70l338-64v319H0z"/>
+  <g color="#5c9483" transform="translate(437 385) scale(.45)">
+    <use href="#grove"/><use href="#grove" x="120" y="30"/><use href="#grove" x="263" y="54"/>
+  </g>
+  <g transform="translate(105 330) scale(.95)">
+    <use href="#arch"/><use href="#arch" x="100"/><use href="#arch" x="200"/><use href="#arch" x="300"/>
+    <use href="#arch" x="400"/><use href="#arch" x="500"/><use href="#arch" x="600"/>
+    <path d="M0 0h701" stroke="#795f49" stroke-width="5"/><path d="M0-6h701" stroke="#785c44" stroke-width="6" stroke-dasharray="2 6"/>
+    <path d="M0-10h701" stroke="#795f49" stroke-width="2"/>
+  </g>
+  <path fill="#9abc82" d="M0 321q170 3 273 68t307 64q161-1 219-56 93-31 284-51l517-59v313H0z"/>
+  <path fill="url(#river)" d="M814 408q-128 22-24 45c125 18 190 5 215 36 49 53-252 69-309 111H282q226-70 496-86c304-19 12-41-38-61-65-26 20-41 74-45"/>
+  <path fill="#fff2bc" d="M723 472l188 4-50 2zm14 69 151-11-103 12zm-227 33 204-9-69 7z"/>
+  <g color="#377c72">
+    <use href="#grove" x="942" y="396"/><use href="#grove" x="1104" y="358"/><use href="#grove" x="1448" y="288"/>
+  </g>
+  <use href="#house" x="1180" y="304"/><use href="#house" x="1257" y="295"/>
+  <use href="#spire" x="1310" y="295"/><use href="#spire" transform="translate(1370 294) scale(.78)"/>
+  <use href="#house" x="1342" y="292"/><use href="#house" x="1092" y="344"/>
+  <use href="#house" transform="translate(1052 352) scale(.55)"/>
+  <path fill="#f5c48e" d="M1191 280h100v92h-100z"/><path fill="#fff4cc" d="M1191 280l50-30 50 30zm0 2h100v6h-100z"/>
+  <path fill="#374c4d" d="M1183 280l58-38 58 38h-8l-50-30-50 30z"/>
+  <path fill="url(#windows)" d="M1195 288h95v80h-95z"/>
+  <path fill="#fff3c6" d="M1194 286h9v71h-9zm23 0h9v71h-9zm30 0h9v71h-9zm29 0h9v71h-9z"/>
+  <path fill="url(#hill)" d="M859 434q120-23 193-52c143-45 219-4 351-72l197-61v351H790q449-141 69-166"/>
+  <g color="#27756b">
+    <use href="#grove" x="1340" y="341"/><use href="#grove" transform="translate(1043 405) scale(.72)"/>
+    <use href="#tree" x="1170" y="373"/><use href="#tree" x="1147" y="391"/>
+  </g>
+  <path fill="#eed494" d="M1231 357c-113 70 220 9 23 115l-56 2c211-103-102-44 33-117"/>
+  <path fill="url(#wood)" d="M0 269c201 54 196 119 331 151s248 16 337 69Q392 528 242 600H0z"/>
+  <use href="#grove" x="367" y="458" color="#2a786a"/>
+  <use href="#grove" transform="translate(181 434) scale(1.7)" color="#1e635e"/>
+  <path fill="#3c8872" d="M802 600c143-92 311-92 392-138s215-51 406-156v294"/>
+  <g color="#195857">
+    <use href="#grove" x="1180" y="487"/><use href="#grove" transform="translate(1410 406) scale(1.6)"/>
+    <use href="#bough" transform="translate(1532 440) scale(1.45)"/>
+    <use href="#bough" transform="translate(28 411) scale(1.7)"/>
+    <use href="#tree" transform="translate(150 364) scale(1.97)"/>
+  </g>
+  <path fill="#194e50" d="M0 359q383 140 514 153L371 600H0zM1600 365c-218 50-295 150-529 165l-182 70h711z"/>
+  <use href="#grove" x="262" y="517" color="#194e50"/>
+  <use href="#bough" transform="translate(1432 499) scale(.83)" color="#134448"/>
+  <path id="bank" fill="#0c383e" d="M0 405q338 121 477 125 156 8 214 70H0zm1600 13c-216-4-277 130-486 130-79 0-129 25-172 52h658z"/>
+  <path fill="url(#flowers)" d="M0 408q262 93 505 143l132 49H0zm1600 18q-173 7-277 94l-312 80h589z"/>
+  <g color="#103d42">
+    <use href="#grass" transform="translate(130 504) scale(1.6)"/><use href="#grass" x="308" y="536"/>
+    <use href="#grass" transform="translate(1370 538) scale(1.6)"/><use href="#grass" x="1102" y="591"/>
+    <use href="#grass" transform="translate(1517 480) scale(1.8)"/>
+  </g>
+</svg>

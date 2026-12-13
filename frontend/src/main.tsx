@@ -4,8 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { RealtimeProvider } from './app/RealtimeProvider';
 import { routes } from './app/routes';
 import { AuthProvider } from './features/auth/AuthProvider';
-import './styles.css';
-import './styles-marketplace.css';
+import './styles/index.css';
 
 const router = createBrowserRouter(routes);
 

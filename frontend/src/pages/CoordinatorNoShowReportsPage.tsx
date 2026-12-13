@@ -1,3 +1,4 @@
+import { Heading } from '../shared/components/Workspace';
 import { useSearchParams } from 'react-router';
 import { isNoShowStatus, NO_SHOW_STATUSES, NoShowList, type NoShowStatus } from '../features/noShowReports';
 import { hoursText, usePolicy } from '../shared/policy';
@@ -13,13 +14,12 @@ export function CoordinatorNoShowReportsPage() {
   const reportHours = usePolicy().policy?.attendance.no_show_report_hours;
 
   return (
-    <section className="page">
-      <h1>No-show reports</h1>
-      <p>
+    <section className="page records">
+      <Heading title="No-show reports" category="Faculty">
         Participants of sessions taught in your faculty can report that the other person didn’t show up,{' '}
         {reportHours === undefined ? 'for a limited time' : `up to ${hoursText(reportHours)}`} after the session. Each report is an
         allegation that you confirm or reject. General problem reports are separate.
-      </p>
+      </Heading>
       <div className="filters">
         <SelectField
           label="Show reports"

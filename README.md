@@ -27,6 +27,10 @@ Open [Tutti](http://127.0.0.1:5175/login) (`localhost:5175` redirects here befor
 
 After pulling changes to the initializer or application images, run `docker compose up --build` once. Stop with `docker compose down` to retain the database and realm for the next start.
 
+### Try ratings and attendance
+
+Open **My sessions**, select **All sessions**, and look for the three descriptions beginning with **Demo practice**. Sign in as `tutti-demo-student` to rate the completed session or report the tutor absent on **tutor did not attend**. Sign in as `tutti-demo-tutor` to report the student absent on **student did not attend**. Each no-show report goes to the coordinator for review. Restarting on the same day preserves your submissions.
+
 ## Frontend rebuild demo
 
 The student marketplace, teaching calendar and coordinator workspace run with a dedicated local SSO environment. See the [startup and account guide](docs/frontend-rebuild/run.md) and [technical verification](docs/frontend-rebuild/verification.md).

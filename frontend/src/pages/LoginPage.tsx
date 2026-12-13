@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, Landmark } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useAuth, type SessionEnd } from '../features/auth/AuthContext';
@@ -124,9 +125,10 @@ export function LoginPage() {
   const notice = ended ? ENDED_NOTICE[ended] : unfinished ? UNFINISHED_NOTICE : null;
 
   return (
-    <div className="login-shell"><aside className="login-art" aria-label="Peer tutoring"><p>Learn with a peer.</p><span>Find a fellow student who teaches your subject.</span><img src="/study.webp" alt="" width="600" height="400" style={{height:"auto"}} /></aside>
-    <section className="page page--narrow">
-      <h1>Log in</h1>
+    <section className="entry">
+      <h1 aria-label="Log in">Learn <em>together.</em></h1>
+      <p className="invitation">Find a peer tutor or teach a subject you love at the University of Luxembourg.</p>
+      <div className="entry-controls">
       {notice && (
         <Alert kind={notice.kind} title={notice.title}>
           {notice.text}
@@ -135,24 +137,25 @@ export function LoginPage() {
       <div ref={alertRef} tabIndex={-1}>
         {problem && <Alert title={PROBLEM[problem].title}>{PROBLEM[problem].text}</Alert>}
       </div>
-      <p>
-        {demo
-          ? 'Use a fictional account from the local Keycloak demo.'
-          : "Students, tutors and faculty coordinators sign in with their University of Luxembourg account. You type your university password only on the university's own page, never in Tutti."}
-      </p>
-      <Button className="sso-button" onClick={() => void handleSignIn()} loading={redirecting}>
+      <Button className="university" onClick={() => void handleSignIn()} loading={redirecting}>
+        <Landmark size={21} aria-hidden/>
         {demo ? 'Sign in with demo Keycloak' : 'Sign in with University of Luxembourg'}
+        <ArrowRight size={19} aria-hidden/>
       </Button>
-      <details className="sign-in-help">
-        <summary>Account and enrollment</summary>
+      <details className="enrollment">
+        <summary>Account and enrollment <ChevronDown size={16} aria-hidden/></summary>
+        <div>
+        <p>{demo ? 'Use a fictional account from the local Keycloak demo.' : "Enter your university password only on the university's own page."}</p>
         <p>Sign in to check your registration. Your faculty coordinator verifies your enrollment before you can request a session.</p>
         <p>If your account is missing or your faculty tools are unavailable, contact your coordinator. {
           import.meta.env.DEV && import.meta.env.VITE_DEMO_LOGOUT_URL
             ? 'Confirm Log out on the Keycloak page to finish signing out of the demo.'
             : 'Signing out of Tutti leaves your university session open.'
         }</p>
+        </div>
       </details>
       {import.meta.env.DEV && devPasswordLogin() && <DevPasswordLogin onSubmit={clearNotices} />}
-    </section></div>
+      </div>
+    </section>
   );
 }
